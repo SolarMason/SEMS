@@ -1,5 +1,12 @@
 # Changelog
 
+## Configurator v2.2 · section spacing and confirmed quantities · 2026-12-27
+
+- **Section width and spacing.** A section is now as wide as its main rail (198 in for 8.0, 242 in for 10.0) with its modules centred on it. Section Spacing is the gap between the rail ends of two sections at their shared post, and defaults to 6 in (was 60 in). The site plan, footprint and 3D view all use this, and the 3D view now shows one shared post between sections.
+- **Saved designs.** A save or share link that still carries the old untouched 60 in default opens at 6 in. A spacing someone set themselves is kept.
+- **Quantities confirmed by SEMS.** Start/end pole kit per end post, mid pole kit per shared post; rack assembly kit, side rail assembly kit, spacer kit, grounding lug and wire clip pack per section. No line is marked "confirm qty" any more.
+- **Rail splices removed.** Sections do not splice, so the line is gone from the BOM, the section cards and the exports.
+
 ## Configurator v2.1 · site plan, row shading, phone layout · 2026-12-27
 
 - **Per-post parts.** One diagonal brace, brace mount, strut mounting kit and journal kit per post (confirmed by SEMS). Sections side by side share them at the centre post; rows one behind another share nothing. Default gap between rows is now 300 in (25 ft).
