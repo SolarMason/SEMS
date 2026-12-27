@@ -1,5 +1,14 @@
 # Changelog
 
+## Configurator v2.1 · site plan, row shading, phone layout · 2026-12-27
+
+- **Per-post parts.** One diagonal brace, brace mount, strut mounting kit and journal kit per post (confirmed by SEMS). Sections side by side share them at the centre post; rows one behind another share nothing. Default gap between rows is now 300 in (25 ft).
+- **Site plan, to scale.** New card: every section and post drawn to scale with overall width and depth, the row gap, a scale bar and a north arrow, plus footprint, acres, row pitch and top-edge height. Downloadable as SVG and printed in the PDF summary. Array depth and footprint now use the table's depth on the ground (slope length x cos tilt) instead of its slope length.
+- **Row shading.** New card: from the site latitude, tilt and row gap it shows the shade-free hours on the shortest day, the smallest gap that stays clear 9 to 3 and 10 to 2, an estimated yearly loss, a to-scale side view and a month-by-month chart. One button sets the row gap to the 9-to-3 minimum. Latitude is filled from the ZIP code in the site address (state average) or typed. The method and its limits are listed on the card.
+- **Phone layout.** Below 720 px the tile canvas is replaced by a row list with plus and minus buttons, the five floating buttons collapse into one tools button, the progress bar no longer sticks over the content, and inputs are 16 px / 44 px tall so the page does not zoom on focus.
+- **Labels.** Every input, select and text box now has a programmatic label (41 had none), and the menu and tool buttons have names for screen readers.
+- Engine: `tableGeometry`, `buildSitePlan`, `calcShading`, `rearRowShare` in `site/js/sems-engine.js`, with tests. New files `site/js/sems-siteplan.js` and `site/js/sems-mobile.js`.
+
 ## Configurator v2 · one engine, real part numbers, quote requests · 2026-12-27
 
 ### Changed — numbers

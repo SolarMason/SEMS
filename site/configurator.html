@@ -3022,7 +3022,7 @@ body.nav-locked {
 
       <a href="contact.html" class="nav-cta">Contact Us</a>
     </div>
-    <button class="nav-toggle" id="navToggle">
+    <button class="nav-toggle" id="navToggle" aria-label="Menu">
       <span></span>
       <span></span>
       <span></span>
@@ -3228,18 +3228,18 @@ body.nav-locked {
   </div>
   <div class="cfg-card-body">
     <div class="fg">
-      <div class="fi"><label>Project Name</label><input type="text" id="projectName" value="SEMS Demo Project"></div>
-      <div class="fi"><label>Customer</label><input type="text" id="customerName" placeholder="Customer / owner"></div>
-      <div class="fi"><label>Site Name</label><input type="text" id="siteName" placeholder="Site name"></div>
-      <div class="fi"><label>Site Address</label><input type="text" id="siteAddress" placeholder="Full address"></div>
-      <div class="fi"><label>Quote / Job #</label><input type="text" id="jobNumber" placeholder="SM-2026-0001"></div>
-      <div class="fi"><label>Prepared By</label><input type="text" id="preparedBy" placeholder="Your name"></div>
+      <div class="fi"><label for="projectName">Project Name</label><input type="text" id="projectName" value="SEMS Demo Project"></div>
+      <div class="fi"><label for="customerName">Customer</label><input type="text" id="customerName" placeholder="Customer / owner"></div>
+      <div class="fi"><label for="siteName">Site Name</label><input type="text" id="siteName" placeholder="Site name"></div>
+      <div class="fi"><label for="siteAddress">Site Address</label><input type="text" id="siteAddress" placeholder="Full address"></div>
+      <div class="fi"><label for="jobNumber">Quote / Job #</label><input type="text" id="jobNumber" placeholder="SM-2026-0001"></div>
+      <div class="fi"><label for="preparedBy">Prepared By</label><input type="text" id="preparedBy" placeholder="Your name"></div>
     </div>
     <div class="fg" style="margin-top:14px">
-      <div class="fi"><label>Date</label><input type="date" id="projectDate"></div>
+      <div class="fi"><label for="projectDate">Date</label><input type="date" id="projectDate"></div>
     </div>
     <div style="margin-top:14px">
-      <div class="fi"><label>Notes</label><textarea id="projectNotes" placeholder="General project notes..."></textarea></div>
+      <div class="fi"><label for="projectNotes">Notes</label><textarea id="projectNotes" placeholder="General project notes..."></textarea></div>
     </div>
   </div>
 </div>
@@ -3295,34 +3295,34 @@ body.nav-locked {
   </div>
   <div class="cfg-card-body">
     <div class="fg">
-      <div class="fi"><label>Panel Model</label><select id="panelModel"></select></div>
-      <div class="fi"><label>Panel Wattage (W)</label><input type="number" id="panelWattage" value="430"></div>
-      <div class="fi"><label>Panel Length (in)</label><input type="number" id="panelLength" value="74.8" step="0.1"></div>
-      <div class="fi"><label>Panel Width (in)</label><input type="number" id="panelWidth" value="41.3" step="0.1"></div>
+      <div class="fi"><label for="panelModel">Panel Model</label><select id="panelModel"></select></div>
+      <div class="fi"><label for="panelWattage">Panel Wattage (W)</label><input type="number" id="panelWattage" value="430"></div>
+      <div class="fi"><label for="panelLength">Panel Length (in)</label><input type="number" id="panelLength" value="74.8" step="0.1"></div>
+      <div class="fi"><label for="panelWidth">Panel Width (in)</label><input type="number" id="panelWidth" value="41.3" step="0.1"></div>
       <input type="hidden" id="orientation" value="portrait">
-      <div class="fi"><label>Tilt Angle (&deg;)</label><input type="number" id="tiltAngle" value="25"></div>
-      <div class="fi"><label>Ground Clearance (in)</label><input type="number" id="groundClearance" value="24"></div>
-      <div class="fi"><label>Row Spacing (in)</label><input type="number" id="rowSpacing" value="6"><span class="hint">Between module rows within a section</span></div>
-      <div class="fi"><label>Section Spacing (in)</label><input type="number" id="sectionSpacing" value="60"><span class="hint">Between adjacent sections in a row</span></div>
-      <div class="fi"><label>Layout Row Gap (in)</label><input type="number" id="layoutRowGap" value="300"><span class="hint">Between builder rows (N-S). About 25 ft keeps rows out of each other&rsquo;s shade.</span></div>
+      <div class="fi"><label for="tiltAngle">Tilt Angle (&deg;)</label><input type="number" id="tiltAngle" value="25"></div>
+      <div class="fi"><label for="groundClearance">Ground Clearance (in)</label><input type="number" id="groundClearance" value="24"></div>
+      <div class="fi"><label for="rowSpacing">Row Spacing (in)</label><input type="number" id="rowSpacing" value="6"><span class="hint">Between module rows within a section</span></div>
+      <div class="fi"><label for="sectionSpacing">Section Spacing (in)</label><input type="number" id="sectionSpacing" value="60"><span class="hint">Between adjacent sections in a row</span></div>
+      <div class="fi"><label for="layoutRowGap">Layout Row Gap (in)</label><input type="number" id="layoutRowGap" value="300"><span class="hint">Between builder rows (N-S). About 25 ft keeps rows out of each other&rsquo;s shade.</span></div>
     </div>
     <hr class="fdiv">
     <div class="fg">
-      <div class="fi"><label>Foundation Type</label><select id="foundationType"><option value="ground-screw">Ground Screw</option><option value="driven-pile" selected>Driven Pile (W-Beam)</option><option value="ballast">Ballast Block</option><option value="concrete-pier">Concrete Pier</option></select></div>
-      <div class="fi"><label>Post Type</label><select id="postType"><option value="w6x9" selected>W6x9 Steel Post</option><option value="w6x12">W6x12 Steel Post</option><option value="round-pipe">3&quot; Round Pipe Post</option></select></div>
+      <div class="fi"><label for="foundationType">Foundation Type</label><select id="foundationType"><option value="ground-screw">Ground Screw</option><option value="driven-pile" selected>Driven Pile (W-Beam)</option><option value="ballast">Ballast Block</option><option value="concrete-pier">Concrete Pier</option></select></div>
+      <div class="fi"><label for="postType">Post Type</label><select id="postType"><option value="w6x9" selected>W6x9 Steel Post</option><option value="w6x12">W6x12 Steel Post</option><option value="round-pipe">3&quot; Round Pipe Post</option></select></div>
       <div class="fi"><label for="postLength">Post Length</label><select id="postLength"><option value="series" selected>Standard for series (12.5 ft / 15 ft)</option><option value="12.5">12.5 ft &mdash; WB102022125</option><option value="15">15 ft &mdash; WB10202215</option></select></div>
-      <div class="fi"><label>Beam / Rail Type</label><select id="beamType"><option value="w-beam" selected>Avans Series W-Beam (W6x9)</option><option value="main-rail">Avans Series Main Rails</option><option value="bearing-rail">Avans Series Bearing Rail</option></select></div>
+      <div class="fi"><label for="beamType">Beam / Rail Type</label><select id="beamType"><option value="w-beam" selected>Avans Series W-Beam (W6x9)</option><option value="main-rail">Avans Series Main Rails</option><option value="bearing-rail">Avans Series Bearing Rail</option></select></div>
     </div>
     <hr class="fdiv">
     <div class="fg">
-      <div class="fi"><label>Inverter Model</label><select id="inverterModel"></select></div>
+      <div class="fi"><label for="inverterModel">Inverter Model</label><select id="inverterModel"></select></div>
       <div class="fi toggle"><input type="checkbox" id="optimizerEnabled" checked><label for="optimizerEnabled">MLPE / Optimizers</label></div>
-      <div class="fi"><label>Waste Factor (%)</label><input type="number" id="wasteFactor" value="3"></div>
+      <div class="fi"><label for="wasteFactor">Waste Factor (%)</label><input type="number" id="wasteFactor" value="3"></div>
       <div class="fi toggle"><input type="checkbox" id="extraHardware"><label for="extraHardware">Extra Hardware Allowance</label></div>
       <div class="fi toggle"><input type="checkbox" id="miscAdders"><label for="miscAdders">Miscellaneous Adders</label></div>
     </div>
     <div style="margin-top:14px">
-      <div class="fi"><label>Engineering Notes</label><textarea id="engNotes" placeholder="Design notes, special conditions..."></textarea></div>
+      <div class="fi"><label for="engNotes">Engineering Notes</label><textarea id="engNotes" placeholder="Design notes, special conditions..."></textarea></div>
     </div>
   </div>
 </div>
@@ -3341,7 +3341,7 @@ body.nav-locked {
       <div class="eng-group">
         <h4><span class="eg-ico eg-wind">&#127744;</span> Wind Load Parameters</h4>
         <div class="fg">
-          <div class="fi"><label>Basic Wind Speed (mph)</label>
+          <div class="fi"><label for="windSpeed">Basic Wind Speed (mph)</label>
             <select id="windSpeed">
               <option value="90">90 mph &mdash; Low risk inland</option>
               <option value="100">100 mph &mdash; Typical inland</option>
@@ -3358,7 +3358,7 @@ body.nav-locked {
             </select>
             <span class="hint-eng">ASCE 7-22 V<sub>ult</sub> (3-sec gust, Risk Cat II)</span>
           </div>
-          <div class="fi"><label>Exposure Category</label>
+          <div class="fi"><label for="exposureCat">Exposure Category</label>
             <select id="exposureCat">
               <option value="B" selected>B &mdash; Urban / suburban / wooded</option>
               <option value="C">C &mdash; Open terrain, flat / farmland</option>
@@ -3366,7 +3366,7 @@ body.nav-locked {
             </select>
             <span class="hint-eng">ASCE 7-22 Section 26.7 terrain roughness</span>
           </div>
-          <div class="fi"><label>Risk Category</label>
+          <div class="fi"><label for="riskCategory">Risk Category</label>
             <select id="riskCategory">
               <option value="I">I &mdash; Low risk (agricultural, temporary)</option>
               <option value="II" selected>II &mdash; Standard occupancy (most projects)</option>
@@ -3375,11 +3375,11 @@ body.nav-locked {
             </select>
             <span class="hint-eng">ASCE 7-22 Table 1.5-1</span>
           </div>
-          <div class="fi"><label>Topographic Factor (K<sub>zt</sub>)</label>
+          <div class="fi"><label for="kzt">Topographic Factor (K<sub>zt</sub>)</label>
             <input type="number" id="kzt" value="1.0" step="0.01" min="1.0" max="2.0">
             <span class="hint-eng">1.0 = flat terrain; &gt;1.0 for hills, ridges, escarpments</span>
           </div>
-          <div class="fi"><label>Ground Elevation Factor (K<sub>e</sub>)</label>
+          <div class="fi"><label for="ke">Ground Elevation Factor (K<sub>e</sub>)</label>
             <input type="number" id="ke" value="1.0" step="0.01" min="0.80" max="1.0">
             <span class="hint-eng">ASCE 7-22 Table 26.9-1 (1.0 = sea level, 0.80 = 6000ft+)</span>
           </div>
@@ -3390,7 +3390,7 @@ body.nav-locked {
       <div class="eng-group">
         <h4><span class="eg-ico eg-soil">&#129704;</span> Soil Conditions</h4>
         <div class="fg">
-          <div class="fi"><label>Soil Classification (USCS)</label>
+          <div class="fi"><label for="soilClass">Soil Classification (USCS)</label>
             <select id="soilClass">
               <option value="GW">GW &mdash; Well-graded gravel (excellent)</option>
               <option value="GP">GP &mdash; Poorly-graded gravel (good)</option>
@@ -3410,19 +3410,19 @@ body.nav-locked {
             </select>
             <span class="hint-eng">Unified Soil Classification System (ASTM D2487)</span>
           </div>
-          <div class="fi"><label>Allowable Bearing Pressure (psf)</label>
+          <div class="fi"><label for="bearingPressure">Allowable Bearing Pressure (psf)</label>
             <input type="number" id="bearingPressure" value="1500" step="100" min="250" max="12000">
             <span class="hint-eng">Per geotechnical report; auto-estimated from soil class if unknown</span>
           </div>
-          <div class="fi"><label>Lateral Soil Pressure (pcf)</label>
+          <div class="fi"><label for="lateralSoilPressure">Lateral Soil Pressure (pcf)</label>
             <input type="number" id="lateralSoilPressure" value="200" step="10" min="50" max="800">
             <span class="hint-eng">Passive earth pressure coefficient &times; soil unit weight</span>
           </div>
-          <div class="fi"><label>Soil Unit Weight (pcf)</label>
+          <div class="fi"><label for="soilUnitWeight">Soil Unit Weight (pcf)</label>
             <input type="number" id="soilUnitWeight" value="110" step="5" min="70" max="140">
             <span class="hint-eng">Moist in-situ unit weight; 100-130 pcf typical</span>
           </div>
-          <div class="fi"><label>Water Table Depth (ft)</label>
+          <div class="fi"><label for="waterTableDepth">Water Table Depth (ft)</label>
             <input type="number" id="waterTableDepth" value="20" step="1" min="0" max="100">
             <span class="hint-eng">Depth to seasonal high groundwater</span>
           </div>
@@ -3433,7 +3433,7 @@ body.nav-locked {
       <div class="eng-group">
         <h4><span class="eg-ico eg-seismic">&#127754;</span> Seismic, Frost &amp; Code Parameters</h4>
         <div class="fg">
-          <div class="fi"><label>Seismic Design Category</label>
+          <div class="fi"><label for="seismicCat">Seismic Design Category</label>
             <select id="seismicCat">
               <option value="A" selected>A &mdash; Very low seismic risk</option>
               <option value="B">B &mdash; Low seismic risk</option>
@@ -3443,19 +3443,19 @@ body.nav-locked {
             </select>
             <span class="hint-eng">ASCE 7-22 Chapter 11; per site-specific S<sub>DS</sub>/S<sub>D1</sub></span>
           </div>
-          <div class="fi"><label>Spectral Accel S<sub>DS</sub> (g)</label>
+          <div class="fi"><label for="sds">Spectral Accel S<sub>DS</sub> (g)</label>
             <input type="number" id="sds" value="0.15" step="0.01" min="0" max="3.0">
             <span class="hint-eng">Short-period design spectral acceleration</span>
           </div>
-          <div class="fi"><label>Ground Snow Load (psf)</label>
+          <div class="fi"><label for="snowLoad">Ground Snow Load (psf)</label>
             <input type="number" id="snowLoad" value="15" step="5" min="0" max="300">
             <span class="hint-eng">ASCE 7-22 Fig. 7.2-1; 0 in FL, 15-30 in PA, 100+ in mountains</span>
           </div>
-          <div class="fi"><label>Frost Line Depth (in)</label>
+          <div class="fi"><label for="frostDepth">Frost Line Depth (in)</label>
             <input type="number" id="frostDepth" value="36" step="1" min="0" max="100">
             <span class="hint-eng">Local building code minimum; 0 in FL, 36 in PA, 60+ in northern states</span>
           </div>
-          <div class="fi"><label>Design Code</label>
+          <div class="fi"><label for="designCode">Design Code</label>
             <select id="designCode">
               <option value="ASCE7-22" selected>ASCE 7-22 (current)</option>
               <option value="ASCE7-16">ASCE 7-16</option>
@@ -3500,6 +3500,32 @@ body.nav-locked {
   <div class="cfg-card-body">
     <div id="staleNote" class="stale-note" style="display:none" role="alert">One of the inputs above is outside its allowed range (highlighted in red). The numbers below are from the last valid inputs.</div>
     <div id="summaryGrid" class="sgrid"></div>
+  </div>
+</div>
+
+<!-- ══════════ SITE PLAN (drawn by js/sems-siteplan.js) ══════════ -->
+<div class="cfg-card" id="card-plan">
+  <div class="cfg-card-head">
+    <h2><span class="ico ico-blue">&#9638;</span> Site Plan</h2>
+    <span class="tag tag-blue">To Scale</span>
+  </div>
+  <div class="cfg-card-body">
+    <div id="planNote" class="plan-empty">Add a section in the layout builder and the plan is drawn here, to scale.</div>
+    <div id="planFacts" class="sgrid"></div>
+    <div id="planDrawing" class="plan-drawing"></div>
+    <div class="plan-actions no-print"><button type="button" class="btn btn-out btn-sm" id="btnPlanSvg">Download drawing (SVG)</button><span>North is up. The first row in the builder is the northern-most.</span></div>
+  </div>
+</div>
+
+<!-- ══════════ ROW SHADING (drawn by js/sems-siteplan.js) ══════════ -->
+<div class="cfg-card" id="card-shade">
+  <div class="cfg-card-head">
+    <h2><span class="ico ico-amber">&#9728;</span> Row Shading</h2>
+    <span class="tag tag-amber">Estimate</span>
+  </div>
+  <div class="cfg-card-body">
+    <div class="fi shade-lat"><label for="siteLatitude">Site Latitude (&deg;)</label><input type="number" id="siteLatitude" value="41.4" step="0.1" min="-65" max="65" inputmode="decimal"><span class="hint" id="latHint">Degrees north. Use a minus sign for the southern hemisphere.</span></div>
+    <div id="shadeResults"></div>
   </div>
 </div>
 
@@ -4821,7 +4847,7 @@ if ('IntersectionObserver' in window) {
 })();
 </script>
 
-<script src="js/sems-engine.js?v=3"></script>
+<script src="js/sems-engine.js?v=4"></script>
 <script>
 /* ══════════ SEMS ARRAY CONFIGURATOR ENGINE ══════════ */
 const FOUNDATIONS=[{id:'ground-screw',name:'Ground Screw'},{id:'driven-pile',name:'Driven Pile (W-Beam)'},{id:'ballast',name:'Ballast Block'}];
@@ -4837,7 +4863,7 @@ const STORAGE_KEY='sems_array_builder_v2';
 function getFormState(){return{projectName:$('projectName').value,customerName:$('customerName').value,siteName:$('siteName').value,siteAddress:$('siteAddress').value,jobNumber:$('jobNumber').value,preparedBy:$('preparedBy').value,projectDate:$('projectDate').value,projectNotes:$('projectNotes').value,panelModel:$('panelModel').value,panelWattage:numVal('panelWattage',430),panelLength:numVal('panelLength',74.8),panelWidth:numVal('panelWidth',41.3),orientation:$('orientation').value,tiltAngle:numVal('tiltAngle',25),groundClearance:numVal('groundClearance',24),rowSpacing:numVal('rowSpacing',6),sectionSpacing:numVal('sectionSpacing',60),layoutRowGap:numVal('layoutRowGap',300),foundationType:$('foundationType').value,postType:$('postType').value,postLength:$('postLength').value,beamType:$('beamType').value,inverterModel:$('inverterModel').value,optimizerEnabled:$('optimizerEnabled').checked,wasteFactor:numVal('wasteFactor',3),extraHardware:$('extraHardware').checked,miscAdders:$('miscAdders').checked,engNotes:$('engNotes').value,site:getSiteFields()};}
 function setFormState(s){/* Saves from before auto-sizing carried the old silent default (a home inverter); move those to Auto. */if(s&&s.postLength===undefined&&s.inverterModel==='se11400h')s=Object.assign({},s,{inverterModel:'auto'});$('projectName').value=s.projectName||'';$('customerName').value=s.customerName||'';$('siteName').value=s.siteName||'';$('siteAddress').value=s.siteAddress||'';$('jobNumber').value=s.jobNumber||'';$('preparedBy').value=s.preparedBy||'';$('projectDate').value=s.projectDate||'';$('projectNotes').value=s.projectNotes||'';$('panelModel').value=s.panelModel||PANELS[0].id;$('panelWattage').value=s.panelWattage||430;$('panelLength').value=s.panelLength||74.8;$('panelWidth').value=s.panelWidth||41.3;$('orientation').value=s.orientation||'portrait';$('tiltAngle').value=s.tiltAngle||25;$('groundClearance').value=s.groundClearance||24;$('rowSpacing').value=s.rowSpacing||6;$('sectionSpacing').value=s.sectionSpacing||60;$('layoutRowGap').value=s.layoutRowGap||300;$('foundationType').value=s.foundationType||'driven-pile';$('postType').value=s.postType||'w6x9';$('postLength').value=s.postLength||'series';$('beamType').value=s.beamType||'w-beam';$('inverterModel').value=s.inverterModel||'auto';if(!$('inverterModel').value)$('inverterModel').value='auto';$('optimizerEnabled').checked=s.optimizerEnabled!==false;$('wasteFactor').value=(s.wasteFactor===0||s.wasteFactor==='0')?0:(s.wasteFactor||3);$('extraHardware').checked=!!s.extraHardware;$('miscAdders').checked=!!s.miscAdders;$('engNotes').value=s.engNotes||'';if(s.site)setSiteFields(s.site);}
 /* Site-condition inputs are part of the project: saved, restored, undone and shared with everything else. */
-const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check'];
+const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check','siteLatitude'];
 let SITE_DEFAULTS=null;
 function getSiteFields(){const o={};SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(el)o[id]=el.type==='checkbox'?el.checked:el.value;});return o;}
 function setSiteFields(o){if(!o)return;SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(!el||o[id]===undefined)return;if(el.type==='checkbox')el.checked=!!o[id];else el.value=o[id];});}
@@ -4890,7 +4916,7 @@ function dr(l,v){return '<div class="dr"><span class="dl">'+l+'</span><span clas
 function bomFlags(l){return (l.confirm?' <span class="bom-flag">'+(l.confirmLabel||'confirm')+'</span>':'')+(l.skuPending?' <span class="bom-flag bom-flag-sku">part # pending</span>':'');}
 function bomStatus(l){return [l.confirm?(l.confirmLabel||'confirm').toUpperCase():'',l.skuPending?'PART # PENDING':''].filter(Boolean).join(' / ');}
 function renderBomTable(state,calc){const bl=generateBom(state,calc);const groups=aggregateBomLines(bl);let h='',mh='',gt=0,ul=0;CATEGORY_ORDER.forEach(cat=>{const lines=groups[cat];if(!lines||!lines.length)return;h+='<tr class="cat-h"><td colspan="8">'+cat+'</td></tr>';mh+='<div class="bom-cat-header">'+cat+'</div>';let ct=0;lines.forEach(l=>{h+='<tr><td>'+l.category+'</td><td>'+l.item+'</td><td style="font-family:var(--mono);font-size:.72rem">'+l.partNumber+'</td><td>'+l.unit+'</td><td style="text-align:right;font-weight:600">'+fmt(l.baseQty)+'</td><td style="text-align:right">'+(l.wastePct>0?l.wastePct+'%':'\u2014')+'</td><td style="text-align:right;font-weight:700;color:var(--navy)">'+fmt(l.finalQty)+'</td><td style="font-size:.7rem;color:var(--cfg-tsec)">'+l.notes+bomFlags(l)+'</td></tr>';mh+='<div class="bom-mobile-card"><div class="bmc-item">'+l.item+'</div><div class="bmc-meta">'+(l.partNumber?'<span class="bmc-part">'+l.partNumber+'</span>':'')+'<span>'+l.unit+'</span><span>Base: '+fmt(l.baseQty)+'</span>'+(l.wastePct>0?'<span>Waste: '+l.wastePct+'%</span>':'')+'<span class="bmc-qty">Final: '+fmt(l.finalQty)+'</span>'+(l.notes?'<span>'+l.notes+'</span>':'')+bomFlags(l)+'</div></div>';ct+=l.finalQty;ul++;});h+='<tr class="sub"><td colspan="6" style="text-align:right">Subtotal \u2014 '+cat+'</td><td style="text-align:right">'+fmt(ct)+'</td><td></td></tr>';mh+='<div class="bom-mobile-sub">Subtotal: '+fmt(ct)+'</div>';gt+=ct;});$('bomBody').innerHTML=h;$('bomFoot').innerHTML='<tr><td colspan="4" style="text-align:right">Grand Total</td><td></td><td></td><td style="text-align:right;font-size:.92rem">'+fmt(gt)+' items</td><td>'+ul+' lines</td></tr>';mh+='<div class="bom-mobile-foot">Grand Total: '+fmt(gt)+' items &middot; '+ul+' lines</div>';var mel=$('bomMobile');if(mel)mel.innerHTML=mh;var nf=bl.filter(l=>l.confirm&&l.confirmLabel==='confirm qty').length,ns=bl.filter(l=>l.skuPending).length;var bn=$('bomNote');if(bn){bn.innerHTML=(nf||ns)?'<strong>Before ordering:</strong> '+(nf?nf+' line'+(nf===1?'':'s')+' use a quantity the cut sheets do not state (marked <span class="bom-flag">confirm qty</span>)':'')+(nf&&ns?'; ':'')+(ns?ns+' line'+(ns===1?' has':'s have')+' no published SEMS part number yet (marked <span class="bom-flag bom-flag-sku">part # pending</span>)':'')+'. SEMS confirms these on every quote.':'';bn.style.display=(nf||ns)?'block':'none';}window._bomLines=bl;window._calc=calc;window._state=state;}
-function recalcAll(){const valid=validate();const stale=$('staleNote');if(stale)stale.style.display=valid?'none':'block';if(!valid)return;const state=getFormState();const calc=calculateProjectTotals(state);let sp=null,wl=null,fd=null;try{sp=getSiteParams();sp.geometry=buildLoadGeometry(state,calc);wl=calcWindLoads(sp);fd=calcFoundation(wl,sp);calc.postReview=state.foundationType==='driven-pile'&&calc.sectionCount>0&&!fd.pile.fits;setPostReview(calc.postReview);}catch(e){console.warn("Foundation calc:",e);}renderSummary(state,calc);renderSectionCards(calc);renderBomTable(state,calc);if(wl&&fd){try{renderFoundationResults(wl,fd,sp);}catch(e){console.warn("Foundation render:",e);}}window._loads={wind:wl,fnd:fd,site:sp};autoSave();}
+function recalcAll(){const valid=validate();const stale=$('staleNote');if(stale)stale.style.display=valid?'none':'block';if(!valid)return;const state=getFormState();const calc=calculateProjectTotals(state);let sp=null,wl=null,fd=null;try{sp=getSiteParams();sp.geometry=buildLoadGeometry(state,calc);wl=calcWindLoads(sp);fd=calcFoundation(wl,sp);calc.postReview=state.foundationType==='driven-pile'&&calc.sectionCount>0&&!fd.pile.fits;setPostReview(calc.postReview);}catch(e){console.warn("Foundation calc:",e);}renderSummary(state,calc);renderSectionCards(calc);renderBomTable(state,calc);if(wl&&fd){try{renderFoundationResults(wl,fd,sp);}catch(e){console.warn("Foundation render:",e);}}window._loads={wind:wl,fnd:fd,site:sp};if(window.SEMSSite){try{SEMSSite.render(state,calc);}catch(e){console.warn('Site plan:',e);}}if(window.SEMSMobile){try{SEMSMobile.render();}catch(e){console.warn('Row list:',e);}}autoSave();}
 function validate(){let ok=true;[{id:'panelWattage',min:100,max:800},{id:'panelLength',min:20,max:120},{id:'panelWidth',min:20,max:60},{id:'tiltAngle',min:5,max:60},{id:'groundClearance',min:6,max:96},{id:'rowSpacing',min:1,max:120},{id:'sectionSpacing',min:6,max:360},{id:'layoutRowGap',min:12,max:600},{id:'wasteFactor',min:0,max:25}].forEach(f=>{const el=$(f.id),fg=el.closest('.fi'),v=parseFloat(el.value);if(isNaN(v)||v<f.min||v>f.max){fg.classList.add('error');let e=fg.querySelector('.errmsg');if(!e){e=document.createElement('span');e.className='errmsg';fg.appendChild(e);}e.textContent=f.min+'\u2013'+f.max;ok=false;}else{fg.classList.remove('error');}});return ok;}
 function csvEsc(v){const s=String(v==null?'':v);return s.includes(',')||s.includes('"')||s.includes('\n')?'"'+s.replace(/"/g,'""')+'"':s;}
 function dlCsv(name,csv){const b=new Blob([csv],{type:'text/csv;charset=utf-8;'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);}
@@ -6652,7 +6678,7 @@ body.saas-on { padding-left: 64px; }
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>
           </svg>
-          <input type="text" class="saas-palette-input" id="saas-palette-input"
+          <input type="text" class="saas-palette-input" id="saas-palette-input" aria-label="Search commands"
                  placeholder="Search actions, sections, or type a command…" autocomplete="off">
           <span class="saas-kbd">ESC</span>
         </div>
@@ -7215,15 +7241,15 @@ body.saas-on { padding-left: 64px; }
           <div class="saas-wizard-card">
             <div class="saas-wizard-grid">
               <div class="saas-wizard-input">
-                <label>Project name</label>
+                <label for="wiz-projname">Project name</label>
                 <input type="text" id="wiz-projname" value="${escapeAttr(draft.projectName)}" placeholder="e.g. Acme Manufacturing 250 kW">
               </div>
               <div class="saas-wizard-input">
-                <label>Customer / Owner</label>
+                <label for="wiz-customer">Customer / Owner</label>
                 <input type="text" id="wiz-customer" value="${escapeAttr(draft.customerName)}" placeholder="Customer name">
               </div>
               <div class="saas-wizard-input" style="grid-column:1/-1">
-                <label>Site address</label>
+                <label for="wiz-addr">Site address</label>
                 <input type="text" id="wiz-addr" value="${escapeAttr(draft.siteAddress)}" placeholder="Full site address — used for code defaults">
               </div>
             </div>
@@ -9514,6 +9540,7 @@ ps = <em>Cs</em> × pf
     // Fallback: PA (the SEMS HQ)
     return { lat: 41.4, lng: -75.66, source: 'Scranton, PA (default)', zip: null };
   }
+  window.semsFindLatLng = findLatLng;   /* the Row Shading card fills its latitude from this */
 
   /* ────────────────────────────────────────────────────────────────────────
      SECTION METRICS · per-section data for heatmap and 3D
@@ -9606,7 +9633,7 @@ ps = <em>Cs</em> × pf
     bar.className = 'saas-heat-bar';
     bar.innerHTML = `
       <span class="saas-heat-label">Color by</span>
-      <select class="saas-heat-select" id="saas-heat-mode">
+      <select class="saas-heat-select" id="saas-heat-mode" aria-label="Colour sections by">
         ${HEATMAP_MODES.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}
       </select>
       <button class="saas-heat-3dbtn" id="saas-heat-3dbtn">Open in 3D</button>
@@ -9740,7 +9767,7 @@ ps = <em>Cs</em> × pf
             <div class="saas-3d-section-label">Time of day</div>
             <div class="saas-3d-time">
               <div class="saas-3d-time-display" id="saas-3d-time-display">12:00 PM</div>
-              <input type="range" min="6" max="18" step="0.25" value="12" class="saas-3d-time-slider" id="saas-3d-time-slider">
+              <input type="range" min="6" max="18" step="0.25" value="12" class="saas-3d-time-slider" id="saas-3d-time-slider" aria-label="Time of day">
             </div>
             <div class="saas-3d-time-marks">
               <span>6 AM</span><span>9</span><span>12</span><span>3</span><span>6 PM</span>
@@ -10472,6 +10499,8 @@ ps = <em>Cs</em> × pf
 
 <!-- Post sharing, part numbers and per-post loads now live in js/sems-engine.js (no runtime patches). -->
 
-<script src="js/sems-quote.js?v=2"></script>
+<script src="js/sems-siteplan.js?v=1"></script>
+<script src="js/sems-mobile.js?v=1"></script>
+<script src="js/sems-quote.js?v=3"></script>
 </body>
 </html>

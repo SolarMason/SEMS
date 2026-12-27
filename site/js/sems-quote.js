@@ -176,6 +176,7 @@ const SEMS_QUOTE = {
       ['Quote / job #', st.jobNumber], ['Prepared by', st.preparedBy], ['Date', st.projectDate]
     ].filter(r => r[1])) + '</table>';
     h += '<h3>System</h3><table class="qs-kv">' + tr(summaryRows(x)) + '</table>';
+    if (window.SEMSSite && typeof SEMSSite.sheetHtml === 'function') { try { h += SEMSSite.sheetHtml(); } catch (e) { /* the summary still prints without the drawing */ } }
     if (x.site) h += '<h3>Site conditions entered</h3><table class="qs-kv">' + tr(siteRows(x)) + '</table>';
     if (x.wind && x.fnd) {
       h += '<h3>Loads per post (preliminary screening, ASD)</h3><table class="qs-kv">' + tr([

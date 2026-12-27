@@ -264,9 +264,10 @@ function calculateProjectTotals(state, layout) {
   const tp = t.modules, tw = tp * state.panelWattage, tk = tw / 1000;
   const inv = resolveInverter(state.inverterModel, tk);
 
-  /* Footprint. Portrait: module width runs E-W along the rail, module length runs up the slope. */
-  const along = state.panelWidth, upSlope = state.panelLength;
-  const sd = 2 * upSlope + state.rowSpacing;
+  /* Footprint, in plan view. Portrait: module width runs E-W along the rail, module length runs
+     up the slope, so a table's ground depth is its slope length times cos(tilt). */
+  const along = state.panelWidth;
+  const sd = tableGeometry(state).depthIn;
   let mxW = 0;
   rowsAll.forEach(row => {
     const secs = (row.sections || []).filter(s => SECTION_RULES[s.type]);
@@ -638,12 +639,180 @@ function calcFoundation(windLoads, params) {
   };
 }
 
+/* ══════════ SITE PLAN GEOMETRY ══════════
+   Everything in inches, plan view, north at the top (the first builder row is the
+   northern-most). A "table" is one section: two modules up the slope, one tilted plane. */
+function tableGeometry(state) {
+  const tilt = Math.max(0, Math.min(89, Number(state.tiltAngle) || 0)) * Math.PI / 180;
+  const slopeIn = 2 * state.panelLength + (Number(state.rowSpacing) || 0);
+  return { tiltRad: tilt, slopeIn: slopeIn, depthIn: slopeIn * Math.cos(tilt), riseIn: slopeIn * Math.sin(tilt) };
+}
+function buildSitePlan(state, layout) {
+  const g = tableGeometry(state);
+  const gap = Math.max(0, Number(state.layoutRowGap) || 0), secGap = Math.max(0, Number(state.sectionSpacing) || 0);
+  const rows = [];
+  let y = 0, width = 0, posts = 0, sections = 0, modules = 0;
+  _layout(layout).forEach(row => {
+    const secs = (row.sections || []).filter(s => SECTION_RULES[s.type]);
+    if (!secs.length) return;
+    if (rows.length) y += gap;
+    const out = { index: rows.length, yIn: y, depthIn: g.depthIn, sections: [], postsIn: [0], modules: 0 };
+    let x = 0;
+    secs.forEach((sec, i) => {
+      const ppr = calcPanelsPerRow(sec.type, state.panelWidth), w = ppr * state.panelWidth;
+      if (i) { out.postsIn.push(x + secGap / 2); x += secGap; }      /* shared post sits mid-way between two sections */
+      out.sections.push({ xIn: x, widthIn: w, type: sec.type, panelsPerRow: ppr, num: sec._num || 0 });
+      out.modules += ppr * 2;
+      x += w;
+    });
+    out.postsIn.push(x);
+    out.widthIn = x;
+    posts += out.postsIn.length; sections += secs.length; modules += out.modules;
+    if (x > width) width = x;
+    rows.push(out);
+    y += g.depthIn;
+  });
+  const sqft = (width / 12) * (y / 12);
+  return {
+    rows: rows, widthIn: width, depthIn: y, tableDepthIn: g.depthIn, tableSlopeIn: g.slopeIn, tableRiseIn: g.riseIn,
+    rowGapIn: gap, pitchIn: g.depthIn + gap, sectionGapIn: secGap,
+    postCount: posts, sectionCount: sections, moduleCount: modules,
+    footprintSqFt: sqft, acres: sqft / 43560
+  };
+}
+
+/* ══════════ ROW-TO-ROW SHADING ══════════
+   How much the row in front shades the row behind it, for long east-west rows facing the
+   equator on level ground. Times are solar time (the sun is due south at 12:00).
+   This is an estimate for spacing decisions, not an energy guarantee. */
+const SHADE_ASSUMPTIONS = [
+  'Rows are treated as long, straight, level and facing due south (due north in the southern hemisphere). Sloping ground changes the answer.',
+  'Times are solar time: the sun is highest at 12:00. Clock time differs by up to about an hour depending on longitude and daylight saving.',
+  'Yearly loss is weighed with a clear-sky model and assumes 65% of yearly energy arrives as direct sun. Cloudy sites lose less, very clear sites more.',
+  'Loss is counted in proportion to the shaded area. Modules wired in strings without optimizers can lose more than their shaded area.',
+  'Only the rows behind another row are shaded. The front row, trees, buildings and terrain are not modelled.'
+];
+const SHADE_BEAM_SHARE = 0.65;
+const SHADE_MONTHS = [
+  { name: 'Jan', day: 17, days: 31 }, { name: 'Feb', day: 47, days: 28 }, { name: 'Mar', day: 75, days: 31 },
+  { name: 'Apr', day: 105, days: 30 }, { name: 'May', day: 135, days: 31 }, { name: 'Jun', day: 162, days: 30 },
+  { name: 'Jul', day: 198, days: 31 }, { name: 'Aug', day: 228, days: 31 }, { name: 'Sep', day: 258, days: 30 },
+  { name: 'Oct', day: 288, days: 31 }, { name: 'Nov', day: 318, days: 30 }, { name: 'Dec', day: 344, days: 31 }
+];
+const SHORTEST_DAY_DECL = -23.45 * Math.PI / 180;
+function solarDeclination(dayOfYear) { return 23.45 * Math.PI / 180 * Math.sin(2 * Math.PI * (284 + dayOfYear) / 365); }
+/* Sun direction for a site in the northern hemisphere frame: `up` = sin(altitude),
+   `toEquator` = horizontal component pointing toward the equator (the way the modules face). */
+function sunVector(latRad, decl, solarHour) {
+  const H = (solarHour - 12) * 15 * Math.PI / 180;
+  return {
+    up: Math.sin(latRad) * Math.sin(decl) + Math.cos(latRad) * Math.cos(decl) * Math.cos(H),
+    toEquator: Math.sin(latRad) * Math.cos(decl) * Math.cos(H) - Math.cos(latRad) * Math.sin(decl)
+  };
+}
+/* Fraction (0..1) of the rear table's slope that is in the front row's shadow. */
+function shadeFraction(g, gapIn, sun) {
+  if (!(sun.up > 0) || !(sun.toEquator > 0) || !(g.riseIn > 0)) return 0;
+  const t = sun.up / sun.toEquator;                                    /* tan of the profile angle */
+  const s = (g.riseIn - gapIn * t) / (Math.sin(g.tiltRad) + Math.cos(g.tiltRad) * t);
+  return Math.max(0, Math.min(1, s / g.slopeIn));
+}
+/* Length of the shadow on the ground behind a row's top edge, inches (Infinity when the sun is down). */
+function shadowLengthIn(g, sun) {
+  if (!(sun.up > 0)) return Infinity;
+  return sun.toEquator > 0 ? g.riseIn * sun.toEquator / sun.up : 0;
+}
+function _clearSkyBeam(up) {                                            /* W/m2 of direct sun, Kasten-Young air mass */
+  if (!(up > 0)) return 0;
+  const altDeg = Math.asin(Math.min(1, up)) * 180 / Math.PI;
+  const am = 1 / (up + 0.50572 * Math.pow(altDeg + 6.07995, -1.6364));
+  return 1361 * Math.pow(0.7, Math.pow(am, 0.678));
+}
+function minGapForWindow(g, latRad, fromHour, toHour) {
+  let worst = 0;
+  for (let h = fromHour; h <= toHour + 1e-9; h += 0.25) {
+    const len = shadowLengthIn(g, sunVector(latRad, SHORTEST_DAY_DECL, h));
+    if (!isFinite(len)) return null;                                    /* sun is not up for the whole window */
+    if (len > worst) worst = len;
+  }
+  return worst;
+}
+/* input: { latitude, tiltAngle, panelLength, rowSpacing, layoutRowGap, rearShare }
+   rearShare = share of the array's modules that sit behind another row (0 for a single row). */
+function calcShading(input) {
+  const latDeg = Number(input.latitude), south = latDeg < 0;
+  const lat = Math.min(89, Math.abs(isFinite(latDeg) ? latDeg : 0)) * Math.PI / 180;
+  const g = tableGeometry(input), gap = Math.max(0, Number(input.layoutRowGap) || 0);
+  const rearShare = Math.max(0, Math.min(1, input.rearShare == null ? 1 : Number(input.rearShare)));
+
+  /* Shortest day */
+  const noon = sunVector(lat, SHORTEST_DAY_DECL, 12);
+  let first = null, last = null, sunrise = null, sunset = null;
+  for (let m = 0; m <= 24 * 60; m++) {
+    const sv = sunVector(lat, SHORTEST_DAY_DECL, m / 60);
+    if (!(sv.up > 0)) continue;
+    if (sunrise === null) sunrise = m;
+    sunset = m;
+    if (shadeFraction(g, gap, sv) === 0) { if (first === null) first = m; last = m; }
+  }
+  const shortest = {
+    noonSunAltitudeDeg: +(Math.asin(Math.max(-1, Math.min(1, noon.up))) * 180 / Math.PI).toFixed(1),
+    noonShadowIn: isFinite(shadowLengthIn(g, noon)) ? +shadowLengthIn(g, noon).toFixed(1) : null,
+    noonShadedPct: +(shadeFraction(g, gap, noon) * 100).toFixed(1),
+    shadeFreeFrom: first === null ? null : first / 60, shadeFreeTo: last === null ? null : last / 60,
+    shadeFreeHours: first === null ? 0 : +((last - first) / 60).toFixed(2),
+    daylightHours: sunrise === null ? 0 : +((sunset - sunrise) / 60).toFixed(2)
+  };
+  const gap93 = minGapForWindow(g, lat, 9, 15), gap102 = minGapForWindow(g, lat, 10, 14);
+
+  /* Year: direct-sun energy on the rear table with and without the shadow */
+  let yearClear = 0, yearGot = 0;
+  const monthly = SHADE_MONTHS.map((mo, i) => {
+    const decl = solarDeclination(mo.day);
+    let clear = 0, got = 0;
+    for (let m = 2; m < 24 * 60; m += 5) {
+      const sv = sunVector(lat, decl, m / 60);
+      if (!(sv.up > 0)) continue;
+      const cosInc = sv.toEquator * Math.sin(g.tiltRad) + sv.up * Math.cos(g.tiltRad);
+      if (!(cosInc > 0)) continue;
+      const e = _clearSkyBeam(sv.up) * cosInc;
+      clear += e; got += e * (1 - shadeFraction(g, gap, sv));
+    }
+    yearClear += clear * mo.days; yearGot += got * mo.days;
+    /* In the southern hemisphere the seasons are six months out of step. */
+    return { month: SHADE_MONTHS[south ? (i + 6) % 12 : i].name, order: south ? (i + 6) % 12 : i,
+      rearRowLossPct: clear > 0 ? +((1 - got / clear) * SHADE_BEAM_SHARE * 100).toFixed(2) : 0 };
+  }).sort((a, b) => a.order - b.order);
+  const rearLoss = yearClear > 0 ? (1 - yearGot / yearClear) * SHADE_BEAM_SHARE * 100 : 0;
+
+  let status = 'ok';
+  if (gap93 === null || gap < gap93 - 0.5) status = 'tight';
+  if (shortest.noonShadedPct > 0) status = 'shaded';
+  return {
+    latitude: latDeg, hemisphere: south ? 'south' : 'north',
+    table: { slopeIn: +g.slopeIn.toFixed(1), depthIn: +g.depthIn.toFixed(1), riseIn: +g.riseIn.toFixed(1) },
+    rowGapIn: gap, pitchIn: +(g.depthIn + gap).toFixed(1),
+    groundCoverRatio: g.depthIn + gap > 0 ? +(g.depthIn / (g.depthIn + gap)).toFixed(2) : 1,
+    shortestDay: shortest,
+    minGapIn: { nineToThree: gap93 === null ? null : +gap93.toFixed(1), tenToTwo: gap102 === null ? null : +gap102.toFixed(1) },
+    monthly: monthly,
+    rearRowLossPct: +rearLoss.toFixed(2), rearShare: rearShare, arrayLossPct: +(rearLoss * rearShare).toFixed(2),
+    status: status
+  };
+}
+/* Share of modules that have another row in front of them (every row except the southern-most). */
+function rearRowShare(plan) {
+  if (!plan || plan.rows.length < 2 || !plan.moduleCount) return 0;
+  return 1 - plan.rows[plan.rows.length - 1].modules / plan.moduleCount;
+}
+
 /* Node (tests) */
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PANELS, INVERTERS, RAIL_SPECS, BOM_ITEMS, SECTION_RULES, CATEGORY_ORDER, ENGINEERING_ASSUMPTIONS, SOIL_DATA, SOLAR_GCp,
     calcPanelsPerRow, getSectionModuleCount, calculateSectionBreakdown, calculateProjectTotals,
     pickInverter, resolveInverter, generateBom, aggregateBomLines, bomWeightLb, setPostReview, postLengthFor,
-    buildLoadGeometry, calcWindLoads, calcFoundation, getHurricaneCategory
+    buildLoadGeometry, calcWindLoads, calcFoundation, getHurricaneCategory,
+    tableGeometry, buildSitePlan, calcShading, rearRowShare, sunVector, shadeFraction, SHADE_ASSUMPTIONS
   };
 }
