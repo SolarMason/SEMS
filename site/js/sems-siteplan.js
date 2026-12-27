@@ -86,10 +86,15 @@
     plan.rows.forEach(row => {
       const y = Y(row.yIn), h = Math.max(1.2, r1(tablePx));
       row.sections.forEach(sec => {
-        rects += '<rect x="' + X(sec.xIn) + '" y="' + y + '" width="' + Math.max(0.8, r1(sec.widthIn * scale)) + '" height="' + h + '" fill="' + (sec.type === '8' ? '#2f6aa8' : NAVY) + '"/>';
+        /* the rails run the full section width; the modules sit centred on them */
+        const railH = Math.max(0.8, Math.min(2.2, h * 0.07));
+        if (h >= 6) rects += '<rect x="' + X(sec.xIn) + '" y="' + r1(y + h * 0.25 - railH / 2) + '" width="' + r1(sec.widthIn * scale) + '" height="' + r1(railH) + '" fill="#9aa8b8"/>' +
+          '<rect x="' + X(sec.xIn) + '" y="' + r1(y + h * 0.75 - railH / 2) + '" width="' + r1(sec.widthIn * scale) + '" height="' + r1(railH) + '" fill="#9aa8b8"/>';
+        rects += '<rect x="' + X(sec.moduleXIn) + '" y="' + y + '" width="' + Math.max(0.8, r1(sec.moduleWidthIn * scale)) + '" height="' + h + '" fill="' + (sec.type === '8' ? '#2f6aa8' : NAVY) + '"/>';
         if (showModules) {
-          for (let m = 1; m < sec.panelsPerRow; m++) { const x = X(sec.xIn + m * state.panelWidth); lines += 'M' + x + ' ' + y + 'v' + h; }
-          lines += 'M' + X(sec.xIn) + ' ' + r1(y + h / 2) + 'h' + r1(sec.widthIn * scale);
+          const pitch = sec.moduleWidthIn / sec.panelsPerRow;
+          for (let m = 1; m < sec.panelsPerRow; m++) { const x = X(sec.moduleXIn + m * pitch); lines += 'M' + x + ' ' + y + 'v' + h; }
+          lines += 'M' + X(sec.moduleXIn) + ' ' + r1(y + h / 2) + 'h' + r1(sec.moduleWidthIn * scale);
         }
       });
     });
@@ -162,7 +167,7 @@
       ['Row pitch', plan.rows.length > 1 ? ft(plan.pitchIn) : '\u2014', plan.rows.length > 1 ? 'front edge to front edge' : 'one row'],
       ['Table depth on ground', ft(plan.tableDepthIn), ft(plan.tableSlopeIn) + ' along the slope'],
       ['Top edge height', ft(topIn), 'clearance + rise at ' + state.tiltAngle + '\u00b0'],
-      ['Posts', num(plan.postCount), plan.sectionGapIn > 0 ? 'shared posts sit mid-gap' : 'shared between sections']
+      ['Posts', num(plan.postCount), 'shared between neighbouring sections']
     ];
   }
   function renderPlan(plan, state) {

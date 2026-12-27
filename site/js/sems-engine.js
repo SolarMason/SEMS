@@ -149,19 +149,18 @@ const BOM_ITEMS = {
   sideRail:         { name: 'Avans Side Rail, 144 in',              category: 'Rails',                unit: 'ea',  sku: 'Avr202301',   qty: 'sheet',   wasteEligible: false, lb: 20.64 },
   midClamp:         { name: 'Mid Clamp',                            category: 'Clamps',               unit: 'ea',  sku: null,          qty: 'layout',  wasteEligible: true },
   endClamp:         { name: 'End Clamp',                            category: 'Clamps',               unit: 'ea',  sku: null,          qty: 'layout',  wasteEligible: true },
-  splice:           { name: 'Rail Splice / Joiner',                 category: 'Splices / Joiners',    unit: 'ea',  sku: null,          qty: 'assumed', wasteEligible: true },
   bondingClip:      { name: 'Module Bonding Clip',                  category: 'Bonding / Grounding',  unit: 'ea',  sku: null,          qty: 'layout',  wasteEligible: true },
-  groundLug:        { name: 'Equipment Grounding Lug',              category: 'Bonding / Grounding',  unit: 'ea',  sku: null,          qty: 'assumed', wasteEligible: true },
-  wireMgmt:         { name: 'Wire Management Clip Pack',            category: 'Wire Management',      unit: 'pk',  sku: null,          qty: 'assumed', wasteEligible: true },
-  endPoleHardware:  { name: 'Start/End Pole Rack Mounting Hardware', category: 'Fasteners / Hardware', unit: 'kit', sku: 'SEP072023',  qty: 'assumed', wasteEligible: true },
-  midPoleHardware:  { name: 'Mid Pole Rack Mounting Hardware',      category: 'Fasteners / Hardware', unit: 'kit', sku: 'MP072023',    qty: 'assumed', wasteEligible: true },
-  rackAssyHardware: { name: 'Rack Assembly Hardware',               category: 'Fasteners / Hardware', unit: 'kit', sku: 'RA072023',    qty: 'assumed', wasteEligible: true },
-  sideRailHardware: { name: 'Side Rail Assembly Hardware',          category: 'Fasteners / Hardware', unit: 'kit', sku: 'SRA072023',   qty: 'assumed', wasteEligible: true },
-  spacerKit:        { name: 'Spacer Kit',                           category: 'Fasteners / Hardware', unit: 'kit', sku: 'SK20221206',  qty: 'assumed', wasteEligible: true },
+  groundLug:        { name: 'Equipment Grounding Lug',              category: 'Bonding / Grounding',  unit: 'ea',  sku: null,          qty: 'layout' , wasteEligible: true },
+  wireMgmt:         { name: 'Wire Management Clip Pack',            category: 'Wire Management',      unit: 'pk',  sku: null,          qty: 'layout' , wasteEligible: true },
+  endPoleHardware:  { name: 'Start/End Pole Rack Mounting Hardware', category: 'Fasteners / Hardware', unit: 'kit', sku: 'SEP072023',  qty: 'layout' , wasteEligible: true },
+  midPoleHardware:  { name: 'Mid Pole Rack Mounting Hardware',      category: 'Fasteners / Hardware', unit: 'kit', sku: 'MP072023',    qty: 'layout' , wasteEligible: true },
+  rackAssyHardware: { name: 'Rack Assembly Hardware',               category: 'Fasteners / Hardware', unit: 'kit', sku: 'RA072023',    qty: 'layout' , wasteEligible: true },
+  sideRailHardware: { name: 'Side Rail Assembly Hardware',          category: 'Fasteners / Hardware', unit: 'kit', sku: 'SRA072023',   qty: 'layout' , wasteEligible: true },
+  spacerKit:        { name: 'Spacer Kit',                           category: 'Fasteners / Hardware', unit: 'kit', sku: 'SK20221206',  qty: 'layout' , wasteEligible: true },
   strutMtgKit:      { name: 'Strut Mounting Kit',                   category: 'Fasteners / Hardware', unit: 'kit', sku: 'STR072023',   qty: 'layout' , wasteEligible: true },
   miscAllowance:    { name: 'Misc Hardware Allowance',              category: 'Miscellaneous / Allowances', unit: 'kit', sku: null,    qty: 'layout',  wasteEligible: false }
 };
-const CATEGORY_ORDER = ['Modules', 'Inverters / MLPE', 'Posts / Foundations', 'Structural', 'Rails', 'Clamps', 'Splices / Joiners', 'Bonding / Grounding', 'Wire Management', 'Fasteners / Hardware', 'Miscellaneous / Allowances'];
+const CATEGORY_ORDER = ['Modules', 'Inverters / MLPE', 'Posts / Foundations', 'Structural', 'Rails', 'Clamps', 'Bonding / Grounding', 'Wire Management', 'Fasteners / Hardware', 'Miscellaneous / Allowances'];
 const CALC_CONSTANTS = { extraClampPct: .03, extraWireMgmtPct: .05, miscAdderQty: 1 };
 
 /* ══════════ PER-SECTION RULES ══════════
@@ -171,8 +170,8 @@ const CALC_CONSTANTS = { extraClampPct: .03, extraWireMgmtPct: .05, miscAdderQty
    Each post carries 1 journal kit, 1 diagonal brace, 1 brace mount and 1 strut kit, so
    those follow the post count too. Separate layout rows never share anything. */
 const SECTION_RULES = {
-  '8':  { mainRails: 2, midRails: 2, sideRails: 2, bearingRails: 2, assemblyBrackets: 12, splices: 2, groundLugs: 1, wireMgmtPacks: 1, rackAssyHardware: 1, sideRailHardware: 1, spacerKits: 1 },
-  '10': { mainRails: 2, midRails: 2, sideRails: 2, bearingRails: 2, assemblyBrackets: 12, splices: 2, groundLugs: 1, wireMgmtPacks: 1, rackAssyHardware: 1, sideRailHardware: 1, spacerKits: 1 }
+  '8':  { mainRails: 2, midRails: 2, sideRails: 2, bearingRails: 2, assemblyBrackets: 12, groundLugs: 1, wireMgmtPacks: 1, rackAssyHardware: 1, sideRailHardware: 1, spacerKits: 1 },
+  '10': { mainRails: 2, midRails: 2, sideRails: 2, bearingRails: 2, assemblyBrackets: 12, groundLugs: 1, wireMgmtPacks: 1, rackAssyHardware: 1, sideRailHardware: 1, spacerKits: 1 }
 };
 
 function _layout(layout) {
@@ -202,7 +201,7 @@ function calculateSectionBreakdown(sec, state, posInRow) {
     diagBraces: posts, diagBraceMounts: posts, strutMtgKit: posts,
     bearingRails: rules.bearingRails, mainRails: rules.mainRails, midRails: rules.midRails, sideRails: rules.sideRails,
     assemblyBrackets: rules.assemblyBrackets,
-    midClamps: midClamps, endClamps: endClamps, splices: rules.splices,
+    midClamps: midClamps, endClamps: endClamps,
     bondingClips: mc.modules, groundLugs: rules.groundLugs, wireMgmtPacks: wm,
     rackAssyHardware: rules.rackAssyHardware, sideRailHardware: rules.sideRailHardware,
     spacerKits: rules.spacerKits,
@@ -254,7 +253,7 @@ function calculateProjectTotals(state, layout) {
       if (s.type === '8') count8++; else count10++;
     });
   });
-  const t = { modules: 0, posts: 0, wBeams: 0, bearingRails: 0, mainRails: 0, midRails: 0, sideRails: 0, diagBraces: 0, diagBraceMounts: 0, journals: 0, assemblyBrackets: 0, midClamps: 0, endClamps: 0, splices: 0, bondingClips: 0, groundLugs: 0, wireMgmtPacks: 0, rackMtgHardware: 0, rackAssyHardware: 0, sideRailHardware: 0, spacerKits: 0, strutMtgKit: 0, optimizers: 0 };
+  const t = { modules: 0, posts: 0, wBeams: 0, bearingRails: 0, mainRails: 0, midRails: 0, sideRails: 0, diagBraces: 0, diagBraceMounts: 0, journals: 0, assemblyBrackets: 0, midClamps: 0, endClamps: 0, bondingClips: 0, groundLugs: 0, wireMgmtPacks: 0, rackMtgHardware: 0, rackAssyHardware: 0, sideRailHardware: 0, spacerKits: 0, strutMtgKit: 0, optimizers: 0 };
   bds.forEach(b => { Object.keys(t).forEach(k => { t[k] += b[k]; }); });
   t.mainRails8 = count8 * SECTION_RULES['8'].mainRails;   t.mainRails10 = count10 * SECTION_RULES['10'].mainRails;
   t.midRails8 = count8 * SECTION_RULES['8'].midRails;     t.midRails10 = count10 * SECTION_RULES['10'].midRails;
@@ -273,7 +272,7 @@ function calculateProjectTotals(state, layout) {
     const secs = (row.sections || []).filter(s => SECTION_RULES[s.type]);
     if (!secs.length) return;
     let rw = 0;
-    secs.forEach(sec => { rw += calcPanelsPerRow(sec.type, along) * along; });
+    secs.forEach(sec => { rw += sectionWidthIn(sec.type); });
     rw += (secs.length - 1) * state.sectionSpacing;
     if (rw > mxW) mxW = rw;
   });
@@ -351,7 +350,6 @@ function generateBom(state, calc) {
   add('sideRail', T.sideRails, '2 per section');
   add('midClamp', T.midClamps, state.extraHardware ? '+3% extra' : '');
   add('endClamp', T.endClamps, state.extraHardware ? '+3% extra' : '');
-  add('splice', T.splices, '2 per section');
   add('bondingClip', T.bondingClips, '1 per module');
   add('groundLug', T.groundLugs, '1 per section');
   add('wireMgmt', T.wireMgmtPacks, state.extraHardware ? '+5% extra' : '1 per section');
@@ -647,6 +645,12 @@ function tableGeometry(state) {
   const slopeIn = 2 * state.panelLength + (Number(state.rowSpacing) || 0);
   return { tiltRad: tilt, slopeIn: slopeIn, depthIn: slopeIn * Math.cos(tilt), riseIn: slopeIn * Math.sin(tilt) };
 }
+/* A section is as wide as its main rail. Its modules (with their clamps) sit centred on the rail. */
+function sectionWidthIn(type) { return RAIL_SPECS[type] ? RAIL_SPECS[type].mainRailLengthIn : 0; }
+function moduleRunIn(type, panelWidthIn) {
+  const n = calcPanelsPerRow(type, panelWidthIn);
+  return n > 0 ? n * panelWidthIn + (n - 1) * CLAMP_DIMS.midClampWidthIn : 0;
+}
 function buildSitePlan(state, layout) {
   const g = tableGeometry(state);
   const gap = Math.max(0, Number(state.layoutRowGap) || 0), secGap = Math.max(0, Number(state.sectionSpacing) || 0);
@@ -659,9 +663,9 @@ function buildSitePlan(state, layout) {
     const out = { index: rows.length, yIn: y, depthIn: g.depthIn, sections: [], postsIn: [0], modules: 0 };
     let x = 0;
     secs.forEach((sec, i) => {
-      const ppr = calcPanelsPerRow(sec.type, state.panelWidth), w = ppr * state.panelWidth;
-      if (i) { out.postsIn.push(x + secGap / 2); x += secGap; }      /* shared post sits mid-way between two sections */
-      out.sections.push({ xIn: x, widthIn: w, type: sec.type, panelsPerRow: ppr, num: sec._num || 0 });
+      const ppr = calcPanelsPerRow(sec.type, state.panelWidth), w = sectionWidthIn(sec.type), run = moduleRunIn(sec.type, state.panelWidth);
+      if (i) { out.postsIn.push(x + secGap / 2); x += secGap; }      /* shared post stands between the two rail ends */
+      out.sections.push({ xIn: x, widthIn: w, moduleXIn: x + (w - run) / 2, moduleWidthIn: run, type: sec.type, panelsPerRow: ppr, num: sec._num || 0 });
       out.modules += ppr * 2;
       x += w;
     });
@@ -813,6 +817,6 @@ if (typeof module !== 'undefined' && module.exports) {
     calcPanelsPerRow, getSectionModuleCount, calculateSectionBreakdown, calculateProjectTotals,
     pickInverter, resolveInverter, generateBom, aggregateBomLines, bomWeightLb, setPostReview, postLengthFor,
     buildLoadGeometry, calcWindLoads, calcFoundation, getHurricaneCategory,
-    tableGeometry, buildSitePlan, calcShading, rearRowShare, sunVector, shadeFraction, SHADE_ASSUMPTIONS
+    tableGeometry, sectionWidthIn, buildSitePlan, calcShading, rearRowShare, sunVector, shadeFraction, SHADE_ASSUMPTIONS
   };
 }

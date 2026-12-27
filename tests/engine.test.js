@@ -5,7 +5,7 @@ const E = require('../site/js/sems-engine.js');
 
 const state = (o) => Object.assign({
   panelModel: 'canadian-430', panelWattage: 430, panelLength: 74.8, panelWidth: 41.3,
-  rowSpacing: 6, sectionSpacing: 60, layoutRowGap: 120, tiltAngle: 25, groundClearance: 24,
+  rowSpacing: 6, sectionSpacing: 6, layoutRowGap: 120, tiltAngle: 25, groundClearance: 24,
   inverterModel: 'auto', optimizerEnabled: true, wasteFactor: 0, extraHardware: false, miscAdders: false,
   postType: 'w6x9', foundationType: 'driven-pile'
 }, o || {});
@@ -74,7 +74,8 @@ test('no invented part numbers: a line has a cut-sheet number or is marked pendi
     assert.ok(l.skuPending ? l.partNumber === '\u2014' : real.has(l.partNumber), l.item + ' -> ' + l.partNumber);
   });
   assert.equal(line(bom, 'modules').partNumber, 'CS6R-430MS');
-  assert.ok(line(bom, 'rackAssyHardware').confirm, 'unstated quantities are flagged');
+  assert.ok(bom.every(l => l.confirmLabel !== 'confirm qty'), 'every quantity rule is confirmed');
+  assert.equal(line(bom, 'splice'), undefined, 'sections do not use rail splices');
   assert.ok(!line(bom, 'mainRail10').confirm);
 });
 
@@ -157,9 +158,13 @@ test('site plan: to-scale positions, shared posts mid-gap, plan depth uses the t
   assert.ok(Math.abs(g.depthIn - 155.6 * Math.cos(25 * Math.PI / 180)) < 1e-9);
   assert.equal(plan.rows.length, 2);
   assert.equal(plan.postCount, 4 + 2);
-  const w = 5 * 41.3;                                   // five modules along a 10.0 rail
-  assert.deepEqual(plan.rows[0].postsIn.map(x => +x.toFixed(1)), [0, +(w + 30).toFixed(1), +(2 * w + 90).toFixed(1), +(3 * w + 120).toFixed(1)]);
-  assert.ok(Math.abs(plan.widthIn - (3 * w + 120)) < 1e-9);
+  const w = 242;                                        // a 10.0 section is as wide as its main rail
+  assert.deepEqual(plan.rows[0].postsIn.map(x => +x.toFixed(1)), [0, w + 3, 2 * w + 9, 3 * w + 12]);
+  assert.ok(Math.abs(plan.widthIn - (3 * w + 12)) < 1e-9);
+  // five modules and their four mid clamps sit centred on the rail
+  assert.ok(Math.abs(plan.rows[0].sections[0].moduleWidthIn - (5 * 41.3 + 4)) < 1e-9);
+  assert.ok(Math.abs(plan.rows[0].sections[0].moduleXIn - (242 - 210.5) / 2) < 1e-9);
+  assert.equal(E.buildSitePlan(st, [row(2, '8')]).widthIn, 2 * 198 + 6);
   assert.ok(Math.abs(plan.depthIn - (2 * g.depthIn + 300)) < 1e-9);
   assert.ok(Math.abs(plan.rows[1].yIn - (g.depthIn + 300)) < 1e-9);
   // the summary footprint is the same drawing
@@ -206,4 +211,12 @@ test('shading: southern hemisphere mirrors the north, and polar night is reporte
   const arctic = E.calcShading({ latitude: 70, tiltAngle: 25, panelLength: 74.8, rowSpacing: 6, layoutRowGap: 300 });
   assert.equal(arctic.minGapIn.nineToThree, null);
   assert.equal(arctic.shortestDay.daylightHours, 0);
+});
+
+test('hardware kits follow posts and sections', () => {
+  const c = E.calculateProjectTotals(state(), [row(4), row(2)]);          // 6 sections, 2 rows, 8 posts
+  const bom = E.generateBom(state(), c);
+  assert.equal(line(bom, 'endPoleHardware').baseQty, 4);                  // 2 per row
+  assert.equal(line(bom, 'midPoleHardware').baseQty, 4);                  // shared posts: 3 + 1
+  for (const k of ['rackAssyHardware', 'sideRailHardware', 'spacerKit', 'groundLug', 'wireMgmt']) assert.equal(line(bom, k).baseQty, 6, k);
 });
