@@ -112,12 +112,19 @@
       ' #saas-progress .saas-pbtn .kbd,#saas-progress #saas-cmd{display:none}',
       ' .cfg-card-head{flex-wrap:wrap;gap:8px 10px}',
       ' .bom-mobile-card .bmc-meta>*{min-width:0;max-width:100%;overflow-wrap:anywhere}',
+      ' body .back-to-top{left:14px;right:auto;bottom:16px}',
+      '}',
+      /* Until the window is wide enough for the tool buttons to sit beside the content, they fold into one button
+         so they never cover figures at the right edge. The back-to-top arrow moves clear of it. */
+      '@media (max-width:1499px){',
       ' #semsFabToggle{display:grid}',
       ' #saas-fabs{display:none;right:14px;bottom:76px}',
       ' #saas-fabs.sems-open{display:flex}',
-      ' body .back-to-top{left:14px;right:auto;bottom:16px}',
       ' body #toast{bottom:76px}',
       '}',
+      '@media (min-width:721px) and (max-width:1499px){ body .back-to-top{left:14px;right:auto;bottom:16px} }',
+      '@media (min-width:981px) and (max-width:1499px){ body .back-to-top{left:78px} }',
+      '@media (min-width:1500px){ body .back-to-top{right:22px;bottom:22px} #saas-fabs{bottom:84px} }',
       '@media print{#rowEditor,#semsFabToggle{display:none!important}}'
     ].join('\n');
     document.head.appendChild(css);

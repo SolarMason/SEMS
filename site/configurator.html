@@ -9462,6 +9462,31 @@ ps = <em>Cs</em> × pf
 @media print {
   .saas-heat-bar, .saas-3d-modal, .saas-heat-legend { display: none !important; }
 }
+
+/* ── Layout safety (phones and tablets) ──
+   A grid or flex child is as wide as its widest content unless told otherwise, so one long
+   dropdown pushed whole columns off the card. Every form cell may now shrink to its column. */
+.fg, .eng-grid, .eng-out-grid, .eng-check-row, .sgrid, .sec-cards { min-width: 0; }
+.fg > *, .eng-grid > *, .eng-out-grid > *, .eng-check-row > *, .sgrid > *, .sec-cards > *, .fi { min-width: 0; }
+.fi input:not([type=checkbox]):not([type=radio]), .fi select, .fi textarea { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.fi select { text-overflow: ellipsis; }
+.fi label, .fi .hint, .fi .hint-eng { overflow-wrap: anywhere; }
+.fg { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+.eng-grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.eng-out-grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.eng-group .fg { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); }
+@media (max-width: 768px) { .fg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .eng-group .fg { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); } }
+@media (max-width: 480px) { .fg, .eng-group .fg { grid-template-columns: minmax(0, 1fr); } }
+.cfg-card-head { flex-wrap: wrap; row-gap: 6px; }
+.cfg-card-body { overflow-wrap: break-word; }
+.bom-mobile-card .bmc-meta span { white-space: normal; min-width: 0; overflow-wrap: anywhere; }
+.cfg-card { scroll-margin-top: 140px; }
+.fi.toggle { flex-direction: row; align-items: center; gap: 10px; padding-top: 18px; }
+.fi.toggle input[type=checkbox] { flex: none; width: 18px; height: 18px; margin: 0; }
+.fi.toggle label { flex: 1; min-width: 0; line-height: 1.35; }
+.cfg-card-body > p.hint { margin-bottom: 12px; }
+@media (max-width: 720px) { .fi.toggle { padding-top: 4px; min-height: 44px; } }
+@media (max-width: 720px) { .cfg-card { scroll-margin-top: 70px; } }
 </style>
 
 
@@ -10524,7 +10549,7 @@ ps = <em>Cs</em> × pf
 <script src="js/sems-siteplan.js?v=2"></script>
 <script src="js/sems-structural.js?v=1"></script>
 <script src="js/sems-structural-ui.js?v=1"></script>
-<script src="js/sems-mobile.js?v=1"></script>
+<script src="js/sems-mobile.js?v=2"></script>
 <script src="js/sems-quote.js?v=3"></script>
 </body>
 </html>
