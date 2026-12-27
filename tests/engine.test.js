@@ -45,7 +45,10 @@ test('everything that hangs off a post matches the post count', () => {
   assert.equal(posts, 19);
   assert.equal(line(bom, 'post150').baseQty, 11);
   assert.equal(line(bom, 'post125').baseQty, 8);
-  assert.equal(line(bom, 'journalKit').baseQty, posts);
+  for (const k of ['journalKit', 'diagBrace', 'diagBraceMount', 'strutMtgKit']) {
+    assert.equal(line(bom, k).baseQty, posts, k + ' is one per post');
+    assert.ok(!line(bom, k).confirm, k + ' is confirmed');
+  }
   assert.equal(line(bom, 'endPoleHardware').baseQty + line(bom, 'midPoleHardware').baseQty, posts);
   assert.equal(bom.filter(l => l.category === 'Posts / Foundations').reduce((a, l) => a + l.baseQty, 0), posts, 'every post is listed exactly once');
 });
@@ -71,7 +74,7 @@ test('no invented part numbers: a line has a cut-sheet number or is marked pendi
     assert.ok(l.skuPending ? l.partNumber === '\u2014' : real.has(l.partNumber), l.item + ' -> ' + l.partNumber);
   });
   assert.equal(line(bom, 'modules').partNumber, 'CS6R-430MS');
-  assert.ok(line(bom, 'diagBrace').confirm, 'TBD quantities are flagged');
+  assert.ok(line(bom, 'rackAssyHardware').confirm, 'unstated quantities are flagged');
   assert.ok(!line(bom, 'mainRail10').confirm);
 });
 
@@ -135,4 +138,14 @@ test('post length: by series by default, or forced; flagged when the screening s
   assert.ok(E.generateBom(state(), c).filter(l => l.category === 'Posts / Foundations').every(l => l.confirm));
   c.postReview = false;
   assert.ok(E.generateBom(state(), c).filter(l => l.category === 'Posts / Foundations').every(l => !l.confirm));
+});
+
+test('separate layout rows never share posts or per-post parts', () => {
+  const one = E.calculateProjectTotals(state(), [row(2)]).totals;
+  const two = E.calculateProjectTotals(state(), [row(1), row(1)]).totals;
+  assert.equal(one.posts, 3);            // two sections side by side share the centre post
+  assert.equal(two.posts, 4);            // two sections one behind the other share nothing
+  assert.equal(one.diagBraces, 3);
+  assert.equal(two.diagBraces, 4);
+  assert.equal(two.strutMtgKit, 4);
 });

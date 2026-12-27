@@ -127,7 +127,8 @@ function getSectionModuleCount(sectionType, panelWidthIn) {
    in site/docs. sku:null means SEMS has not published a part number for it yet.
    `qty` records where the QUANTITY rule comes from:
      sheet   — "Qty in kit" printed on the cut sheet
-     layout  — counted from the layout itself (modules, posts, clamps)
+     layout  — counted from the layout itself (modules, clamps, posts and the per-post parts:
+               1 journal kit, 1 diagonal brace, 1 brace mount, 1 strut kit per post — confirmed by SEMS)
      assumed — the cut sheet says TBD or gives no per-section count; needs SEMS confirmation */
 const BOM_ITEMS = {
   modules:          { name: 'Solar Module',                         category: 'Modules',              unit: 'ea',  sku: null,          qty: 'layout',  wasteEligible: false },
@@ -136,9 +137,9 @@ const BOM_ITEMS = {
   post125:          { name: 'Avans W-Beam Post, W6x9 x 12.5 ft',    category: 'Posts / Foundations',  unit: 'ea',  sku: 'WB102022125', qty: 'layout',  wasteEligible: false, lb: 112.5 },
   post150:          { name: 'Avans W-Beam Post, W6x9 x 15 ft',      category: 'Posts / Foundations',  unit: 'ea',  sku: 'WB10202215',  qty: 'layout',  wasteEligible: false, lb: 135 },
   postCustom:       { name: 'Post (length / profile by engineering)', category: 'Posts / Foundations', unit: 'ea', sku: null,          qty: 'layout',  wasteEligible: false },
-  journalKit:       { name: 'W-Beam Journal Kit (2 journals + hardware)', category: 'Structural',     unit: 'kit', sku: 'JA12012022',  qty: 'assumed', wasteEligible: false },
-  diagBrace:        { name: 'Avans Diagonal Brace, 45 in',          category: 'Structural',           unit: 'ea',  sku: 'ST202001',    qty: 'assumed', wasteEligible: false, lb: 16.21 },
-  diagBraceMount:   { name: 'Avans Diagonal Brace Mount',           category: 'Structural',           unit: 'ea',  sku: 'STA122023',   qty: 'assumed', wasteEligible: false, lb: 3.65 },
+  journalKit:       { name: 'W-Beam Journal Kit (2 journals + hardware)', category: 'Structural',     unit: 'kit', sku: 'JA12012022',  qty: 'layout' , wasteEligible: false },
+  diagBrace:        { name: 'Avans Diagonal Brace, 45 in',          category: 'Structural',           unit: 'ea',  sku: 'ST202001',    qty: 'layout' , wasteEligible: false, lb: 16.21 },
+  diagBraceMount:   { name: 'Avans Diagonal Brace Mount',           category: 'Structural',           unit: 'ea',  sku: 'STA122023',   qty: 'layout' , wasteEligible: false, lb: 3.65 },
   assemblyBracket:  { name: 'Avans Assembly Bracket',               category: 'Structural',           unit: 'ea',  sku: 'AL202004',    qty: 'sheet',   wasteEligible: true,  lb: 0.28 },
   bearingRail:      { name: 'Avans Bearing Rail, 48 in',            category: 'Rails',                unit: 'ea',  sku: 'AL202002',    qty: 'sheet',   wasteEligible: false, lb: 6.88 },
   mainRail8:        { name: 'Avans 8.0 Main Rail, 198 in',          category: 'Rails',                unit: 'ea',  sku: 'A80S2301',    qty: 'sheet',   wasteEligible: false, lb: 28.91 },
@@ -157,7 +158,7 @@ const BOM_ITEMS = {
   rackAssyHardware: { name: 'Rack Assembly Hardware',               category: 'Fasteners / Hardware', unit: 'kit', sku: 'RA072023',    qty: 'assumed', wasteEligible: true },
   sideRailHardware: { name: 'Side Rail Assembly Hardware',          category: 'Fasteners / Hardware', unit: 'kit', sku: 'SRA072023',   qty: 'assumed', wasteEligible: true },
   spacerKit:        { name: 'Spacer Kit',                           category: 'Fasteners / Hardware', unit: 'kit', sku: 'SK20221206',  qty: 'assumed', wasteEligible: true },
-  strutMtgKit:      { name: 'Strut Mounting Kit',                   category: 'Fasteners / Hardware', unit: 'kit', sku: 'STR072023',   qty: 'assumed', wasteEligible: true },
+  strutMtgKit:      { name: 'Strut Mounting Kit',                   category: 'Fasteners / Hardware', unit: 'kit', sku: 'STR072023',   qty: 'layout' , wasteEligible: true },
   miscAllowance:    { name: 'Misc Hardware Allowance',              category: 'Miscellaneous / Allowances', unit: 'kit', sku: null,    qty: 'layout',  wasteEligible: false }
 };
 const CATEGORY_ORDER = ['Modules', 'Inverters / MLPE', 'Posts / Foundations', 'Structural', 'Rails', 'Clamps', 'Splices / Joiners', 'Bonding / Grounding', 'Wire Management', 'Fasteners / Hardware', 'Miscellaneous / Allowances'];
@@ -166,10 +167,12 @@ const CALC_CONSTANTS = { extraClampPct: .03, extraWireMgmtPct: .05, miscAdderQty
 /* ══════════ PER-SECTION RULES ══════════
    Posts are NOT a per-section constant: sections in a row share the post at their
    common boundary (that is why SEMS ships separate Start/End Pole and Mid Pole
-   hardware kits). A row of N sections has N+1 posts: 2 end poles + N-1 mid poles. */
+   hardware kits). A row of N sections has N+1 posts: 2 end poles + N-1 mid poles.
+   Each post carries 1 journal kit, 1 diagonal brace, 1 brace mount and 1 strut kit, so
+   those follow the post count too. Separate layout rows never share anything. */
 const SECTION_RULES = {
-  '8':  { mainRails: 2, midRails: 2, sideRails: 2, bearingRails: 2, assemblyBrackets: 12, diagBraces: 4, diagBraceMounts: 4, splices: 2, groundLugs: 1, wireMgmtPacks: 1, rackAssyHardware: 1, sideRailHardware: 1, spacerKits: 1, strutMtgKit: 1 },
-  '10': { mainRails: 2, midRails: 2, sideRails: 2, bearingRails: 2, assemblyBrackets: 12, diagBraces: 4, diagBraceMounts: 4, splices: 2, groundLugs: 1, wireMgmtPacks: 1, rackAssyHardware: 1, sideRailHardware: 1, spacerKits: 1, strutMtgKit: 1 }
+  '8':  { mainRails: 2, midRails: 2, sideRails: 2, bearingRails: 2, assemblyBrackets: 12, splices: 2, groundLugs: 1, wireMgmtPacks: 1, rackAssyHardware: 1, sideRailHardware: 1, spacerKits: 1 },
+  '10': { mainRails: 2, midRails: 2, sideRails: 2, bearingRails: 2, assemblyBrackets: 12, splices: 2, groundLugs: 1, wireMgmtPacks: 1, rackAssyHardware: 1, sideRailHardware: 1, spacerKits: 1 }
 };
 
 function _layout(layout) {
@@ -196,12 +199,13 @@ function calculateSectionBreakdown(sec, state, posInRow) {
     id: sec.id, sectionNumber: sec._num || 0, type: sec.type,
     modules: mc.modules, rows: mc.rows, panelsPerRow: mc.panelsPerRow,
     posts: posts, wBeams: posts, journals: posts, rackMtgHardware: posts,
+    diagBraces: posts, diagBraceMounts: posts, strutMtgKit: posts,
     bearingRails: rules.bearingRails, mainRails: rules.mainRails, midRails: rules.midRails, sideRails: rules.sideRails,
-    diagBraces: rules.diagBraces, diagBraceMounts: rules.diagBraceMounts, assemblyBrackets: rules.assemblyBrackets,
+    assemblyBrackets: rules.assemblyBrackets,
     midClamps: midClamps, endClamps: endClamps, splices: rules.splices,
     bondingClips: mc.modules, groundLugs: rules.groundLugs, wireMgmtPacks: wm,
     rackAssyHardware: rules.rackAssyHardware, sideRailHardware: rules.sideRailHardware,
-    spacerKits: rules.spacerKits, strutMtgKit: rules.strutMtgKit,
+    spacerKits: rules.spacerKits,
     optimizers: state.optimizerEnabled ? mc.modules : 0
   };
 }
@@ -335,8 +339,8 @@ function generateBom(state, calc) {
   }
 
   add('journalKit', T.journals, '1 kit per post');
-  add('diagBrace', T.diagBraces, '4 per section');
-  add('diagBraceMount', T.diagBraceMounts, '4 per section');
+  add('diagBrace', T.diagBraces, '1 per post');
+  add('diagBraceMount', T.diagBraceMounts, '1 per post');
   add('assemblyBracket', T.assemblyBrackets, '12 per section');
   add('bearingRail', T.bearingRails, '2 per section');
   add('mainRail8', T.mainRails8, '2 per 8.0 section');
@@ -355,7 +359,7 @@ function generateBom(state, calc) {
   add('rackAssyHardware', T.rackAssyHardware, '1 per section');
   add('sideRailHardware', T.sideRailHardware, '1 per section');
   add('spacerKit', T.spacerKits, '1 per section');
-  add('strutMtgKit', T.strutMtgKit, '1 per section');
+  add('strutMtgKit', T.strutMtgKit, '1 per post');
   if (state.miscAdders) add('miscAllowance', CALC_CONSTANTS.miscAdderQty, 'Project-level allowance');
   return lines;
 }
@@ -440,7 +444,7 @@ function buildLoadGeometry(state, calc) {
   const R = SECTION_RULES[type];
   const rackLb = R.mainRails * BOM_ITEMS['mainRail' + sfx].lb + R.midRails * BOM_ITEMS['midRail' + sfx].lb +
     R.sideRails * BOM_ITEMS.sideRail.lb + R.bearingRails * BOM_ITEMS.bearingRail.lb +
-    R.diagBraces * BOM_ITEMS.diagBrace.lb + R.diagBraceMounts * BOM_ITEMS.diagBraceMount.lb +
+    BOM_ITEMS.diagBrace.lb + BOM_ITEMS.diagBraceMount.lb +   /* one brace + mount per post */
     R.assemblyBrackets * BOM_ITEMS.assemblyBracket.lb;
   return {
     sectionType: type,
