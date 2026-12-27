@@ -20,6 +20,7 @@ const PANELS=[
 {id:'canadian-600',manufacturer:'Canadian Solar',model:'CS7L-600MS',wattage:600,lengthIn:88.9,widthIn:44.6,cellType:'Mono TOPCon',notes:'BiHiKu7'},
 {id:'jinko-580',manufacturer:'Jinko Solar',model:'JKM580N-72HL4-BDV',wattage:580,lengthIn:89.7,widthIn:44.1,cellType:'Mono N-type',notes:'Tiger Neo bifacial'},
 {id:'longi-590',manufacturer:'LONGi',model:'LR5-72HTH-590M',wattage:590,lengthIn:89.7,widthIn:44.6,cellType:'Mono TOPCon',notes:'Hi-MO 6 Science'},
+{id:'mission-585',manufacturer:'Mission Solar',model:'MSI10-585HN4G',wattage:585,lengthIn:89.7,widthIn:44.6,cellType:'Mono TOPCon',notes:'MSE TOPCon bifacial 144HC dual glass'},
 {id:'trina-585',manufacturer:'Trina Solar',model:'TSM-DEG21C.20-585',wattage:585,lengthIn:89.1,widthIn:44.6,cellType:'Mono N-type',notes:'Vertex S+ bifacial'},
 {id:'ja-580',manufacturer:'JA Solar',model:'JAM72D42-580/LB',wattage:580,lengthIn:89.5,widthIn:44.6,cellType:'Mono N-type',notes:'DeepBlue 4.0 Pro'},
 /* ══ High-wattage utility-scale (600W+) ══ */
@@ -108,6 +109,10 @@ const RAIL_SPECS = {
   '8':  { mainRailLengthIn: 198, midRailLengthIn: 194, sideRailLengthIn: 144, bearingRailLengthIn: 48 },
   '10': { mainRailLengthIn: 242, midRailLengthIn: 238, sideRailLengthIn: 144, bearingRailLengthIn: 48 }
 };
+/* Space between two neighbouring frames at a shared post: 1 in spacer + 2 in journal + web + 2 in journal + 1 in spacer.
+   Follows from the cut sheets: the pivot bolt is 9 in at an end post and 12 in at a shared post. */
+const POST_GAP_IN = 6;
+const END_POST_OFFSET_IN = POST_GAP_IN / 2;
 const CLAMP_DIMS = { midClampWidthIn: 1.0, endClampWidthIn: 2.0 };
 
 /* How many modules fit along one main rail (portrait: module width runs along the rail). */
@@ -212,7 +217,15 @@ function calculateSectionBreakdown(sec, state, posInRow) {
 /* ══════════ INVERTER SIZING ══════════
    'auto' picks the unit that covers the array with the fewest inverters while
    keeping the DC/AC ratio between 1.0 and 1.5 (closest to 1.25 wins a tie). */
-function pickInverter(totalDcKw) {
+/* Which electrical service an inverter connects to: 'single' (120/240 V single-phase) or 'three' (three-phase). */
+function inverterService(inv) {
+  return /single-phase|Residential string|Microinverter/i.test(inv.notes || '') && !/3-phase/i.test(inv.notes || '') ? 'single' : 'three';
+}
+function pickInverter(totalDcKw, service) {
+  const INVERTERS_ALL = INVERTERS;
+  return _pickFrom(service === 'single' || service === 'three' ? INVERTERS_ALL.filter(i => inverterService(i) === service) : INVERTERS_ALL, totalDcKw);
+}
+function _pickFrom(INVERTERS, totalDcKw) {
   if (!(totalDcKw > 0)) return { inverter: INVERTERS[INVERTERS.length - 1], count: 0, dcAcRatio: 0 };
   let best = null;
   INVERTERS.forEach(inv => {
@@ -229,9 +242,9 @@ function pickInverter(totalDcKw) {
   const count = Math.max(1, Math.ceil(totalDcKw / fits.dcMaxKw));
   return { inverter: fits, count: count, dcAcRatio: totalDcKw / (count * fits.acKw) };
 }
-function resolveInverter(modelId, totalDcKw) {
+function resolveInverter(modelId, totalDcKw, service) {
   const chosen = modelId && modelId !== 'auto' ? INVERTERS.find(i => i.id === modelId) : null;
-  if (!chosen) { const p = pickInverter(totalDcKw); p.auto = true; return p; }
+  if (!chosen) { const p = pickInverter(totalDcKw, service); p.auto = true; return p; }
   const count = totalDcKw > 0 ? Math.max(1, Math.ceil(totalDcKw / (chosen.dcMaxKw || 1))) : 0;
   return { inverter: chosen, count: count, dcAcRatio: count ? totalDcKw / (count * chosen.acKw) : 0, auto: false };
 }
@@ -261,7 +274,7 @@ function calculateProjectTotals(state, layout) {
   t.posts125 = posts125; t.posts150 = posts150;
 
   const tp = t.modules, tw = tp * state.panelWattage, tk = tw / 1000;
-  const inv = resolveInverter(state.inverterModel, tk);
+  const inv = resolveInverter(state.inverterModel, tk, state.serviceType);
 
   /* Footprint, in plan view. Portrait: module width runs E-W along the rail, module length runs
      up the slope, so a table's ground depth is its slope length times cos(tilt). */
@@ -274,6 +287,7 @@ function calculateProjectTotals(state, layout) {
     let rw = 0;
     secs.forEach(sec => { rw += sectionWidthIn(sec.type); });
     rw += (secs.length - 1) * state.sectionSpacing;
+    rw += 2 * END_POST_OFFSET_IN;                       /* measured post to post */
     if (rw > mxW) mxW = rw;
   });
   const td = layoutRows * sd + Math.max(0, layoutRows - 1) * state.layoutRowGap;
@@ -660,8 +674,9 @@ function buildSitePlan(state, layout) {
     const secs = (row.sections || []).filter(s => SECTION_RULES[s.type]);
     if (!secs.length) return;
     if (rows.length) y += gap;
+    /* An end post stands outside the frame: 1 in spacer + 2 in journal + half the web. The row is measured post to post. */
     const out = { index: rows.length, yIn: y, depthIn: g.depthIn, sections: [], postsIn: [0], modules: 0 };
-    let x = 0;
+    let x = END_POST_OFFSET_IN;
     secs.forEach((sec, i) => {
       const ppr = calcPanelsPerRow(sec.type, state.panelWidth), w = sectionWidthIn(sec.type), run = moduleRunIn(sec.type, state.panelWidth);
       if (i) { out.postsIn.push(x + secGap / 2); x += secGap; }      /* shared post stands between the two rail ends */
@@ -669,10 +684,10 @@ function buildSitePlan(state, layout) {
       out.modules += ppr * 2;
       x += w;
     });
-    out.postsIn.push(x);
-    out.widthIn = x;
+    out.postsIn.push(x + END_POST_OFFSET_IN);
+    out.widthIn = x + END_POST_OFFSET_IN;
     posts += out.postsIn.length; sections += secs.length; modules += out.modules;
-    if (x > width) width = x;
+    if (out.widthIn > width) width = out.widthIn;
     rows.push(out);
     y += g.depthIn;
   });
@@ -813,7 +828,7 @@ function rearRowShare(plan) {
 /* Node (tests) */
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    PANELS, INVERTERS, RAIL_SPECS, BOM_ITEMS, SECTION_RULES, CATEGORY_ORDER, ENGINEERING_ASSUMPTIONS, SOIL_DATA, SOLAR_GCp,
+    PANELS, INVERTERS, RAIL_SPECS, POST_GAP_IN, END_POST_OFFSET_IN, CLAMP_DIMS, inverterService, BOM_ITEMS, SECTION_RULES, CATEGORY_ORDER, ENGINEERING_ASSUMPTIONS, SOIL_DATA, SOLAR_GCp,
     calcPanelsPerRow, getSectionModuleCount, calculateSectionBreakdown, calculateProjectTotals,
     pickInverter, resolveInverter, generateBom, aggregateBomLines, bomWeightLb, setPostReview, postLengthFor,
     buildLoadGeometry, calcWindLoads, calcFoundation, getHurricaneCategory,
