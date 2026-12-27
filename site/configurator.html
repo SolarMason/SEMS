@@ -2715,6 +2715,21 @@ body.nav-locked {
   .bgroup { flex-direction: column; }
   .bgroup .btn { width: 100%; justify-content: center; }
 }
+
+/* ── BOM flags, stale-results note, screening banner ── */
+.bom-flag{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;font-size:.62rem;font-weight:700;letter-spacing:.02em;white-space:nowrap;background:#fff4d6;color:#8a5a00;border:1px solid #f0d58a}
+.bom-flag-sku{background:#eef2f7;color:#475569;border-color:#d5dde8}
+.bom-note{margin-top:12px;padding:10px 14px;border-radius:8px;background:#fffaf0;border:1px solid #f0d58a;font-size:.78rem;line-height:1.5;color:#5c4400}
+.stale-note{margin-bottom:12px;padding:10px 14px;border-radius:8px;background:#fdecec;border:1px solid #f1b5b5;font-size:.8rem;color:#8a1f1f}
+.screen-banner{margin-bottom:16px;padding:14px 18px;border-radius:10px;font-size:.82rem;line-height:1.5}
+.screen-banner strong{display:block;font-size:.86rem;margin-bottom:2px}
+.screen-banner ul{margin:6px 0 0 18px;padding:0}
+.screen-prelim{background:#eef4fb;border:1px solid #c5d8ee;color:#1b3a5c}
+.screen-ok{background:#eaf7ef;border:1px solid #b5dfc4;color:#14532d}
+.screen-review{background:#fffaf0;border:1px solid #f0d58a;color:#5c4400}
+.eng-assume{margin-top:14px;font-size:.76rem;color:#475569}
+.eng-assume summary{cursor:pointer;font-weight:700;color:#1b3a5c}
+.eng-assume li{margin:4px 0}
 </style>
 </head>
 <body>
@@ -3295,6 +3310,7 @@ body.nav-locked {
     <div class="fg">
       <div class="fi"><label>Foundation Type</label><select id="foundationType"><option value="ground-screw">Ground Screw</option><option value="driven-pile" selected>Driven Pile (W-Beam)</option><option value="ballast">Ballast Block</option><option value="concrete-pier">Concrete Pier</option></select></div>
       <div class="fi"><label>Post Type</label><select id="postType"><option value="w6x9" selected>W6x9 Steel Post</option><option value="w6x12">W6x12 Steel Post</option><option value="round-pipe">3&quot; Round Pipe Post</option></select></div>
+      <div class="fi"><label for="postLength">Post Length</label><select id="postLength"><option value="series" selected>Standard for series (12.5 ft / 15 ft)</option><option value="12.5">12.5 ft &mdash; WB102022125</option><option value="15">15 ft &mdash; WB10202215</option></select></div>
       <div class="fi"><label>Beam / Rail Type</label><select id="beamType"><option value="w-beam" selected>Avans Series W-Beam (W6x9)</option><option value="main-rail">Avans Series Main Rails</option><option value="bearing-rail">Avans Series Bearing Rail</option></select></div>
     </div>
     <hr class="fdiv">
@@ -3482,6 +3498,7 @@ body.nav-locked {
     <span class="tag tag-amber">Auto-Updated</span>
   </div>
   <div class="cfg-card-body">
+    <div id="staleNote" class="stale-note" style="display:none" role="alert">One of the inputs above is outside its allowed range (highlighted in red). The numbers below are from the last valid inputs.</div>
     <div id="summaryGrid" class="sgrid"></div>
   </div>
 </div>
@@ -3514,6 +3531,7 @@ body.nav-locked {
       </table>
     </div>
     <div class="bom-mobile" id="bomMobile"></div>
+    <div id="bomNote" class="bom-note" style="display:none"></div>
   </div>
 </div>
 
@@ -3524,12 +3542,13 @@ body.nav-locked {
     <ul>
       <li><strong>Layout-Driven Design:</strong> The visual builder is the source of truth. All totals, section counts, and BOM quantities derive from the sections placed on the canvas.</li>
       <li><strong>Section Structure:</strong> Every section contains exactly 2 module rows. An 8-panel section = 4 modules/row. A 10-panel section = 5 modules/row.</li>
-      <li><strong>Post Count:</strong> 4 posts per section (2 per module row, at each end).</li>
-      <li><strong>Beams:</strong> 2 per section (1 per module row).</li>
+      <li><strong>Posts:</strong> The Avans W-Beam (W6x9) is the post. Neighbouring sections share the post between them, so a row of N sections uses N+1 posts: 2 end posts and N&minus;1 shared posts.</li>
+      <li><strong>Per section, from the cut sheets:</strong> 2 main rails, 2 mid rails, 2 side rails, 2 bearing rails, 12 assembly brackets.</li>
+      <li><strong>Marked &ldquo;confirm qty&rdquo;:</strong> diagonal braces and mounts, journal kits, pole and assembly hardware kits, splices, lugs and wire clips. The cut sheets do not state a per-section quantity for these.</li>
       <li><strong>Clamps:</strong> Mid clamps between adjacent modules in a row. End clamps at outer edges.</li>
-      <li><strong>Splices:</strong> 2 per section &mdash; one splice per beam for field-joined segments.</li>
+      <li><strong>Splices:</strong> 2 per section (no cut sheet yet &mdash; to be confirmed).</li>
       <li><strong>Bonding:</strong> 1 clip per panel, 1 grounding lug per section.</li>
-      <li><strong>Inverter:</strong> Sized by ratio of total DC to max DC input per unit.</li>
+      <li><strong>Inverter:</strong> &ldquo;Auto&rdquo; picks the unit that covers the array with the fewest inverters at a DC/AC ratio between 1.0 and 1.5. Choosing a model by hand overrides it.</li>
       <li><strong>Waste:</strong> Applied to structural categories (clamps, splices, wire, fasteners, brackets, bonding). Not to modules, inverters, or optimizers.</li>
     </ul>
   </div>
@@ -3769,8 +3788,9 @@ function animateCounter(el, target) {
   }, 20);
 }
 
+/* Only numeric counters: collapsible toggles also use data-target (an element id). */
 document.querySelectorAll('[data-target]').forEach(el => {
-  counterObserver.observe(el);
+  if (!isNaN(parseInt(el.dataset.target))) counterObserver.observe(el);
 });
 
 // ══════════ HERO BLUEPRINT — FULL-SECTION GRAPH PAPER + LIVE DRAWING ══════════
@@ -4220,6 +4240,7 @@ let testimonialAutoplay = true;
 let autoplayTimeout;
 
 function updateTestimonial(index) {
+  if (!testimonialsContent) return; /* this page has no testimonial carousel */
   currentTestimonial = index;
   const offset = -index * 100;
   testimonialsContent.style.transform = `translateX(${offset}%)`;
@@ -4799,148 +4820,12 @@ if ('IntersectionObserver' in window) {
 })();
 </script>
 
+<script src="js/sems-engine.js?v=2"></script>
 <script>
 /* ══════════ SEMS ARRAY CONFIGURATOR ENGINE ══════════ */
-const PANELS=[
-/* ══ 54-cell residential / small commercial (~41" wide) ══ */
-{id:'canadian-430',manufacturer:'Canadian Solar',model:'CS6R-430MS',wattage:430,lengthIn:74.8,widthIn:41.3,cellType:'Mono PERC',notes:'HiKu6 series'},
-{id:'jinko-445',manufacturer:'Jinko Solar',model:'JKM445M-54HL4-V',wattage:445,lengthIn:75.6,widthIn:41.8,cellType:'Mono N-type',notes:'Tiger Neo'},
-{id:'longi-440',manufacturer:'LONGi',model:'LR5-54HTH-440M',wattage:440,lengthIn:75.2,widthIn:41.5,cellType:'Mono HJT',notes:'Hi-MO 6 Explorer'},
-{id:'qcells-430',manufacturer:'Hanwha Q CELLS',model:'Q.TRON BLK M-G2+ 430',wattage:430,lengthIn:74.4,widthIn:41.3,cellType:'Mono N-type',notes:'Q.TRON G2+'},
-{id:'rec-470',manufacturer:'REC',model:'Alpha Pure-RX 470',wattage:470,lengthIn:75.6,widthIn:41.3,cellType:'Mono HJT',notes:'Alpha Pure RX'},
-/* ══ 72-cell commercial / utility (~44" wide) ══ */
-{id:'canadian-600',manufacturer:'Canadian Solar',model:'CS7L-600MS',wattage:600,lengthIn:88.9,widthIn:44.6,cellType:'Mono TOPCon',notes:'BiHiKu7'},
-{id:'jinko-580',manufacturer:'Jinko Solar',model:'JKM580N-72HL4-BDV',wattage:580,lengthIn:89.7,widthIn:44.1,cellType:'Mono N-type',notes:'Tiger Neo bifacial'},
-{id:'longi-590',manufacturer:'LONGi',model:'LR5-72HTH-590M',wattage:590,lengthIn:89.7,widthIn:44.6,cellType:'Mono TOPCon',notes:'Hi-MO 6 Science'},
-{id:'trina-585',manufacturer:'Trina Solar',model:'TSM-DEG21C.20-585',wattage:585,lengthIn:89.1,widthIn:44.6,cellType:'Mono N-type',notes:'Vertex S+ bifacial'},
-{id:'ja-580',manufacturer:'JA Solar',model:'JAM72D42-580/LB',wattage:580,lengthIn:89.5,widthIn:44.6,cellType:'Mono N-type',notes:'DeepBlue 4.0 Pro'},
-/* ══ High-wattage utility-scale (600W+) ══ */
-{id:'trina-620',manufacturer:'Trina Solar',model:'TSM-NEG19RC.20-620',wattage:620,lengthIn:93.9,widthIn:44.7,cellType:'Mono TOPCon',notes:'Vertex N bifacial'},
-{id:'trina-700',manufacturer:'Trina Solar',model:'TSM-NEG21C.20-700',wattage:700,lengthIn:94.0,widthIn:44.8,cellType:'Mono TOPCon',notes:'Vertex N ultra-high power'},
-{id:'longi-645',manufacturer:'LONGi',model:'LR7-72HVH-645M',wattage:645,lengthIn:93.7,widthIn:44.6,cellType:'Mono HPBC',notes:'Hi-MO X10 Explorer bifacial'},
-{id:'longi-665',manufacturer:'LONGi',model:'LR7-72HVD-665M',wattage:665,lengthIn:93.7,widthIn:44.6,cellType:'Mono HPBC',notes:'Hi-MO X10 Scientist bifacial'},
-{id:'ja-615',manufacturer:'JA Solar',model:'JAM72D40-615/LB',wattage:615,lengthIn:91.8,widthIn:44.7,cellType:'Mono TOPCon',notes:'DeepBlue 4.0 Pro bifacial'},
-{id:'ja-625',manufacturer:'JA Solar',model:'JAM78D40-625/MB',wattage:625,lengthIn:96.8,widthIn:44.7,cellType:'Mono TOPCon',notes:'DeepBlue 4.0 Pro 78-cell'},
-{id:'risen-630',manufacturer:'Risen Energy',model:'RSM132-11-630BNDG',wattage:630,lengthIn:93.9,widthIn:44.7,cellType:'Mono TOPCon',notes:'Titan S bifacial dual-glass'},
-{id:'astronergy-630',manufacturer:'Astronergy',model:'CHSM78N-630',wattage:630,lengthIn:97.0,widthIn:44.7,cellType:'Mono TOPCon',notes:'ASTRO N5 78-cell bifacial'},
-{id:'znshine-630',manufacturer:'ZNShine Solar',model:'ZXM7-UH156-630',wattage:630,lengthIn:93.9,widthIn:44.7,cellType:'Mono TOPCon',notes:'N-type bifacial utility'},
-{id:'trina-720',manufacturer:'Trina Solar',model:'TSM-NEG21C.20-720',wattage:720,lengthIn:94.0,widthIn:44.8,cellType:'Mono TOPCon',notes:'Vertex N 720 bifacial dual-glass'},
-];
-const INVERTERS=[
-/* ════════════════════════════════════════════════════════════
-   ENPHASE MICROINVERTERS — Complete IQ7 + IQ8 Lineup
-   ════════════════════════════════════════════════════════════ */
-/* ── IQ7 Series (legacy, widely deployed) ── */
-{id:'enphase-iq7',manufacturer:'Enphase',model:'IQ7-60-2-US',acKw:0.25,dcMaxKw:0.36,notes:'Microinverter, 60-cell panels up to 400W'},
-{id:'enphase-iq7p',manufacturer:'Enphase',model:'IQ7PLUS-72-2-US',acKw:0.295,dcMaxKw:0.44,notes:'Microinverter, 60/72-cell panels up to 460W'},
-{id:'enphase-iq7x',manufacturer:'Enphase',model:'IQ7X-96-2-US',acKw:0.32,dcMaxKw:0.48,notes:'Microinverter, 96-cell / high-voltage panels'},
-{id:'enphase-iq7a',manufacturer:'Enphase',model:'IQ7A-72-2-US',acKw:0.366,dcMaxKw:0.55,notes:'Microinverter, high-power 72-cell panels'},
-/* ── IQ8 Series (current generation) ── */
-{id:'enphase-iq8',manufacturer:'Enphase',model:'IQ8-60-2-US',acKw:0.245,dcMaxKw:0.37,notes:'Microinverter, 60-cell panels, Burst Mode'},
-{id:'enphase-iq8p',manufacturer:'Enphase',model:'IQ8PLUS-72-2-US',acKw:0.3,dcMaxKw:0.44,notes:'Microinverter, 60/72-cell up to 460W, Burst Mode'},
-{id:'enphase-iq8m',manufacturer:'Enphase',model:'IQ8M-72-2-US',acKw:0.33,dcMaxKw:0.48,notes:'Microinverter, 72-cell panels up to 500W'},
-{id:'enphase-iq8a',manufacturer:'Enphase',model:'IQ8A-72-2-US',acKw:0.366,dcMaxKw:0.55,notes:'Microinverter, high-power 72-cell up to 530W'},
-{id:'enphase-iq8h',manufacturer:'Enphase',model:'IQ8H-240-72-2-US',acKw:0.384,dcMaxKw:0.58,notes:'Microinverter, high-output 240V residential'},
-{id:'enphase-iq8hc',manufacturer:'Enphase',model:'IQ8HC-240-72-2-US',acKw:0.384,dcMaxKw:0.58,notes:'Microinverter, high-capacity variant'},
-{id:'enphase-iq8p-3p',manufacturer:'Enphase',model:'IQ8P-3P-72-2-US',acKw:0.48,dcMaxKw:0.72,notes:'Microinverter, commercial 3-phase, 72+ cell panels'},
-/* ════════════════════════════════════════════════════════════
-   SOLAREDGE — Complete Residential + Commercial + Synergy
-   ════════════════════════════════════════════════════════════ */
-/* ── Single-Phase Residential (HD-Wave / Home Hub) ── */
-{id:'se3000h',manufacturer:'SolarEdge',model:'SE3000H-US',acKw:3.0,dcMaxKw:5.0,notes:'HD-Wave single-phase residential'},
-{id:'se3800h',manufacturer:'SolarEdge',model:'SE3800H-US',acKw:3.8,dcMaxKw:6.0,notes:'HD-Wave single-phase residential'},
-{id:'se5000h',manufacturer:'SolarEdge',model:'SE5000H-US',acKw:5.0,dcMaxKw:7.5,notes:'HD-Wave single-phase residential'},
-{id:'se6000h',manufacturer:'SolarEdge',model:'SE6000H-US',acKw:6.0,dcMaxKw:9.0,notes:'HD-Wave single-phase residential'},
-{id:'se7600h',manufacturer:'SolarEdge',model:'SE7600H-US',acKw:7.6,dcMaxKw:11.4,notes:'HD-Wave single-phase residential'},
-{id:'se10000h',manufacturer:'SolarEdge',model:'SE10000H-US',acKw:10.0,dcMaxKw:15.0,notes:'HD-Wave single-phase residential'},
-{id:'se11400h',manufacturer:'SolarEdge',model:'SE11400H-US',acKw:11.4,dcMaxKw:17.1,notes:'HD-Wave single-phase residential'},
-/* ── Three-Phase Residential/Small Commercial ── */
-{id:'se9k',manufacturer:'SolarEdge',model:'SE9K-USR',acKw:9.0,dcMaxKw:13.5,notes:'Three-phase, 208V residential'},
-{id:'se10k',manufacturer:'SolarEdge',model:'SE10K-USR',acKw:10.0,dcMaxKw:13.5,notes:'Three-phase, 208V residential'},
-/* ── Three-Phase Commercial ── */
-{id:'se14k',manufacturer:'SolarEdge',model:'SE14.4K-USR',acKw:14.4,dcMaxKw:21.6,notes:'Three-phase commercial'},
-{id:'se17k',manufacturer:'SolarEdge',model:'SE17.3K-USR',acKw:17.3,dcMaxKw:26.0,notes:'Three-phase commercial'},
-{id:'se20k',manufacturer:'SolarEdge',model:'SE20K-USR',acKw:20.0,dcMaxKw:27.0,notes:'Three-phase commercial'},
-{id:'se25k',manufacturer:'SolarEdge',model:'SE25K-USR',acKw:25.0,dcMaxKw:33.8,notes:'Three-phase commercial'},
-{id:'se27k',manufacturer:'SolarEdge',model:'SE27.6K-USR',acKw:27.6,dcMaxKw:41.4,notes:'Three-phase commercial'},
-{id:'se33k',manufacturer:'SolarEdge',model:'SE33.3K-USR',acKw:33.3,dcMaxKw:45.0,notes:'Three-phase commercial'},
-/* ── Synergy Manager + Commercial (480V, large-scale) ── */
-{id:'se40k',manufacturer:'SolarEdge',model:'SE40K-USS',acKw:40.0,dcMaxKw:54.0,notes:'Synergy commercial, 480V'},
-{id:'se50k',manufacturer:'SolarEdge',model:'SE50K-USS',acKw:50.0,dcMaxKw:67.5,notes:'Synergy commercial, 480V'},
-{id:'se55k',manufacturer:'SolarEdge',model:'SE55K-USS',acKw:55.0,dcMaxKw:74.3,notes:'Synergy commercial, 480V'},
-{id:'se66k',manufacturer:'SolarEdge',model:'SE66.6K-USS',acKw:66.6,dcMaxKw:90.0,notes:'Synergy commercial, 480V'},
-{id:'se80k',manufacturer:'SolarEdge',model:'SE80K-USS',acKw:80.0,dcMaxKw:108.0,notes:'Synergy large commercial, 480V'},
-{id:'se100k',manufacturer:'SolarEdge',model:'SE100K-USS',acKw:100.0,dcMaxKw:135.0,notes:'Synergy large commercial, 480V'},
-{id:'se120k',manufacturer:'SolarEdge',model:'SE120K-USS',acKw:120.0,dcMaxKw:162.0,notes:'Synergy large commercial, 480V'},
-/* ════════════════════════════════════════════════════════════
-   OTHER BRANDS — Residential, Commercial, Utility
-   ════════════════════════════════════════════════════════════ */
-/* ── Residential string ── */
-{id:'sma77',manufacturer:'SMA',model:'Sunny Boy 7.7-US',acKw:7.7,dcMaxKw:11.55,notes:'Residential string'},
-{id:'abb86',manufacturer:'ABB',model:'UNO-8.6-TL-OUTD-S-US',acKw:8.6,dcMaxKw:12.9,notes:'Residential string, dual MPPT'},
-{id:'solis10',manufacturer:'Ginlong Solis',model:'S6-GR1P10K-US',acKw:10.0,dcMaxKw:15.0,notes:'Residential string, 4 MPPT'},
-/* ── Commercial three-phase string ── */
-{id:'sma20',manufacturer:'SMA',model:'Sunny Tripower X 20-US',acKw:20.0,dcMaxKw:30.0,notes:'Three-phase commercial string'},
-{id:'fronius25',manufacturer:'Fronius',model:'Symo GEN24 25.0',acKw:25.0,dcMaxKw:37.8,notes:'Three-phase commercial string'},
-{id:'fronius27',manufacturer:'Fronius',model:'Symo GEN24 27.0',acKw:27.0,dcMaxKw:40.5,notes:'Three-phase commercial string'},
-{id:'sungrow33',manufacturer:'Sungrow',model:'SG33CX-P2',acKw:33.0,dcMaxKw:49.5,notes:'Three-phase commercial string'},
-{id:'goodwe50',manufacturer:'GoodWe',model:'GW50K-ET',acKw:50.0,dcMaxKw:75.0,notes:'Three-phase commercial hybrid'},
-{id:'huawei50',manufacturer:'Huawei',model:'SUN2000-50KTL-M3',acKw:50.0,dcMaxKw:75.0,notes:'Three-phase commercial string'},
-{id:'chint50',manufacturer:'Chint Power',model:'SCA50KTL-DO/US',acKw:50.0,dcMaxKw:90.0,notes:'Three-phase commercial string'},
-/* ── Utility-scale ── */
-{id:'huawei100',manufacturer:'Huawei',model:'SUN2000-100KTL-M2',acKw:100.0,dcMaxKw:150.0,notes:'Three-phase utility string'},
-{id:'pe120',manufacturer:'Power Electronics',model:'Aurora PVS-120-TL',acKw:120.0,dcMaxKw:180.0,notes:'Three-phase utility string'},
-{id:'sma150',manufacturer:'SMA',model:'Sunny Highpower PEAK3 150',acKw:150.0,dcMaxKw:225.0,notes:'Utility-scale central inverter'},
-{id:'tmeic250',manufacturer:'TMEIC',model:'Solar Ware 250',acKw:250.0,dcMaxKw:375.0,notes:'Utility-scale central inverter'},
-{id:'sungrow350',manufacturer:'Sungrow',model:'SG350HX-US',acKw:350.0,dcMaxKw:525.0,notes:'Utility-scale string inverter'},
-];
 const FOUNDATIONS=[{id:'ground-screw',name:'Ground Screw'},{id:'driven-pile',name:'Driven Pile (W-Beam)'},{id:'ballast',name:'Ballast Block'}];
 const STRUCTURAL_MEMBERS=[{id:'w-beam',name:'Avans Series W-Beam (W6x9)'},{id:'main-rail',name:'Avans Series Main Rails'},{id:'bearing-rail',name:'Avans Series Bearing Rail'}];
-/* ── Rail dimensions from SEMS cut sheets (inches) ── */
-const RAIL_SPECS={
-'8':{mainRailLengthIn:198,midRailLengthIn:194,sideRailLengthIn:144,bearingRailLengthIn:48,mainRailPN:'A80S2301',midRailPN:'A80S2302'},
-'10':{mainRailLengthIn:242,midRailLengthIn:238,sideRailLengthIn:144,bearingRailLengthIn:48,mainRailPN:'A10S202301',midRailPN:'A10S202302'}
-};
-const CLAMP_DIMS={midClampWidthIn:1.0,endClampWidthIn:2.0};
-/* Calculate how many panels fit per row based on rail length and panel dimension */
-function calcPanelsPerRow(sectionType,panelDimIn){const rail=RAIL_SPECS[sectionType];if(!rail)return 0;const usable=rail.mainRailLengthIn-2*CLAMP_DIMS.endClampWidthIn;return Math.max(0,Math.floor((usable+CLAMP_DIMS.midClampWidthIn)/(panelDimIn+CLAMP_DIMS.midClampWidthIn)));}
-/* Get dynamic module count for a section — always portrait (width along rail) */
-function getSectionModuleCount(sectionType,panelWidthIn){const ppr=calcPanelsPerRow(sectionType,panelWidthIn);return{panelsPerRow:ppr,rows:2,modules:ppr*2};}
-/* ── Structural rules per section (fixed by racking, NOT panel-dependent) ── */
-const SECTION_RULES={
-'8':{posts:4,wBeams:2,bearingRails:2,mainRails:2,midRails:2,sideRails:2,diagBraces:4,diagBraceMounts:4,journals:4,assemblyBrackets:4,splices:2,groundLugs:1,wireMgmtPacks:1,rackMtgHardware:1,rackAssyHardware:1,sideRailHardware:1,spacerKits:1,strutMtgKit:1},
-'10':{posts:4,wBeams:2,bearingRails:2,mainRails:2,midRails:2,sideRails:2,diagBraces:4,diagBraceMounts:4,journals:4,assemblyBrackets:4,splices:2,groundLugs:1,wireMgmtPacks:1,rackMtgHardware:1,rackAssyHardware:1,sideRailHardware:1,spacerKits:1,strutMtgKit:1},
-};
-const BOM_ITEMS={
-modules:{name:'Solar Module',category:'Modules',unit:'ea',sku:'MOD-PANEL',wasteEligible:false},
-inverter:{name:'String Inverter',category:'Inverters / MLPE',unit:'ea',sku:'INV-STRING',wasteEligible:false},
-optimizer:{name:'DC Optimizer (MLPE)',category:'Inverters / MLPE',unit:'ea',sku:'OPT-MLPE',wasteEligible:false},
-post:{name:'Structural Post',category:'Posts / Foundations',unit:'ea',sku:'STR-POST',wasteEligible:false},
-wBeam:{name:'Avans Series W-Beam (W6x9)',category:'Structural',unit:'ea',sku:'WB102022125',wasteEligible:false},
-bearingRail:{name:'Avans Bearing Rail',category:'Rails',unit:'ea',sku:'AL202002',wasteEligible:false},
-mainRail:{name:'Avans Main Rail',category:'Rails',unit:'ea',sku:'A80S2301',wasteEligible:false},
-midRail:{name:'Avans Mid Rail',category:'Rails',unit:'ea',sku:'A80S2302',wasteEligible:false},
-sideRail:{name:'Avans Side Rail',category:'Rails',unit:'ea',sku:'Avr202301',wasteEligible:false},
-diagBrace:{name:'Diagonal Brace',category:'Structural',unit:'ea',sku:'ST202001',wasteEligible:false},
-diagBraceMount:{name:'Diagonal Brace Mount',category:'Structural',unit:'ea',sku:'STR-DBMNT',wasteEligible:false},
-journal:{name:'Journal',category:'Structural',unit:'ea',sku:'STR-JRNL',wasteEligible:false},
-assemblyBracket:{name:'Assembly Bracket',category:'Structural',unit:'ea',sku:'STR-ABRKT',wasteEligible:true},
-midClamp:{name:'Mid Clamp',category:'Clamps',unit:'ea',sku:'CLP-MID',wasteEligible:true},
-endClamp:{name:'End Clamp',category:'Clamps',unit:'ea',sku:'CLP-END',wasteEligible:true},
-splice:{name:'Rail Splice / Joiner',category:'Splices / Joiners',unit:'ea',sku:'SPL-JOIN',wasteEligible:true},
-bondingClip:{name:'Module Bonding Clip',category:'Bonding / Grounding',unit:'ea',sku:'GND-BOND',wasteEligible:true},
-groundLug:{name:'Equipment Grounding Lug',category:'Bonding / Grounding',unit:'ea',sku:'GND-LUG',wasteEligible:true},
-wireMgmt:{name:'Wire Management Clip Pack',category:'Wire Management',unit:'pk',sku:'WIR-MGMT',wasteEligible:true},
-rackMtgHardware:{name:'Rack Mounting Hardware',category:'Fasteners / Hardware',unit:'kit',sku:'HW-RACKMTG',wasteEligible:true},
-rackAssyHardware:{name:'Rack Assembly Hardware',category:'Fasteners / Hardware',unit:'kit',sku:'HW-RACKASY',wasteEligible:true},
-sideRailHardware:{name:'Side Rail Assembly Hardware',category:'Fasteners / Hardware',unit:'kit',sku:'HW-SIDERAIL',wasteEligible:true},
-spacerKit:{name:'Spacer Kit',category:'Fasteners / Hardware',unit:'kit',sku:'HW-SPACER',wasteEligible:true},
-strutMtgKit:{name:'Strut Mounting Kit',category:'Fasteners / Hardware',unit:'kit',sku:'HW-STRUT',wasteEligible:true},
-miscAllowance:{name:'Misc Hardware Allowance',category:'Miscellaneous / Allowances',unit:'kit',sku:'MISC-ALLOW',wasteEligible:false},
-};
-const CATEGORY_ORDER=['Modules','Inverters / MLPE','Posts / Foundations','Structural','Rails','Clamps','Splices / Joiners','Bonding / Grounding','Wire Management','Fasteners / Hardware','Miscellaneous / Allowances'];
-const APP_DEFAULTS={projectName:'SEMS Demo Project',customerName:'',siteName:'',siteAddress:'',jobNumber:'',preparedBy:'',projectDate:new Date().toISOString().split('T')[0],projectNotes:'',panelModel:'canadian-430',panelWattage:430,panelLength:74.8,panelWidth:41.3,orientation:'portrait',/* locked — portrait only */tiltAngle:25,groundClearance:24,rowSpacing:6,sectionSpacing:60,layoutRowGap:120,foundationType:'driven-pile',postType:'w6x9',beamType:'w-beam',inverterModel:'se11400h',optimizerEnabled:true,wasteFactor:3,extraHardware:false,miscAdders:false,engNotes:''};
-const CALC_CONSTANTS={extraClampPct:.03,extraWireMgmtPct:.05,miscAdderQty:1};
+const APP_DEFAULTS={projectName:'SEMS Demo Project',customerName:'',siteName:'',siteAddress:'',jobNumber:'',preparedBy:'',projectDate:new Date().toISOString().split('T')[0],projectNotes:'',panelModel:'canadian-430',panelWattage:430,panelLength:74.8,panelWidth:41.3,orientation:'portrait',/* locked — portrait only */tiltAngle:25,groundClearance:24,rowSpacing:6,sectionSpacing:60,layoutRowGap:120,foundationType:'driven-pile',postType:'w6x9',beamType:'w-beam',inverterModel:'auto',postLength:'series',optimizerEnabled:true,wasteFactor:3,extraHardware:false,miscAdders:false,engNotes:''};
 let layoutState=[];let _nextSectionId=1;let _nextRowId=1;
 function newSecId(){return 's'+(_nextSectionId++);}function newRowId(){return _nextRowId++;}
 const $=id=>document.getElementById(id);const qs=s=>document.querySelector(s);const qsa=s=>document.querySelectorAll(s);
@@ -4948,8 +4833,13 @@ const numVal=(id,fb)=>{const v=parseFloat($(id).value);return isNaN(v)?(fb||0):v
 const fmt=(n,d)=>{const v=Number(n);return isNaN(v)?'0':v.toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
 function toast(msg,dur){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),dur||2500);}
 const STORAGE_KEY='sems_array_builder_v2';
-function getFormState(){return{projectName:$('projectName').value,customerName:$('customerName').value,siteName:$('siteName').value,siteAddress:$('siteAddress').value,jobNumber:$('jobNumber').value,preparedBy:$('preparedBy').value,projectDate:$('projectDate').value,projectNotes:$('projectNotes').value,panelModel:$('panelModel').value,panelWattage:numVal('panelWattage',430),panelLength:numVal('panelLength',74.8),panelWidth:numVal('panelWidth',41.3),orientation:$('orientation').value,tiltAngle:numVal('tiltAngle',25),groundClearance:numVal('groundClearance',24),rowSpacing:numVal('rowSpacing',6),sectionSpacing:numVal('sectionSpacing',60),layoutRowGap:numVal('layoutRowGap',120),foundationType:$('foundationType').value,postType:$('postType').value,beamType:$('beamType').value,inverterModel:$('inverterModel').value,optimizerEnabled:$('optimizerEnabled').checked,wasteFactor:numVal('wasteFactor',3),extraHardware:$('extraHardware').checked,miscAdders:$('miscAdders').checked,engNotes:$('engNotes').value};}
-function setFormState(s){$('projectName').value=s.projectName||'';$('customerName').value=s.customerName||'';$('siteName').value=s.siteName||'';$('siteAddress').value=s.siteAddress||'';$('jobNumber').value=s.jobNumber||'';$('preparedBy').value=s.preparedBy||'';$('projectDate').value=s.projectDate||'';$('projectNotes').value=s.projectNotes||'';$('panelModel').value=s.panelModel||PANELS[0].id;$('panelWattage').value=s.panelWattage||430;$('panelLength').value=s.panelLength||74.8;$('panelWidth').value=s.panelWidth||41.3;$('orientation').value=s.orientation||'portrait';$('tiltAngle').value=s.tiltAngle||25;$('groundClearance').value=s.groundClearance||24;$('rowSpacing').value=s.rowSpacing||6;$('sectionSpacing').value=s.sectionSpacing||60;$('layoutRowGap').value=s.layoutRowGap||120;$('foundationType').value=s.foundationType||'driven-pile';$('postType').value=s.postType||'w6x9';$('beamType').value=s.beamType||'w-beam';$('inverterModel').value=s.inverterModel||INVERTERS[0].id;$('optimizerEnabled').checked=s.optimizerEnabled!==false;$('wasteFactor').value=s.wasteFactor||3;$('extraHardware').checked=!!s.extraHardware;$('miscAdders').checked=!!s.miscAdders;$('engNotes').value=s.engNotes||'';}
+function getFormState(){return{projectName:$('projectName').value,customerName:$('customerName').value,siteName:$('siteName').value,siteAddress:$('siteAddress').value,jobNumber:$('jobNumber').value,preparedBy:$('preparedBy').value,projectDate:$('projectDate').value,projectNotes:$('projectNotes').value,panelModel:$('panelModel').value,panelWattage:numVal('panelWattage',430),panelLength:numVal('panelLength',74.8),panelWidth:numVal('panelWidth',41.3),orientation:$('orientation').value,tiltAngle:numVal('tiltAngle',25),groundClearance:numVal('groundClearance',24),rowSpacing:numVal('rowSpacing',6),sectionSpacing:numVal('sectionSpacing',60),layoutRowGap:numVal('layoutRowGap',120),foundationType:$('foundationType').value,postType:$('postType').value,postLength:$('postLength').value,beamType:$('beamType').value,inverterModel:$('inverterModel').value,optimizerEnabled:$('optimizerEnabled').checked,wasteFactor:numVal('wasteFactor',3),extraHardware:$('extraHardware').checked,miscAdders:$('miscAdders').checked,engNotes:$('engNotes').value,site:getSiteFields()};}
+function setFormState(s){/* Saves from before auto-sizing carried the old silent default (a home inverter); move those to Auto. */if(s&&s.postLength===undefined&&s.inverterModel==='se11400h')s=Object.assign({},s,{inverterModel:'auto'});$('projectName').value=s.projectName||'';$('customerName').value=s.customerName||'';$('siteName').value=s.siteName||'';$('siteAddress').value=s.siteAddress||'';$('jobNumber').value=s.jobNumber||'';$('preparedBy').value=s.preparedBy||'';$('projectDate').value=s.projectDate||'';$('projectNotes').value=s.projectNotes||'';$('panelModel').value=s.panelModel||PANELS[0].id;$('panelWattage').value=s.panelWattage||430;$('panelLength').value=s.panelLength||74.8;$('panelWidth').value=s.panelWidth||41.3;$('orientation').value=s.orientation||'portrait';$('tiltAngle').value=s.tiltAngle||25;$('groundClearance').value=s.groundClearance||24;$('rowSpacing').value=s.rowSpacing||6;$('sectionSpacing').value=s.sectionSpacing||60;$('layoutRowGap').value=s.layoutRowGap||120;$('foundationType').value=s.foundationType||'driven-pile';$('postType').value=s.postType||'w6x9';$('postLength').value=s.postLength||'series';$('beamType').value=s.beamType||'w-beam';$('inverterModel').value=s.inverterModel||'auto';if(!$('inverterModel').value)$('inverterModel').value='auto';$('optimizerEnabled').checked=s.optimizerEnabled!==false;$('wasteFactor').value=(s.wasteFactor===0||s.wasteFactor==='0')?0:(s.wasteFactor||3);$('extraHardware').checked=!!s.extraHardware;$('miscAdders').checked=!!s.miscAdders;$('engNotes').value=s.engNotes||'';if(s.site)setSiteFields(s.site);}
+/* Site-condition inputs are part of the project: saved, restored, undone and shared with everything else. */
+const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check'];
+let SITE_DEFAULTS=null;
+function getSiteFields(){const o={};SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(el)o[id]=el.type==='checkbox'?el.checked:el.value;});return o;}
+function setSiteFields(o){if(!o)return;SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(!el||o[id]===undefined)return;if(el.type==='checkbox')el.checked=!!o[id];else el.value=o[id];});}
 function autoSave(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({form:getFormState(),layout:layoutState,nextSec:_nextSectionId,nextRow:_nextRowId}));}catch(e){}}
 function autoRestore(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const d=JSON.parse(raw);if(d.form)setFormState(d.form);if(d.layout&&d.layout.length){layoutState=d.layout;_nextSectionId=d.nextSec||100;_nextRowId=d.nextRow||100;}return true;}}catch(e){}return false;}
 function addRow(){layoutState.push({rowId:newRowId(),sections:[]});renderCanvas();recalcAll();}
@@ -4987,36 +4877,33 @@ function setupCanvasTouchDrag(){qsa('.sec-block').forEach(function(el){el.addEve
 /* Patch renderCanvas to also bind touch events */
 var _origRenderCanvas=renderCanvas;
 renderCanvas=function(){_origRenderCanvas();setupCanvasTouchDrag();};
-function calculateSectionBreakdown(sec,state){const rules=SECTION_RULES[sec.type];if(!rules)return null;const mc=getSectionModuleCount(sec.type,state.panelWidth);let midClamps=(mc.panelsPerRow-1)*mc.rows;let endClamps=2*mc.rows;let wm=rules.wireMgmtPacks;if(state.extraHardware){midClamps=Math.ceil(midClamps*(1+CALC_CONSTANTS.extraClampPct));endClamps=Math.ceil(endClamps*(1+CALC_CONSTANTS.extraClampPct));wm=Math.ceil(wm*(1+CALC_CONSTANTS.extraWireMgmtPct));}return{id:sec.id,sectionNumber:sec._num||0,type:sec.type,modules:mc.modules,rows:mc.rows,panelsPerRow:mc.panelsPerRow,posts:rules.posts,wBeams:rules.wBeams||0,bearingRails:rules.bearingRails||0,mainRails:rules.mainRails||0,midRails:rules.midRails||0,sideRails:rules.sideRails||0,diagBraces:rules.diagBraces||0,diagBraceMounts:rules.diagBraceMounts||0,journals:rules.journals||0,assemblyBrackets:rules.assemblyBrackets||0,midClamps:midClamps,endClamps:endClamps,splices:rules.splices,bondingClips:mc.modules,groundLugs:rules.groundLugs,wireMgmtPacks:wm,rackMtgHardware:rules.rackMtgHardware||0,rackAssyHardware:rules.rackAssyHardware||0,sideRailHardware:rules.sideRailHardware||0,spacerKits:rules.spacerKits||0,strutMtgKit:rules.strutMtgKit||0,optimizers:state.optimizerEnabled?mc.modules:0};}
-function calculateProjectTotals(state){const allSecs=getAllSections();const bds=allSecs.map(s=>calculateSectionBreakdown(s,state)).filter(Boolean);const t={modules:0,posts:0,wBeams:0,bearingRails:0,mainRails:0,midRails:0,sideRails:0,diagBraces:0,diagBraceMounts:0,journals:0,assemblyBrackets:0,midClamps:0,endClamps:0,splices:0,bondingClips:0,groundLugs:0,wireMgmtPacks:0,rackMtgHardware:0,rackAssyHardware:0,sideRailHardware:0,spacerKits:0,strutMtgKit:0,optimizers:0};bds.forEach(b=>{Object.keys(t).forEach(k=>{t[k]+=b[k];});});const tp=t.modules,tw=tp*state.panelWattage,tk=tw/1000;const inv=INVERTERS.find(i=>i.id===state.inverterModel)||INVERTERS[0];const ic=Math.max(tp>0?1:0,Math.ceil(tk/(inv.dcMaxKw||1)));const c8=allSecs.filter(s=>s.type==='8').length,c10=allSecs.filter(s=>s.type==='10').length;const pL=state.panelLength,pW=state.panelWidth;const mH=pW,mS=pL;const sd=2*mS+state.rowSpacing;let mxW=0;layoutState.forEach(row=>{if(!row.sections.length)return;let rw=0;row.sections.forEach(sec=>{const ppr=calcPanelsPerRow(sec.type,mH);rw+=ppr*mH;});rw+=(row.sections.length-1)*state.sectionSpacing;if(rw>mxW)mxW=rw;});const lr=layoutState.filter(r=>r.sections.length>0).length;const td=lr*sd+(Math.max(0,lr-1))*state.layoutRowGap;return{breakdowns:bds,totals:t,totalPanels:tp,totalDcWatts:tw,totalDcKw:tk,inverterCount:ic,inverter:inv,count8:c8,count10:c10,sectionCount:allSecs.length,layoutRows:lr,maxRowWidthFt:mxW/12,totalDepthFt:td/12,footprintSqFt:(mxW/12)*(td/12),secDepthFt:sd/12};}
-function applyWasteFactor(base,pct,el){if(!el||pct<=0)return base;return Math.ceil(base*(1+pct/100));}
-function generateBom(state,calc){const wp=state.wasteFactor;const lines=[];function add(key,qty,note){const it=BOM_ITEMS[key];if(!it||qty<=0)return;lines.push({key,category:it.category,item:it.name,partNumber:it.sku,unit:it.unit,baseQty:qty,wastePct:it.wasteEligible?wp:0,finalQty:applyWasteFactor(qty,wp,it.wasteEligible),notes:note||''});}const panel=PANELS.find(p=>p.id===state.panelModel)||PANELS[0];add('modules',calc.totalPanels,panel.manufacturer+' '+panel.model+' ('+panel.wattage+'W)');add('inverter',calc.inverterCount,calc.inverter.manufacturer+' '+calc.inverter.model);if(state.optimizerEnabled)add('optimizer',calc.totals.optimizers,'1 per module');add('post',calc.totals.posts,state.postType);add('wBeam',calc.totals.wBeams,'ASTM A992, '+((calc.count8>0&&calc.count10>0)?'12.5\u2019 & 15\u2019':(calc.count10>0?'15\u2019':'12.5\u2019')));add('bearingRail',calc.totals.bearingRails,'48\u2033, 6061 Aluminum');add('mainRail',calc.totals.mainRails,(calc.count8>0?calc.count8+'\u00d7198\u2033 ':'')+(calc.count10>0?calc.count10+'\u00d7242\u2033':''));add('midRail',calc.totals.midRails,(calc.count8>0?calc.count8+'\u00d7194\u2033 ':'')+(calc.count10>0?calc.count10+'\u00d7238\u2033':''));add('sideRail',calc.totals.sideRails,'144\u2033, 6061 Aluminum');add('diagBrace',calc.totals.diagBraces,'Tubular steel');add('diagBraceMount',calc.totals.diagBraceMounts,'');add('journal',calc.totals.journals,'');add('assemblyBracket',calc.totals.assemblyBrackets,'Zinc-coated');add('midClamp',calc.totals.midClamps,state.extraHardware?'+3% extra':'');add('endClamp',calc.totals.endClamps,state.extraHardware?'+3% extra':'');add('splice',calc.totals.splices,'');add('bondingClip',calc.totals.bondingClips,'1 per module');add('groundLug',calc.totals.groundLugs,'1 per section');add('wireMgmt',calc.totals.wireMgmtPacks,state.extraHardware?'+5% extra':'1/section');add('rackMtgHardware',calc.totals.rackMtgHardware,'1/section');add('rackAssyHardware',calc.totals.rackAssyHardware,'1/section');add('sideRailHardware',calc.totals.sideRailHardware,'1/section');add('spacerKit',calc.totals.spacerKits,'1/section');add('strutMtgKit',calc.totals.strutMtgKit,'1/section');if(state.miscAdders)add('miscAllowance',CALC_CONSTANTS.miscAdderQty,'Project-level allowance');return lines;}
-function aggregateBomLines(lines){const g={};CATEGORY_ORDER.forEach(c=>{g[c]=[];});lines.forEach(l=>{if(!g[l.category])g[l.category]=[];g[l.category].push(l);});return g;}
-function populateDropdowns(){/* Panel dropdown with tier groups */const pTiers=[{label:'Residential / Small Commercial (400–470W)',test:p=>p.wattage<500},{label:'Commercial / Utility (580–600W)',test:p=>p.wattage>=500&&p.wattage<610},{label:'High-Wattage Utility (610W+)',test:p=>p.wattage>=610}];let ph='';pTiers.forEach(t=>{const grp=PANELS.filter(t.test);if(grp.length){ph+='<optgroup label="'+t.label+'">';grp.forEach(p=>{ph+='<option value="'+p.id+'">'+p.manufacturer+' '+p.model+' ('+p.wattage+'W)</option>';});ph+='</optgroup>';}});$('panelModel').innerHTML=ph;/* Inverter dropdown — group by brand then size */const iBrands=[{label:'Enphase Microinverters',test:i=>i.manufacturer==='Enphase'},{label:'SolarEdge — Residential (HD-Wave)',test:i=>i.manufacturer==='SolarEdge'&&i.acKw<=12},{label:'SolarEdge — Commercial (3-Phase)',test:i=>i.manufacturer==='SolarEdge'&&i.acKw>12&&i.acKw<=40},{label:'SolarEdge — Synergy (Large Commercial)',test:i=>i.manufacturer==='SolarEdge'&&i.acKw>40},{label:'Other — Residential (5–12 kW)',test:i=>i.manufacturer!=='Enphase'&&i.manufacturer!=='SolarEdge'&&i.acKw<=15},{label:'Other — Commercial (20–60 kW)',test:i=>i.manufacturer!=='Enphase'&&i.manufacturer!=='SolarEdge'&&i.acKw>15&&i.acKw<=60},{label:'Other — Utility-Scale (100+ kW)',test:i=>i.manufacturer!=='Enphase'&&i.manufacturer!=='SolarEdge'&&i.acKw>60}];let ih='';iBrands.forEach(t=>{const grp=INVERTERS.filter(t.test);if(grp.length){ih+='<optgroup label="'+t.label+'">';grp.forEach(i=>{const lbl=i.acKw<1?(i.acKw*1000)+' VA':i.acKw+' kW';ih+='<option value="'+i.id+'">'+i.manufacturer+' '+i.model+' ('+lbl+')</option>';});ih+='</optgroup>';}});$('inverterModel').innerHTML=ih;}
+function populateDropdowns(){/* Panel dropdown with tier groups */const pTiers=[{label:'Residential / Small Commercial (400–470W)',test:p=>p.wattage<500},{label:'Commercial / Utility (580–600W)',test:p=>p.wattage>=500&&p.wattage<610},{label:'High-Wattage Utility (610W+)',test:p=>p.wattage>=610}];let ph='';pTiers.forEach(t=>{const grp=PANELS.filter(t.test);if(grp.length){ph+='<optgroup label="'+t.label+'">';grp.forEach(p=>{ph+='<option value="'+p.id+'">'+p.manufacturer+' '+p.model+' ('+p.wattage+'W)</option>';});ph+='</optgroup>';}});$('panelModel').innerHTML=ph;/* Inverter dropdown — group by brand then size */const iBrands=[{label:'Enphase Microinverters',test:i=>i.manufacturer==='Enphase'},{label:'SolarEdge — Residential (HD-Wave)',test:i=>i.manufacturer==='SolarEdge'&&i.acKw<=12},{label:'SolarEdge — Commercial (3-Phase)',test:i=>i.manufacturer==='SolarEdge'&&i.acKw>12&&i.acKw<=40},{label:'SolarEdge — Synergy (Large Commercial)',test:i=>i.manufacturer==='SolarEdge'&&i.acKw>40},{label:'Other — Residential (5–12 kW)',test:i=>i.manufacturer!=='Enphase'&&i.manufacturer!=='SolarEdge'&&i.acKw<=15},{label:'Other — Commercial (20–60 kW)',test:i=>i.manufacturer!=='Enphase'&&i.manufacturer!=='SolarEdge'&&i.acKw>15&&i.acKw<=60},{label:'Other — Utility-Scale (100+ kW)',test:i=>i.manufacturer!=='Enphase'&&i.manufacturer!=='SolarEdge'&&i.acKw>60}];let ih='';iBrands.forEach(t=>{const grp=INVERTERS.filter(t.test);if(grp.length){ih+='<optgroup label="'+t.label+'">';grp.forEach(i=>{const lbl=i.acKw<1?(i.acKw*1000)+' VA':i.acKw+' kW';ih+='<option value="'+i.id+'">'+i.manufacturer+' '+i.model+' ('+lbl+')</option>';});ih+='</optgroup>';}});$('inverterModel').innerHTML='<option value="auto">Auto \u2014 sized to the array</option>'+ih;}
 function syncPanelFields(){const p=PANELS.find(p=>p.id===$('panelModel').value);if(p){$('panelWattage').value=p.wattage;$('panelLength').value=p.lengthIn;$('panelWidth').value=p.widthIn;}renderCanvas();}
 function renderCanvas(){const cv=$('canvas');if(layoutState.length===0)layoutState.push({rowId:newRowId(),sections:[]});const _pw=numVal('panelWidth',41.3);const totalSecs=getAllSections().length;const compact=totalSecs>20;let h='';layoutState.forEach((row,ri)=>{const sc=row.sections.length;let rp=0;row.sections.forEach(s=>{rp+=getSectionModuleCount(s.type,_pw).modules;});h+='<div class="row-lane" data-rowid="'+row.rowId+'"><div class="row-head"><span class="row-label">&#9656; Row '+(ri+1)+'</span><div class="row-stats"><span>'+sc+' section'+(sc!==1?'s':'')+'</span><span>'+rp+' panels</span></div><div class="row-actions no-print">';if(layoutState.length>1)h+='<button class="sb-btn del" title="Remove row" onclick="removeRow('+row.rowId+')">&#10005;</button>';h+='</div></div><div class="row-sections'+(sc===0?' empty':'')+'">'; if(sc===0){h+='<span class="row-empty-msg">Drag a section here to start building this row</span>';}else{row.sections.forEach(sec=>{const t=sec.type;const mc=getSectionModuleCount(t,_pw);const ppr=mc.panelsPerRow;const totalMods=mc.modules;const gc=ppr<=4?'g4':'g5';let gridHtml;if(compact){gridHtml='<div class="mini-grid-compact"><span class="mc-count">'+totalMods+'</span></div>';}else{const cells=Array(totalMods).fill(0).map(()=>'<div class="mini-cell"></div>').join('');gridHtml='<div class="mini-grid '+gc+'">'+cells+'</div>';}h+='<div class="sec-block s'+t+'" data-secid="'+sec.id+'" data-type="'+t+'" draggable="true"><div class="sb-actions"><button class="sb-btn" title="Duplicate" onclick="event.stopPropagation();duplicateSection(\''+sec.id+'\')">&#10697;</button><button class="sb-btn del" title="Remove" onclick="event.stopPropagation();removeSectionById(\''+sec.id+'\')">&#10005;</button></div><div class="sb-head"><span class="sb-num">#'+(sec._num||'')+'</span><span class="sb-type">'+t+'.0 Series</span></div>'+gridHtml+'<div class="sb-panels">'+totalMods+' panels &middot; 2&times;'+ppr+'</div></div>';});}h+='</div></div>';});cv.innerHTML=h;setupCanvasDrag();applyCanvasZoom();renderLayoutTotals();autoSave();}
 function applyCanvasZoom(){const cv=$('canvas');const vp=$('canvasViewport');const badge=$('zoomBadge');if(!cv||!vp)return;/* Hide canvas during measurement to prevent flash */cv.style.visibility='hidden';cv.style.transform='scale(1)';const naturalW=cv.scrollWidth;const naturalH=cv.scrollHeight;const vpW=vp.clientWidth;let scale=1;if(naturalW>vpW&&vpW>0){scale=vpW/naturalW;}scale=Math.max(0.18,Math.min(1,scale));cv.style.transform='scale('+scale+')';cv.style.visibility='';vp.style.height=Math.ceil(naturalH*scale)+20+'px';const pct=Math.round(scale*100);badge.textContent=pct+'%';badge.style.opacity=scale<0.99?'1':'0';}
 var _resizeRaf=null;window.addEventListener('resize',function(){if(_resizeRaf)cancelAnimationFrame(_resizeRaf);_resizeRaf=requestAnimationFrame(applyCanvasZoom);});
 function renderLayoutTotals(){const as=getAllSections();const ts=as.length;const c8=as.filter(s=>s.type==='8').length;const c10=as.filter(s=>s.type==='10').length;const _pw=numVal('panelWidth',41.3);const tp=as.reduce((a,s)=>a+getSectionModuleCount(s.type,_pw).modules,0);const w=numVal('panelWattage',430);const dk=(tp*w/1000).toFixed(2);const r=layoutState.filter(r=>r.sections.length>0).length;$('layoutTotals').innerHTML='<div class="lt-item">Rows: <strong>'+r+'</strong></div><div class="lt-item">Sections: <strong>'+ts+'</strong></div><div class="lt-item">8.0 Series: <strong>'+c8+'</strong></div><div class="lt-item">10.0 Series: <strong>'+c10+'</strong></div><div class="lt-item">Total Panels: <strong>'+tp+'</strong></div><div class="lt-item">DC Size: <strong>'+dk+' kW</strong></div>';}
-function renderSummary(state,calc){const panel=PANELS.find(p=>p.id===state.panelModel)||PANELS[0];const bl=generateBom(state,calc);const items=[{l:'Layout Rows',v:calc.layoutRows,u:'',c:''},{l:'Total Sections',v:calc.sectionCount,u:'',c:''},{l:'8.0 Series Sections',v:calc.count8,u:'',c:''},{l:'10.0 Series Sections',v:calc.count10,u:'',c:''},{l:'Total Panels',v:fmt(calc.totalPanels),u:'modules',c:'hi'},{l:'Total DC',v:fmt(calc.totalDcKw,2),u:'kW DC',c:'hi'},{l:'Total DC Watts',v:fmt(calc.totalDcWatts),u:'W',c:'ac'},{l:'Panel',v:panel.model,u:panel.manufacturer,c:''},{l:'Inverter',v:calc.inverter.model,u:calc.inverterCount+' unit(s)',c:''},{l:'Optimizer',v:state.optimizerEnabled?'Enabled':'Off',u:state.optimizerEnabled?calc.totals.optimizers+' units':'\u2014',c:''},{l:'Array Width',v:fmt(calc.maxRowWidthFt,1),u:'ft (longest row)',c:''},{l:'Array Depth',v:fmt(calc.totalDepthFt,1),u:'ft (N-S)',c:''},{l:'Footprint',v:fmt(calc.footprintSqFt,0),u:'sq ft',c:'ac'},{l:'Est. Posts',v:fmt(calc.totals.posts),u:'ea',c:''},{l:'Est. W-Beams',v:fmt(calc.totals.wBeams),u:'ea',c:''},{l:'Est. Rails',v:fmt((calc.totals.bearingRails||0)+(calc.totals.mainRails||0)+(calc.totals.midRails||0)+(calc.totals.sideRails||0)),u:'total',c:''},{l:'Est. Clamps',v:fmt((calc.totals.midClamps||0)+(calc.totals.endClamps||0)),u:'mid+end',c:''},{l:'BOM Lines',v:bl.length,u:'unique',c:''}];$('summaryGrid').innerHTML=items.map(i=>'<div class="scard '+i.c+'"><span class="sl">'+i.l+'</span><span class="sv">'+i.v+'</span><span class="su">'+i.u+'</span></div>').join('');}
-function renderSectionCards(calc){const bds=calc.breakdowns;const el=$('sectionCards');if(!el)return;const mx=50;const show=bds.length<=mx?bds:bds.slice(0,6);let h='';show.forEach(b=>{h+='<div class="sbc"><div class="sbc-head"><span class="sn">Section '+b.sectionNumber+'</span><span class="tag '+(b.type==='8'?'tag-blue':'tag-purple')+'">'+b.type+'.0 Series</span></div><div class="sbc-body">';h+=dr('Modules',b.modules)+dr('Rows',b.rows)+dr('Panels/Row',b.panelsPerRow)+dr('Posts',b.posts)+dr('W-Beams',b.wBeams)+dr('Main Rails',b.mainRails)+dr('Mid Rails',b.midRails)+dr('Side Rails',b.sideRails)+dr('Bearing Rails',b.bearingRails)+dr('Diag Braces',b.diagBraces)+dr('Mid Clamps',b.midClamps)+dr('End Clamps',b.endClamps)+dr('Splices',b.splices)+dr('Assembly Brackets',b.assemblyBrackets)+dr('Bonding Clips',b.bondingClips)+dr('Ground Lugs',b.groundLugs)+dr('Wire Mgmt',b.wireMgmtPacks);if(b.optimizers>0)h+=dr('Optimizers',b.optimizers);h+='</div></div>';});if(bds.length>mx)h+='<div class="sbc" style="display:flex;align-items:center;justify-content:center;min-height:100px;padding:16px;text-align:center"><div><strong>+ '+(bds.length-6)+' more sections</strong><br><span style="font-size:.76rem;color:var(--cfg-tsec)">All sections listed in BOM below</span></div></div>';el.innerHTML=h;}
+function renderSummary(state,calc){const panel=PANELS.find(p=>p.id===state.panelModel)||PANELS[0];const bl=generateBom(state,calc);const items=[{l:'Layout Rows',v:calc.layoutRows,u:'',c:''},{l:'Total Sections',v:calc.sectionCount,u:'',c:''},{l:'8.0 Series Sections',v:calc.count8,u:'',c:''},{l:'10.0 Series Sections',v:calc.count10,u:'',c:''},{l:'Total Panels',v:fmt(calc.totalPanels),u:'modules',c:'hi'},{l:'Total DC',v:fmt(calc.totalDcKw,2),u:'kW DC',c:'hi'},{l:'Total DC Watts',v:fmt(calc.totalDcWatts),u:'W',c:'ac'},{l:'Panel',v:panel.model,u:panel.manufacturer,c:''},{l:'Inverter',v:calc.inverter.model,u:calc.inverterCount+' unit(s)'+(calc.inverterAuto?' \u00b7 auto-sized':''),c:''},{l:'Optimizer',v:state.optimizerEnabled?'Enabled':'Off',u:state.optimizerEnabled?calc.totals.optimizers+' units':'\u2014',c:''},{l:'Array Width',v:fmt(calc.maxRowWidthFt,1),u:'ft (longest row)',c:''},{l:'Array Depth',v:fmt(calc.totalDepthFt,1),u:'ft (N-S)',c:''},{l:'Footprint',v:fmt(calc.footprintSqFt,0),u:'sq ft',c:'ac'},{l:'Posts (W-Beam)',v:fmt(calc.totals.posts),u:'shared between sections',c:''},{l:'Racking Weight',v:fmt(bomWeightLb(bl)),u:'lb (catalogued SEMS parts)',c:''},{l:'Est. Rails',v:fmt((calc.totals.bearingRails||0)+(calc.totals.mainRails||0)+(calc.totals.midRails||0)+(calc.totals.sideRails||0)),u:'total',c:''},{l:'Est. Clamps',v:fmt((calc.totals.midClamps||0)+(calc.totals.endClamps||0)),u:'mid+end',c:''},{l:'BOM Lines',v:bl.length,u:'unique',c:''}];$('summaryGrid').innerHTML=items.map(i=>'<div class="scard '+i.c+'"><span class="sl">'+i.l+'</span><span class="sv">'+i.v+'</span><span class="su">'+i.u+'</span></div>').join('');}
+function renderSectionCards(calc){const bds=calc.breakdowns;const el=$('sectionCards');if(!el)return;const mx=50;const show=bds.length<=mx?bds:bds.slice(0,6);let h='';show.forEach(b=>{h+='<div class="sbc"><div class="sbc-head"><span class="sn">Section '+b.sectionNumber+'</span><span class="tag '+(b.type==='8'?'tag-blue':'tag-purple')+'">'+b.type+'.0 Series</span></div><div class="sbc-body">';h+=dr('Modules',b.modules)+dr('Rows',b.rows)+dr('Panels/Row',b.panelsPerRow)+dr('Posts added',b.posts)+dr('Main Rails',b.mainRails)+dr('Mid Rails',b.midRails)+dr('Side Rails',b.sideRails)+dr('Bearing Rails',b.bearingRails)+dr('Diag Braces',b.diagBraces)+dr('Mid Clamps',b.midClamps)+dr('End Clamps',b.endClamps)+dr('Splices',b.splices)+dr('Assembly Brackets',b.assemblyBrackets)+dr('Bonding Clips',b.bondingClips)+dr('Ground Lugs',b.groundLugs)+dr('Wire Mgmt',b.wireMgmtPacks);if(b.optimizers>0)h+=dr('Optimizers',b.optimizers);h+='</div></div>';});if(bds.length>mx)h+='<div class="sbc" style="display:flex;align-items:center;justify-content:center;min-height:100px;padding:16px;text-align:center"><div><strong>+ '+(bds.length-6)+' more sections</strong><br><span style="font-size:.76rem;color:var(--cfg-tsec)">All sections listed in BOM below</span></div></div>';el.innerHTML=h;}
 function dr(l,v){return '<div class="dr"><span class="dl">'+l+'</span><span class="dv">'+v+'</span></div>';}
-function renderBomTable(state,calc){const bl=generateBom(state,calc);const groups=aggregateBomLines(bl);let h='',mh='',gt=0,ul=0;CATEGORY_ORDER.forEach(cat=>{const lines=groups[cat];if(!lines||!lines.length)return;h+='<tr class="cat-h"><td colspan="8">'+cat+'</td></tr>';mh+='<div class="bom-cat-header">'+cat+'</div>';let ct=0;lines.forEach(l=>{h+='<tr><td>'+l.category+'</td><td>'+l.item+'</td><td style="font-family:var(--mono);font-size:.72rem">'+l.partNumber+'</td><td>'+l.unit+'</td><td style="text-align:right;font-weight:600">'+fmt(l.baseQty)+'</td><td style="text-align:right">'+(l.wastePct>0?l.wastePct+'%':'\u2014')+'</td><td style="text-align:right;font-weight:700;color:var(--navy)">'+fmt(l.finalQty)+'</td><td style="font-size:.7rem;color:var(--cfg-tsec)">'+l.notes+'</td></tr>';mh+='<div class="bom-mobile-card"><div class="bmc-item">'+l.item+'</div><div class="bmc-meta">'+(l.partNumber?'<span class="bmc-part">'+l.partNumber+'</span>':'')+'<span>'+l.unit+'</span><span>Base: '+fmt(l.baseQty)+'</span>'+(l.wastePct>0?'<span>Waste: '+l.wastePct+'%</span>':'')+'<span class="bmc-qty">Final: '+fmt(l.finalQty)+'</span>'+(l.notes?'<span>'+l.notes+'</span>':'')+'</div></div>';ct+=l.finalQty;ul++;});h+='<tr class="sub"><td colspan="6" style="text-align:right">Subtotal \u2014 '+cat+'</td><td style="text-align:right">'+fmt(ct)+'</td><td></td></tr>';mh+='<div class="bom-mobile-sub">Subtotal: '+fmt(ct)+'</div>';gt+=ct;});$('bomBody').innerHTML=h;$('bomFoot').innerHTML='<tr><td colspan="4" style="text-align:right">Grand Total</td><td></td><td></td><td style="text-align:right;font-size:.92rem">'+fmt(gt)+' items</td><td>'+ul+' lines</td></tr>';mh+='<div class="bom-mobile-foot">Grand Total: '+fmt(gt)+' items &middot; '+ul+' lines</div>';var mel=$('bomMobile');if(mel)mel.innerHTML=mh;window._bomLines=bl;window._calc=calc;window._state=state;}
-function recalcAll(){if(!validate())return;const state=getFormState();const calc=calculateProjectTotals(state);renderSummary(state,calc);renderSectionCards(calc);renderBomTable(state,calc);try{const sp=getSiteParams();const wl=calcWindLoads(sp);const fd=calcFoundation(wl,sp);renderFoundationResults(wl,fd,sp);}catch(e){console.warn("Foundation calc:",e);}}
+function bomFlags(l){return (l.confirm?' <span class="bom-flag">'+(l.confirmLabel||'confirm')+'</span>':'')+(l.skuPending?' <span class="bom-flag bom-flag-sku">part # pending</span>':'');}
+function bomStatus(l){return [l.confirm?(l.confirmLabel||'confirm').toUpperCase():'',l.skuPending?'PART # PENDING':''].filter(Boolean).join(' / ');}
+function renderBomTable(state,calc){const bl=generateBom(state,calc);const groups=aggregateBomLines(bl);let h='',mh='',gt=0,ul=0;CATEGORY_ORDER.forEach(cat=>{const lines=groups[cat];if(!lines||!lines.length)return;h+='<tr class="cat-h"><td colspan="8">'+cat+'</td></tr>';mh+='<div class="bom-cat-header">'+cat+'</div>';let ct=0;lines.forEach(l=>{h+='<tr><td>'+l.category+'</td><td>'+l.item+'</td><td style="font-family:var(--mono);font-size:.72rem">'+l.partNumber+'</td><td>'+l.unit+'</td><td style="text-align:right;font-weight:600">'+fmt(l.baseQty)+'</td><td style="text-align:right">'+(l.wastePct>0?l.wastePct+'%':'\u2014')+'</td><td style="text-align:right;font-weight:700;color:var(--navy)">'+fmt(l.finalQty)+'</td><td style="font-size:.7rem;color:var(--cfg-tsec)">'+l.notes+bomFlags(l)+'</td></tr>';mh+='<div class="bom-mobile-card"><div class="bmc-item">'+l.item+'</div><div class="bmc-meta">'+(l.partNumber?'<span class="bmc-part">'+l.partNumber+'</span>':'')+'<span>'+l.unit+'</span><span>Base: '+fmt(l.baseQty)+'</span>'+(l.wastePct>0?'<span>Waste: '+l.wastePct+'%</span>':'')+'<span class="bmc-qty">Final: '+fmt(l.finalQty)+'</span>'+(l.notes?'<span>'+l.notes+'</span>':'')+bomFlags(l)+'</div></div>';ct+=l.finalQty;ul++;});h+='<tr class="sub"><td colspan="6" style="text-align:right">Subtotal \u2014 '+cat+'</td><td style="text-align:right">'+fmt(ct)+'</td><td></td></tr>';mh+='<div class="bom-mobile-sub">Subtotal: '+fmt(ct)+'</div>';gt+=ct;});$('bomBody').innerHTML=h;$('bomFoot').innerHTML='<tr><td colspan="4" style="text-align:right">Grand Total</td><td></td><td></td><td style="text-align:right;font-size:.92rem">'+fmt(gt)+' items</td><td>'+ul+' lines</td></tr>';mh+='<div class="bom-mobile-foot">Grand Total: '+fmt(gt)+' items &middot; '+ul+' lines</div>';var mel=$('bomMobile');if(mel)mel.innerHTML=mh;var nf=bl.filter(l=>l.confirm&&l.confirmLabel==='confirm qty').length,ns=bl.filter(l=>l.skuPending).length;var bn=$('bomNote');if(bn){bn.innerHTML=(nf||ns)?'<strong>Before ordering:</strong> '+(nf?nf+' line'+(nf===1?'':'s')+' use a quantity the cut sheets do not state (marked <span class="bom-flag">confirm qty</span>)':'')+(nf&&ns?'; ':'')+(ns?ns+' line'+(ns===1?' has':'s have')+' no published SEMS part number yet (marked <span class="bom-flag bom-flag-sku">part # pending</span>)':'')+'. SEMS confirms these on every quote.':'';bn.style.display=(nf||ns)?'block':'none';}window._bomLines=bl;window._calc=calc;window._state=state;}
+function recalcAll(){const valid=validate();const stale=$('staleNote');if(stale)stale.style.display=valid?'none':'block';if(!valid)return;const state=getFormState();const calc=calculateProjectTotals(state);let sp=null,wl=null,fd=null;try{sp=getSiteParams();sp.geometry=buildLoadGeometry(state,calc);wl=calcWindLoads(sp);fd=calcFoundation(wl,sp);calc.postReview=state.foundationType==='driven-pile'&&calc.sectionCount>0&&!fd.pile.fits;setPostReview(calc.postReview);}catch(e){console.warn("Foundation calc:",e);}renderSummary(state,calc);renderSectionCards(calc);renderBomTable(state,calc);if(wl&&fd){try{renderFoundationResults(wl,fd,sp);}catch(e){console.warn("Foundation render:",e);}}window._loads={wind:wl,fnd:fd,site:sp};autoSave();}
 function validate(){let ok=true;[{id:'panelWattage',min:100,max:800},{id:'panelLength',min:20,max:120},{id:'panelWidth',min:20,max:60},{id:'tiltAngle',min:5,max:60},{id:'groundClearance',min:6,max:96},{id:'rowSpacing',min:1,max:120},{id:'sectionSpacing',min:6,max:360},{id:'layoutRowGap',min:12,max:600},{id:'wasteFactor',min:0,max:25}].forEach(f=>{const el=$(f.id),fg=el.closest('.fi'),v=parseFloat(el.value);if(isNaN(v)||v<f.min||v>f.max){fg.classList.add('error');let e=fg.querySelector('.errmsg');if(!e){e=document.createElement('span');e.className='errmsg';fg.appendChild(e);}e.textContent=f.min+'\u2013'+f.max;ok=false;}else{fg.classList.remove('error');}});return ok;}
 function csvEsc(v){const s=String(v==null?'':v);return s.includes(',')||s.includes('"')||s.includes('\n')?'"'+s.replace(/"/g,'""')+'"':s;}
 function dlCsv(name,csv){const b=new Blob([csv],{type:'text/csv;charset=utf-8;'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);}
-function exportBomCsv(){if(!window._bomLines){toast('No BOM');return;}let csv='Category,Item,Part #,Unit,Base Qty,Waste %,Final Qty,Notes\n';window._bomLines.forEach(l=>{csv+=[l.category,l.item,l.partNumber,l.unit,l.baseQty,l.wastePct>0?l.wastePct+'%':'',l.finalQty,l.notes].map(csvEsc).join(',')+'\n';});dlCsv(($('jobNumber').value||'SM')+'_BOM_'+new Date().toISOString().split('T')[0]+'.csv',csv);toast('BOM CSV exported');}
-function exportSummaryCsv(){if(!window._calc||!window._state){toast('No data');return;}const s=window._state,c=window._calc;const panel=PANELS.find(p=>p.id===s.panelModel)||PANELS[0];const rows=[['Project',s.projectName],['Customer',s.customerName],['Site',s.siteName],['Address',s.siteAddress],['Job #',s.jobNumber],['Date',s.projectDate],['Prepared By',s.preparedBy],['',''],['--- System Configuration ---',''],['Panel Manufacturer',panel.manufacturer],['Panel Model',panel.model],['Panel Wattage (W)',panel.wattage],['Panel Dimensions (in)',panel.lengthIn+' x '+panel.widthIn],['Inverter',c.inverter.manufacturer+' '+c.inverter.model],['Inverter Count',c.inverterCount],['Optimizer',s.optimizerEnabled?'Yes ('+c.totals.optimizers+' units)':'No'],['Tilt Angle',s.tiltAngle+'\u00b0'],['Ground Clearance',s.groundClearance+'"'],['Waste Factor',s.wasteFactor+'%'],['',''],['--- Layout ---',''],['Layout Rows',c.layoutRows],['Total Sections',c.sectionCount],['8.0 Series Sections',c.count8],['10.0 Series Sections',c.count10],['Total Panels',c.totalPanels],['Total DC (kW)',c.totalDcKw.toFixed(2)],['Total DC (W)',c.totalDcWatts],['',''],['--- Footprint ---',''],['Array Width (ft)',c.maxRowWidthFt.toFixed(1)],['Array Depth (ft)',c.totalDepthFt.toFixed(1)],['Footprint (sq ft)',c.footprintSqFt.toFixed(0)],['Section Depth (ft)',c.secDepthFt.toFixed(1)],['',''],['--- Key Totals ---',''],['Posts',c.totals.posts],['W-Beams',c.totals.wBeams],['Main Rails',c.totals.mainRails],['Mid Rails',c.totals.midRails],['Side Rails',c.totals.sideRails],['Bearing Rails',c.totals.bearingRails],['Mid Clamps',c.totals.midClamps],['End Clamps',c.totals.endClamps],['Splices',c.totals.splices],['Ground Lugs',c.totals.groundLugs]];let csv='Field,Value\n';rows.forEach(r=>{csv+=r.map(csvEsc).join(',')+'\n';});dlCsv(($('jobNumber').value||'SM')+'_Summary_'+new Date().toISOString().split('T')[0]+'.csv',csv);toast('Summary exported');}
-function copyBom(){if(!window._bomLines){toast('No BOM');return;}let t='Category\tItem\tPart #\tUnit\tBase Qty\tWaste %\tFinal Qty\tNotes\n';window._bomLines.forEach(l=>{t+=[l.category,l.item,l.partNumber,l.unit,l.baseQty,l.wastePct>0?l.wastePct+'%':'',l.finalQty,l.notes].join('\t')+'\n';});navigator.clipboard.writeText(t).then(()=>toast('BOM copied')).catch(()=>toast('Copy failed'));}
+function exportBomCsv(){if(!window._bomLines){toast('No BOM');return;}let csv='Category,Item,Part #,Unit,Base Qty,Waste %,Final Qty,Notes,Status\n';window._bomLines.forEach(l=>{csv+=[l.category,l.item,l.partNumber,l.unit,l.baseQty,l.wastePct>0?l.wastePct+'%':'',l.finalQty,l.notes,bomStatus(l)].map(csvEsc).join(',')+'\n';});dlCsv(($('jobNumber').value||'SM')+'_BOM_'+new Date().toISOString().split('T')[0]+'.csv',csv);toast('BOM CSV exported');}
+function exportSummaryCsv(){if(!window._calc||!window._state){toast('No data');return;}const s=window._state,c=window._calc;const panel=PANELS.find(p=>p.id===s.panelModel)||PANELS[0];const rows=[['Project',s.projectName],['Customer',s.customerName],['Site',s.siteName],['Address',s.siteAddress],['Job #',s.jobNumber],['Date',s.projectDate],['Prepared By',s.preparedBy],['',''],['--- System Configuration ---',''],['Panel Manufacturer',panel.manufacturer],['Panel Model',panel.model],['Panel Wattage (W)',panel.wattage],['Panel Dimensions (in)',panel.lengthIn+' x '+panel.widthIn],['Inverter',c.inverter.manufacturer+' '+c.inverter.model],['Inverter Count',c.inverterCount],['DC/AC Ratio',c.dcAcRatio?c.dcAcRatio.toFixed(2):''],['Optimizer',s.optimizerEnabled?'Yes ('+c.totals.optimizers+' units)':'No'],['Tilt Angle',s.tiltAngle+'\u00b0'],['Ground Clearance',s.groundClearance+'"'],['Waste Factor',s.wasteFactor+'%'],['',''],['--- Layout ---',''],['Layout Rows',c.layoutRows],['Total Sections',c.sectionCount],['8.0 Series Sections',c.count8],['10.0 Series Sections',c.count10],['Total Panels',c.totalPanels],['Total DC (kW)',c.totalDcKw.toFixed(2)],['Total DC (W)',c.totalDcWatts],['',''],['--- Footprint ---',''],['Array Width (ft)',c.maxRowWidthFt.toFixed(1)],['Array Depth (ft)',c.totalDepthFt.toFixed(1)],['Footprint (sq ft)',c.footprintSqFt.toFixed(0)],['Section Depth (ft)',c.secDepthFt.toFixed(1)],['',''],['--- Key Totals ---',''],['Posts (W-Beam)',c.totals.posts],['Main Rails',c.totals.mainRails],['Mid Rails',c.totals.midRails],['Side Rails',c.totals.sideRails],['Bearing Rails',c.totals.bearingRails],['Mid Clamps',c.totals.midClamps],['End Clamps',c.totals.endClamps],['Splices',c.totals.splices],['Ground Lugs',c.totals.groundLugs]];let csv='Field,Value\n';rows.forEach(r=>{csv+=r.map(csvEsc).join(',')+'\n';});dlCsv(($('jobNumber').value||'SM')+'_Summary_'+new Date().toISOString().split('T')[0]+'.csv',csv);toast('Summary exported');}
+function copyBom(){if(!window._bomLines){toast('No BOM');return;}let t='Category\tItem\tPart #\tUnit\tBase Qty\tWaste %\tFinal Qty\tNotes\tStatus\n';window._bomLines.forEach(l=>{t+=[l.category,l.item,l.partNumber,l.unit,l.baseQty,l.wastePct>0?l.wastePct+'%':'',l.finalQty,l.notes,bomStatus(l)].join('\t')+'\n';});navigator.clipboard.writeText(t).then(()=>toast('BOM copied')).catch(()=>toast('Copy failed'));}
 function printFull(){qsa('.coll-body').forEach(el=>el.classList.add('open'));window.print();}
 function printBom(){const s=document.createElement('style');s.id='bp';s.textContent='@media print{.cfg-card:not(#card-bom):not(#card-project):not(#card-summary){display:none!important}.nav,.footer,.page-hero-config{display:none!important}}';document.head.appendChild(s);window.print();setTimeout(()=>{const e=document.getElementById('bp');if(e)e.remove();},1e3);}
 function saveProject(){autoSave();toast('Saved to local storage');}
 function restoreProject(){if(autoRestore()){syncPanelFields();renderCanvas();recalcAll();toast('Restored');}else{toast('No saved project');}}
-function resetAll(){if(!confirm('Reset everything to defaults?'))return;setFormState(APP_DEFAULTS);syncPanelFields();layoutState=[];_nextSectionId=1;_nextRowId=1;layoutState.push({rowId:newRowId(),sections:[]});renderCanvas();recalcAll();toast('Reset complete');}
+function resetAll(){if(!confirm('Reset everything to defaults?'))return;setFormState(APP_DEFAULTS);setSiteFields(SITE_DEFAULTS);syncPanelFields();layoutState=[];_nextSectionId=1;_nextRowId=1;layoutState.push({rowId:newRowId(),sections:[]});renderCanvas();recalcAll();toast('Reset complete');}
 function initCollapsibles(){qsa('.coll-tog').forEach(t=>{t.addEventListener('click',function(){const body=$(this.dataset.target);if(body){body.classList.toggle('open');this.classList.toggle('open');}});});}
-function initTableSort(){qsa('#bomTable thead th').forEach(th=>{th.addEventListener('click',function(){const col=this.dataset.col;if(!col||!window._bomLines)return;const lines=[...window._bomLines];const asc=!this._asc;this._asc=asc;lines.sort((a,b)=>{let va=a[col]||'',vb=b[col]||'';if(typeof va==='number'&&typeof vb==='number')return asc?va-vb:vb-va;return asc?String(va).localeCompare(String(vb)):String(vb).localeCompare(String(va));});let h='',mh='';lines.forEach(l=>{h+='<tr><td>'+l.category+'</td><td>'+l.item+'</td><td style="font-family:var(--mono);font-size:.72rem">'+l.partNumber+'</td><td>'+l.unit+'</td><td style="text-align:right;font-weight:600">'+fmt(l.baseQty)+'</td><td style="text-align:right">'+(l.wastePct>0?l.wastePct+'%':'\u2014')+'</td><td style="text-align:right;font-weight:700;color:var(--navy)">'+fmt(l.finalQty)+'</td><td style="font-size:.7rem;color:var(--cfg-tsec)">'+l.notes+'</td></tr>';mh+='<div class="bom-mobile-card"><div class="bmc-item">'+l.item+'</div><div class="bmc-meta">'+(l.partNumber?'<span class="bmc-part">'+l.partNumber+'</span>':'')+'<span>'+l.unit+'</span><span>Base: '+fmt(l.baseQty)+'</span>'+(l.wastePct>0?'<span>Waste: '+l.wastePct+'%</span>':'')+'<span class="bmc-qty">Final: '+fmt(l.finalQty)+'</span>'+(l.notes?'<span>'+l.notes+'</span>':'')+'</div></div>';});$('bomBody').innerHTML=h;var mel=$('bomMobile');if(mel)mel.innerHTML=mh;});});}
-function init(){populateDropdowns();$('projectDate').value=APP_DEFAULTS.projectDate;const restored=autoRestore();if(!restored){setFormState(APP_DEFAULTS);layoutState=[{rowId:newRowId(),sections:[]}];renderCanvas();}else{syncPanelFields();renumberSections();renderCanvas();}syncPanelFields();$('panelModel').addEventListener('change',()=>{syncPanelFields();recalcAll();});qsa('#card-config input,#card-config select,#card-config textarea').forEach(el=>{el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'?'change':'input',recalcAll);});qsa('#card-project input,#card-project textarea').forEach(el=>{el.addEventListener('input',autoSave);});initCollapsibles();initTableSort();initDragAndDrop();initTouchDrag();recalcAll();}
+function initTableSort(){qsa('#bomTable thead th').forEach(th=>{th.addEventListener('click',function(){const col=this.dataset.col;if(!col||!window._bomLines)return;const lines=[...window._bomLines];const asc=!this._asc;this._asc=asc;lines.sort((a,b)=>{let va=a[col]||'',vb=b[col]||'';if(typeof va==='number'&&typeof vb==='number')return asc?va-vb:vb-va;return asc?String(va).localeCompare(String(vb)):String(vb).localeCompare(String(va));});let h='',mh='';lines.forEach(l=>{h+='<tr><td>'+l.category+'</td><td>'+l.item+'</td><td style="font-family:var(--mono);font-size:.72rem">'+l.partNumber+'</td><td>'+l.unit+'</td><td style="text-align:right;font-weight:600">'+fmt(l.baseQty)+'</td><td style="text-align:right">'+(l.wastePct>0?l.wastePct+'%':'\u2014')+'</td><td style="text-align:right;font-weight:700;color:var(--navy)">'+fmt(l.finalQty)+'</td><td style="font-size:.7rem;color:var(--cfg-tsec)">'+l.notes+bomFlags(l)+'</td></tr>';mh+='<div class="bom-mobile-card"><div class="bmc-item">'+l.item+'</div><div class="bmc-meta">'+(l.partNumber?'<span class="bmc-part">'+l.partNumber+'</span>':'')+'<span>'+l.unit+'</span><span>Base: '+fmt(l.baseQty)+'</span>'+(l.wastePct>0?'<span>Waste: '+l.wastePct+'%</span>':'')+'<span class="bmc-qty">Final: '+fmt(l.finalQty)+'</span>'+(l.notes?'<span>'+l.notes+'</span>':'')+bomFlags(l)+'</div></div>';});$('bomBody').innerHTML=h;var mel=$('bomMobile');if(mel)mel.innerHTML=mh;});});}
+function init(){populateDropdowns();SITE_DEFAULTS=getSiteFields();$('projectDate').value=APP_DEFAULTS.projectDate;const restored=autoRestore();if(!restored){setFormState(APP_DEFAULTS);layoutState=[{rowId:newRowId(),sections:[]}];renderCanvas();}else{syncPanelFields();renumberSections();renderCanvas();}syncPanelFields();$('panelModel').addEventListener('change',()=>{syncPanelFields();recalcAll();});qsa('#card-config input,#card-config select,#card-config textarea').forEach(el=>{el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'?'change':'input',recalcAll);});qsa('#card-project input,#card-project textarea').forEach(el=>{el.addEventListener('input',autoSave);});initCollapsibles();initTableSort();initDragAndDrop();initTouchDrag();recalcAll();}
 document.addEventListener('DOMContentLoaded',function(){
   init();
   syncSoilDefaults();
@@ -5038,358 +4925,23 @@ document.addEventListener('DOMContentLoaded',function(){
    Integrated with SEMS storm-hardened design philosophy.
    ══════════════════════════════════════════════════════ */
 
-/* ── ASCE 7-22 WIND PRESSURE COEFFICIENTS ── */
-const WIND_EXPOSURE = {
-  B: { alpha: 7.0, zg: 1200, coeffs: [
-    [0,15,0.57],[15,20,0.62],[20,25,0.66],[25,30,0.70],[30,40,0.76],
-    [40,50,0.81],[50,60,0.85],[60,70,0.89],[70,80,0.93],[80,90,0.96],
-    [90,100,0.99],[100,120,1.04],[120,140,1.09],[140,160,1.13],
-    [160,180,1.17],[180,200,1.20]] },
-  C: { alpha: 9.5, zg: 900, coeffs: [
-    [0,15,0.85],[15,20,0.90],[20,25,0.94],[25,30,0.98],[30,40,1.04],
-    [40,50,1.09],[50,60,1.13],[60,70,1.17],[70,80,1.21],[80,90,1.24],
-    [90,100,1.26],[100,120,1.31],[120,140,1.36],[140,160,1.39],
-    [160,180,1.43],[180,200,1.46]] },
-  D: { alpha: 11.5, zg: 700, coeffs: [
-    [0,15,1.03],[15,20,1.08],[20,25,1.12],[25,30,1.16],[30,40,1.22],
-    [40,50,1.27],[50,60,1.31],[60,70,1.34],[70,80,1.38],[80,90,1.40],
-    [90,100,1.43],[100,120,1.48],[120,140,1.52],[140,160,1.55],
-    [160,180,1.58],[180,200,1.61]] }
-};
-
-/* GCp net pressure coefficients for ground-mounted solar (ASCE 7-22 Section 29.4) */
-const SOLAR_GCp = {
-  interior: { pos: 0.9, neg: -1.1 },
-  edge:     { pos: 1.1, neg: -1.5 },
-  corner:   { pos: 1.2, neg: -2.0 }
-};
-
-/* ── SOIL ENGINEERING DATA ── */
-const SOIL_DATA = {
-  GW: { desc:'Well-graded gravel', bearing:6000, lateral:400, friction:38, cohesion:0, rating:'Excellent', suitability:{drivenPile:5,groundScrew:5,ballast:4,concretePier:5} },
-  GP: { desc:'Poorly-graded gravel', bearing:5000, lateral:350, friction:36, cohesion:0, rating:'Good', suitability:{drivenPile:5,groundScrew:4,ballast:4,concretePier:5} },
-  GM: { desc:'Silty gravel', bearing:4000, lateral:300, friction:34, cohesion:100, rating:'Good', suitability:{drivenPile:5,groundScrew:4,ballast:3,concretePier:5} },
-  GC: { desc:'Clayey gravel', bearing:3500, lateral:250, friction:32, cohesion:200, rating:'Good', suitability:{drivenPile:4,groundScrew:4,ballast:3,concretePier:5} },
-  SW: { desc:'Well-graded sand', bearing:4000, lateral:300, friction:35, cohesion:0, rating:'Good', suitability:{drivenPile:5,groundScrew:5,ballast:4,concretePier:4} },
-  SP: { desc:'Poorly-graded sand', bearing:2500, lateral:200, friction:32, cohesion:0, rating:'Fair', suitability:{drivenPile:4,groundScrew:4,ballast:3,concretePier:4} },
-  SM: { desc:'Silty sand', bearing:2000, lateral:200, friction:30, cohesion:50, rating:'Fair', suitability:{drivenPile:4,groundScrew:4,ballast:3,concretePier:4} },
-  SC: { desc:'Clayey sand', bearing:2000, lateral:200, friction:28, cohesion:200, rating:'Fair', suitability:{drivenPile:3,groundScrew:3,ballast:3,concretePier:4} },
-  ML: { desc:'Low-plasticity silt', bearing:1500, lateral:150, friction:26, cohesion:100, rating:'Fair', suitability:{drivenPile:3,groundScrew:3,ballast:2,concretePier:3} },
-  CL: { desc:'Low-plasticity clay', bearing:1500, lateral:150, friction:22, cohesion:400, rating:'Poor', suitability:{drivenPile:3,groundScrew:2,ballast:2,concretePier:3} },
-  MH: { desc:'High-plasticity silt', bearing:1000, lateral:100, friction:20, cohesion:200, rating:'Poor', suitability:{drivenPile:2,groundScrew:2,ballast:2,concretePier:3} },
-  CH: { desc:'High-plasticity clay', bearing:1000, lateral:100, friction:18, cohesion:600, rating:'Very Poor', suitability:{drivenPile:2,groundScrew:1,ballast:2,concretePier:3} },
-  OL: { desc:'Organic silt', bearing:500, lateral:50, friction:15, cohesion:100, rating:'Unsuitable', suitability:{drivenPile:1,groundScrew:1,ballast:1,concretePier:2} },
-  OH: { desc:'Organic clay', bearing:400, lateral:50, friction:12, cohesion:200, rating:'Unsuitable', suitability:{drivenPile:1,groundScrew:1,ballast:1,concretePier:2} },
-  PT: { desc:'Peat', bearing:200, lateral:25, friction:5, cohesion:50, rating:'Unsuitable', suitability:{drivenPile:1,groundScrew:0,ballast:1,concretePier:1} }
-};
-
-/* ── POST SECTION PROPERTIES ── */
-const POST_PROPS = {
-  'w6x9':     { Ix: 16.4, Sx: 5.56, weight: 9, depth: 5.90, flange: 3.94, area: 2.68, Fy: 50 },
-  'w6x12':    { Ix: 22.1, Sx: 7.31, weight: 12, depth: 6.03, flange: 4.00, area: 3.55, Fy: 50 },
-  'round-pipe':{ Ix: 3.02, Sx: 2.01, weight: 7.58, depth: 3.50, flange: 3.50, area: 2.23, Fy: 35 }
-};
-
-/* ── SAFFIR-SIMPSON HURRICANE SCALE ── */
-const HURRICANE_SCALE = [
-  { cat: 'TS', min: 39, max: 73, label: 'Tropical Storm' },
-  { cat: '1', min: 74, max: 95, label: 'Category 1' },
-  { cat: '2', min: 96, max: 110, label: 'Category 2' },
-  { cat: '3', min: 111, max: 129, label: 'Major — Category 3' },
-  { cat: '4', min: 130, max: 156, label: 'Major — Category 4' },
-  { cat: '5', min: 157, max: 999, label: 'Catastrophic — Category 5' }
-];
-
-function getHurricaneCategory(windMph) {
-  for (const h of HURRICANE_SCALE) { if (windMph >= h.min && windMph <= h.max) return h; }
-  return windMph < 39 ? { cat: 'Sub-TS', min: 0, max: 38, label: 'Below tropical storm' } : HURRICANE_SCALE[5];
-}
-
-/* ══════════ ASCE 7-22 WIND LOAD CALCULATION ENGINE ══════════ */
-function calcWindLoads(params) {
-  const V = params.windSpeed;          // mph, 3-sec gust
-  const exp = params.exposureCat;      // B, C, D
-  const Kzt = params.kzt;              // topographic factor
-  const Ke = params.ke;                // ground elevation factor
-  const tilt = params.tiltAngle;       // degrees
-  const clearance = params.groundClearance / 12; // convert inches to feet
-  const panelH = params.panelLength / 12;        // ft (portrait mode)
-
-  /* Mean roof height for ground-mount solar = ground clearance + panel projection */
-  const arrayH = clearance + panelH * Math.sin(tilt * Math.PI / 180);
-  const h = Math.max(arrayH, 1); // minimum 1ft
-
-  /* Kz — velocity pressure exposure coefficient (ASCE 7-22 Table 26.10-1) */
-  const expData = WIND_EXPOSURE[exp];
-  let Kz = expData.coeffs[0][2]; // default to lowest
-  for (const row of expData.coeffs) {
-    if (h >= row[0] && h < row[1]) { Kz = row[2]; break; }
-    if (h >= row[0]) Kz = row[2]; // take last matching
-  }
-
-  /* Kd — wind directionality factor for solar panels = 0.85 (ASCE 7-22 Table 26.6-1) */
-  const Kd = 0.85;
-
-  /* qh — velocity pressure at mean height (ASCE 7-22 Eq. 26.10-1) */
-  /* qz = 0.00256 * Kz * Kzt * Kd * Ke * V^2 (psf) */
-  const qh = 0.00256 * Kz * Kzt * Kd * Ke * V * V;
-
-  /* Net design pressures for ground-mounted solar array */
-  const results = {};
-  for (const zone of ['interior','edge','corner']) {
-    const gcp = SOLAR_GCp[zone];
-    results[zone] = {
-      uplift: Math.abs(qh * gcp.neg),   // uplift (psf)
-      downward: qh * gcp.pos,            // downward (psf)
-      net: Math.max(Math.abs(qh * gcp.neg), qh * gcp.pos) // governing
-    };
-  }
-
-  /* Component forces per post (tributary area approach) */
-  /* Assume 4 posts per section, 2 rows of panels */
-  const sectionWidth = 20; // approximate section width, ft (will be refined)
-  const sectionDepth = (2 * panelH + params.rowSpacing / 12);
-  const tribArea = (sectionWidth / 4) * sectionDepth; // per post
-  const maxUpliftPerPost = results.corner.uplift * tribArea; // lbs
-  const maxDownwardPerPost = results.corner.downward * tribArea; // lbs
-
-  /* Lateral force and overturning moment at base per post
-     Lateral = horizontal component of wind pressure on tilted array surface
-     Using edge-zone GCp (1.5) for conservative lateral design
-     Moment arm = height to center of wind pressure on tilted panel */
-  const momentArm = clearance + (panelH * Math.sin(tilt * Math.PI / 180)) / 2;
-  const GCp_lateral = SOLAR_GCp.edge.neg; // edge zone negative (governing for lateral)
-  const lateralForce = Math.abs(qh * GCp_lateral) * tribArea * Math.sin(tilt * Math.PI / 180);
-  /* Overturning = lateral moment + uplift couple across post spacing
-     Post spacing ~= sectionWidth / (nPosts - 1) for 4 posts in a line */
-  const postSpacing = sectionWidth / 3; // 4 posts at ~equal spacing across section width
-  const overturningMoment = lateralForce * momentArm + maxUpliftPerPost * (postSpacing / 2);
-
-  return {
-    V, exp, Kz: +Kz.toFixed(3), Kzt, Kd, Ke, qh: +qh.toFixed(2),
-    h: +h.toFixed(1),
-    zones: results,
-    maxUpliftPerPost: +maxUpliftPerPost.toFixed(0),
-    maxDownwardPerPost: +maxDownwardPerPost.toFixed(0),
-    lateralForce: +lateralForce.toFixed(0),
-    overturningMoment: +overturningMoment.toFixed(0),
-    tribArea: +tribArea.toFixed(1),
-    hurricaneCat: getHurricaneCategory(V)
-  };
-}
-
-/* ══════════ FOUNDATION SIZING ENGINE ══════════ */
-function calcFoundation(windLoads, params) {
-  const soil = SOIL_DATA[params.soilClass];
-  const post = POST_PROPS[params.postType];
-  const bearingPsf = params.bearingPressure;
-  const lateralPcf = params.lateralSoilPressure;
-  const soilGamma = params.soilUnitWeight;
-  const frostIn = params.frostDepth;
-  const waterTable = params.waterTableDepth;
-  const isCat5 = params.cat5Check;
-  const isHVHZ = params.hvhzCheck;
-  const fndType = params.foundationType;
-  const sds = params.sds;
-
-  /* Safety factors */
-  const SF_bearing = isCat5 ? 3.0 : 2.5;
-  const SF_lateral = isCat5 ? 2.0 : 1.5;
-  const SF_uplift = isCat5 ? 2.0 : 1.5;
-  const SF_overturn = isCat5 ? 2.0 : 1.5;
-
-  /* Dead load per post (self-weight of racking + modules) */
-  const DL_post = 150; // lbs typical (post + rail + 2 panels + hardware)
-
-  /* Total vertical load per post */
-  const snowPsf = params.snowLoad;
-  const snowPerPost = snowPsf * windLoads.tribArea;
-  const totalDownward = windLoads.maxDownwardPerPost + DL_post + snowPerPost;
-  const netUplift = Math.max(0, windLoads.maxUpliftPerPost - DL_post);
-
-  /* ── DRIVEN PILE CALCULATION ── */
-  const pile = {};
-
-  /* Required embedment by lateral capacity (Broms 1964, short rigid pile in cohesionless soil)
-     Broms uses 3x Rankine passive to account for 3D pile-soil interaction:
-     Hu = 1.5 * Kp * gamma * D * L^2  →  L = sqrt(Hu_req / (1.5 * Kp * gamma * D))
-     Reference: Broms, B. (1964) "Lateral Resistance of Piles in Cohesionless Soils"
-     ASCE J. Soil Mech. & Found. Div., Vol 90, SM3, pp. 123-156 */
-  const Kp = Math.pow(Math.tan((45 + soil.friction / 2) * Math.PI / 180), 2);
-  const pileWidth = post.flange / 12; // ft
-  const requiredLateral = windLoads.lateralForce * SF_lateral;
-  const embedByLateral = Math.sqrt(requiredLateral / (1.5 * Kp * soilGamma * pileWidth)) || 3;
-
-  /* Required embedment by overturning moment (Broms 1964)
-     M_resist = 0.5 * Kp * gamma * D * L^3  →  L = cbrt(M_req / (0.5 * Kp * gamma * D))
-     Integrating 3*Kp*gamma*z*D*(L-z) dz from 0 to L for moment about pile tip */
-  const requiredMoment = windLoads.overturningMoment * SF_overturn;
-  const embedByMoment = Math.pow(requiredMoment / (0.5 * Kp * soilGamma * pileWidth), 1/3) || 3;
-
-  /* Required embedment by uplift (skin friction) */
-  /* For H-pile: f = Ks * sigma_v * tan(delta) * perimeter * L */
-  const delta = soil.friction * 0.67; // soil-steel interface angle
-  const Ks = 0.8; // earth pressure coefficient at rest
-  const perimeter = 2 * (post.depth + post.flange) / 12; // ft
-  /* f = Ks * (gamma * L/2) * tan(delta) * perimeter * L = 0.5 * Ks * gamma * tan(delta) * perimeter * L^2 */
-  const requiredUpliftResist = netUplift * SF_uplift;
-  const embedByUplift = requiredUpliftResist > 0 ?
-    Math.sqrt(2 * requiredUpliftResist / (Ks * soilGamma * Math.tan(delta * Math.PI / 180) * perimeter)) : 2;
-
-  /* Required embedment by bearing */
-  /* Required embedment by bearing (end bearing + skin friction must support total downward * SF)
-     Q(L) = q_b * A_tip + Ks * (gamma*L/2) * tan(delta) * perimeter * L
-     Solve iteratively for L where Q(L) >= totalDownward * SF_bearing */
-  const tipAreaCalc = (post.depth * post.flange) / 144; // sq ft
-  const Qb_tip = bearingPsf * tipAreaCalc;
-  const skinCoeff = 0.5 * Ks * soilGamma * Math.tan(delta * Math.PI / 180) * perimeter;
-  const demandBearing = totalDownward * SF_bearing;
-  let embedByBearing = 3; // minimum
-  for (let L = 3; L <= 20; L += 0.5) {
-    if (Qb_tip + skinCoeff * L * L >= demandBearing) { embedByBearing = L; break; }
-    embedByBearing = L;
-  }
-
-  /* Frost line requirement */
-  const embedByFrost = frostIn / 12 + 0.5; // frost depth + 6" below
-
-  /* Governing embedment */
-  const pileEmbedments = {
-    lateral: +embedByLateral.toFixed(1),
-    moment: +embedByMoment.toFixed(1),
-    uplift: +embedByUplift.toFixed(1),
-    bearing: +embedByBearing.toFixed(1),
-    frost: +embedByFrost.toFixed(1)
-  };
-  const pileEmbed = Math.max(embedByLateral, embedByMoment, embedByUplift, embedByBearing, embedByFrost, 3);
-  pile.embedDepth = +Math.ceil(pileEmbed * 2) / 2; // round up to nearest 0.5 ft
-  pile.totalLength = +(pile.embedDepth + (params.groundClearance / 12) + 2).toFixed(1); // +2ft above for rail
-  pile.governedBy = Object.entries(pileEmbedments).reduce((a, b) => a[1] > b[1] ? a : b)[0];
-  pile.embedments = pileEmbedments;
-
-  /* Pile axial capacity check */
-  /* Pile total axial capacity = end bearing + skin friction */
-  const tipArea = (post.depth * post.flange) / 144; // sq ft (full cross-section area)
-  const Qb = bearingPsf * tipArea; // end bearing, lbs
-  const sigma_v_avg = soilGamma * pile.embedDepth / 2; // avg vertical effective stress
-  const Qs = Ks * sigma_v_avg * Math.tan(delta * Math.PI / 180) * perimeter * pile.embedDepth; // skin friction
-  pile.endBearing = +Qb.toFixed(0);
-  pile.skinFriction = +Qs.toFixed(0);
-  pile.bearingCapacity = +(Qb + Qs).toFixed(0);
-  pile.bearingDCR = +((totalDownward * SF_bearing) / (Qb + Qs)).toFixed(2);
-  pile.upliftResist = 0.5 * Ks * soilGamma * Math.tan(delta * Math.PI / 180) * perimeter * pile.embedDepth * pile.embedDepth;
-  pile.upliftDCR = netUplift > 0 ? +(netUplift * SF_uplift / pile.upliftResist).toFixed(2) : 0;
-
-  /* Bending stress check on post */
-  const M_max = windLoads.overturningMoment; // ft-lbs
-  const fb = (M_max * 12) / post.Sx; // psi (convert ft-lbs to in-lbs)
-  const Fb = post.Fy * 1000 * 0.66; // allowable bending (0.66Fy for compact sections), psi
-  pile.bendingStress = +fb.toFixed(0);
-  pile.allowableBending = +Fb.toFixed(0);
-  pile.bendingDCR = +(fb / Fb).toFixed(2);
-
-  /* ── GROUND SCREW CALCULATION ── */
-  const screw = {};
-  const screwDia = 2.875 / 12; // ft (typical 2-7/8" helical shaft)
-  const helixDia = 10 / 12; // ft (typical 10" helix)
-  const helixArea = Math.PI * Math.pow(helixDia / 2, 2);
-
-  /* Bearing on helix */
-  screw.bearingCapacity = bearingPsf * helixArea * 3; // 3 helices typical
-  screw.bearingDCR = +(totalDownward / screw.bearingCapacity).toFixed(2);
-
-  /* Uplift on helix (breakout cone) */
-  const screwEmbedByUplift = requiredUpliftResist > 0 ?
-    Math.sqrt(requiredUpliftResist / (Math.PI * soilGamma * 2)) : 3;
-  const screwEmbedByFrost = frostIn / 12 + 1; // helix must be below frost
-  const screwEmbedByLateral = embedByLateral * 0.85; // screws resist lateral slightly better
-  screw.embedDepth = +Math.ceil(Math.max(screwEmbedByUplift, screwEmbedByFrost, screwEmbedByLateral, 4) * 2) / 2;
-  screw.totalLength = +(screw.embedDepth + 1).toFixed(1);
-
-  /* Torque correlation (ICC-ES AC358) */
-  /* Ultimate capacity = Kt * T (Kt = 10 for typical helical, T in ft-lbs) */
-  screw.requiredTorque = +(Math.max(totalDownward, netUplift) / 10).toFixed(0);
-  screw.minInstallTorque = +(screw.requiredTorque * SF_bearing).toFixed(0);
-
-  /* ── BALLAST CALCULATION ── */
-  const ballast = {};
-  /* Required ballast weight to resist uplift + overturning */
-  const ballastSF = isCat5 ? 2.0 : 1.5;
-  ballast.requiredWeight = +((netUplift * ballastSF) + DL_post).toFixed(0);
-  ballast.concreteVolume = +(ballast.requiredWeight / 150).toFixed(1); // 150 pcf concrete
-  ballast.cubicYards = +(ballast.concreteVolume / 27).toFixed(2);
-  /* Bearing check */
-  const ballastFootprint = 3 * 3; // 3ft x 3ft typical block
-  ballast.bearingPressure = +(ballast.requiredWeight / ballastFootprint).toFixed(0);
-  ballast.bearingDCR = +(ballast.bearingPressure / bearingPsf).toFixed(2);
-  /* Sliding check */
-  const frictionCoeff = Math.tan(soil.friction * 0.67 * Math.PI / 180);
-  ballast.slidingResist = +(ballast.requiredWeight * frictionCoeff).toFixed(0);
-  ballast.slidingDCR = windLoads.lateralForce > 0 ?
-    +(windLoads.lateralForce / ballast.slidingResist).toFixed(2) : 0;
-
-  /* ── CONCRETE PIER CALCULATION ── */
-  const pier = {};
-  const pierDia = 18 / 12; // 18" diameter typical
-  const pierArea = Math.PI * Math.pow(pierDia / 2, 2);
-  /* Bearing */
-  pier.bearingCapacity = bearingPsf * pierArea;
-  pier.bearingDCR = +(totalDownward / pier.bearingCapacity).toFixed(2);
-  /* Embedment by frost + lateral + uplift */
-  const pierEmbedByFrost = frostIn / 12 + 0.5;
-  const pierWeight_per_ft = 150 * pierArea; // concrete density * area
-  const pierEmbedByUplift = requiredUpliftResist > 0 ?
-    requiredUpliftResist / pierWeight_per_ft : 2;
-  pier.embedDepth = +Math.ceil(Math.max(pierEmbedByFrost, embedByLateral * 0.7, pierEmbedByUplift, 3) * 2) / 2;
-  pier.volume = +(pierArea * pier.embedDepth).toFixed(2);
-  pier.cubicYards = +(pier.volume / 27).toFixed(3);
-  pier.concretePerPost = +(pier.volume * 150).toFixed(0); // lbs
-
-  /* ── SEISMIC CHECK ── */
-  const seismic = {};
-  seismic.baseShear = +(0.2 * sds * totalDownward).toFixed(0); // simplified ASCE 7 Eq 12.14-11
-  seismic.governs = seismic.baseShear > windLoads.lateralForce;
-
-  /* ── FOUNDATION RECOMMENDATION ── */
-  const suitability = soil.suitability;
-  const fndTypes = [
-    { id: 'driven-pile', name: 'Driven Pile (W-Beam)', score: suitability.drivenPile, data: pile },
-    { id: 'ground-screw', name: 'Ground Screw (Helical)', score: suitability.groundScrew, data: screw },
-    { id: 'ballast', name: 'Ballast Block', score: suitability.ballast, data: ballast },
-    { id: 'concrete-pier', name: 'Concrete Pier', score: suitability.concretePier, data: pier }
-  ];
-
-  /* Penalize types unsuitable for conditions */
-  if (waterTable < 5) { fndTypes[0].score -= 1; fndTypes[3].score -= 1; }
-  if (isCat5 || windLoads.V >= 150) { fndTypes[2].score -= 2; } // ballast poor for Cat 5
-  if (params.corrosionCheck) { fndTypes[0].score -= 1; } // corrosion risk for steel piles
-  if (soil.rating === 'Unsuitable') { fndTypes.forEach(f => { if (f.id !== 'concrete-pier') f.score -= 2; }); }
-
-  const recommended = [...fndTypes].sort((a, b) => b.score - a.score)[0];
-
-  return {
-    pile, screw, ballast, pier, seismic,
-    fndTypes, recommended,
-    soil, post,
-    totalDownward: +totalDownward.toFixed(0),
-    netUplift: +netUplift.toFixed(0),
-    DL_post,
-    snowPerPost: +snowPerPost.toFixed(0),
-    SF_bearing, SF_lateral, SF_uplift, SF_overturn,
-    isCat5, isHVHZ,
-    Kp: +Kp.toFixed(2)
-  };
-}
-
 /* ══════════ RENDER FOUNDATION RESULTS ══════════ */
 function renderFoundationResults(wind, fnd, params) {
   const el = document.getElementById('foundationResults');
   if (!el) return;
 
   const dcrClass = v => v <= 0.7 ? 'pass' : v <= 1.0 ? 'warn' : 'fail';
-  const dcrLabel = v => v <= 0.7 ? 'OK' : v <= 1.0 ? 'Marginal' : 'EXCEEDS';
+  const dcrLabel = v => v <= 0.7 ? 'OK' : v <= 1.0 ? 'Close to limit' : 'Needs review';
 
   let h = '';
+
+  /* Screening banner: what this is, and the verdict for the selected foundation */
+  h += '<div class="screen-banner screen-prelim"><strong>Preliminary screening &mdash; not for construction</strong>These numbers flag sites that need extra engineering attention and give your engineer the loads per post. Final post length, embedment and foundation type must be set by a licensed engineer using site soil data.</div>';
+  if (fnd.screen.status === 'review') {
+    h += '<div class="screen-banner screen-review"><strong>Flagged for engineering review</strong><ul>' + fnd.screen.reasons.map(r => '<li>' + r + '</li>').join('') + '</ul></div>';
+  } else {
+    h += '<div class="screen-banner screen-ok"><strong>No flags in this screening</strong>Post bending, soil class and seismic checks are within the screening limits for these inputs. An engineer still has to confirm the design.</div>';
+  }
 
   /* Cat 5 banner */
   if (fnd.isCat5 || wind.V >= 157) {
@@ -5419,11 +4971,17 @@ function renderFoundationResults(wind, fnd, params) {
   h += '<div class="eo-row"><span class="eo-label">Edge zone uplift</span><span class="eo-val">' + wind.zones.edge.uplift.toFixed(1) + ' psf</span></div>';
   h += '<div class="eo-row"><span class="eo-label">Corner zone uplift</span><span class="eo-val" style="color:#dc3545">' + wind.zones.corner.uplift.toFixed(1) + ' psf</span></div>';
   h += '<div class="eo-divider"></div>';
-  h += '<div class="eo-row"><span class="eo-label">Max uplift per post</span><span class="eo-val">' + fmt(wind.maxUpliftPerPost) + ' lbs</span></div>';
-  h += '<div class="eo-row"><span class="eo-label">Max downward per post</span><span class="eo-val">' + fmt(wind.maxDownwardPerPost) + ' lbs</span></div>';
-  h += '<div class="eo-row"><span class="eo-label">Lateral force per post</span><span class="eo-val">' + fmt(wind.lateralForce) + ' lbs</span></div>';
-  h += '<div class="eo-row"><span class="eo-label">Overturning moment per post</span><span class="eo-val">' + fmt(wind.overturningMoment) + ' ft&middot;lbs</span></div>';
-  h += '<div class="eo-note">ASCE 7-22 Section 29.4 ground-mounted solar provisions. V<sub>ult</sub> = ' + wind.V + ' mph 3-sec gust at 33ft, Risk Category ' + params.riskCategory + '.</div>';
+  h += '<div class="eo-row"><span class="eo-label">Governing post</span><span class="eo-val">' + (wind.governingPost === 'interior' ? 'Shared (interior) post' : 'End post') + '</span></div>';
+  h += '<div class="eo-row"><span class="eo-label">Area carried by that post</span><span class="eo-val">' + wind.tribArea + ' sq ft</span></div>';
+  h += '<div class="eo-row"><span class="eo-label">Wind uplift on post (strength level)</span><span class="eo-val">' + fmt(wind.windUpliftPerPost) + ' lbs</span></div>';
+  h += '<div class="eo-row"><span class="eo-label">Dead load on post</span><span class="eo-val">' + fmt(fnd.DL_post) + ' lbs</span></div>';
+  h += '<div class="eo-row"><span class="eo-label">Snow on post</span><span class="eo-val">' + fmt(fnd.snowPerPost) + ' lbs</span></div>';
+  h += '<div class="eo-divider"></div>';
+  h += '<div class="eo-row"><span class="eo-label"><strong>Design uplift per post (ASD)</strong></span><span class="eo-val" style="font-size:.92rem">' + fmt(fnd.netUplift) + ' lbs</span></div>';
+  h += '<div class="eo-row"><span class="eo-label"><strong>Design downward per post (ASD)</strong></span><span class="eo-val" style="font-size:.92rem">' + fmt(fnd.totalDownward) + ' lbs</span></div>';
+  h += '<div class="eo-row"><span class="eo-label"><strong>Design lateral per post (ASD)</strong></span><span class="eo-val" style="font-size:.92rem">' + fmt(wind.lateralForce) + ' lbs</span></div>';
+  h += '<div class="eo-row"><span class="eo-label"><strong>Design moment at grade (ASD)</strong></span><span class="eo-val" style="font-size:.92rem">' + fmt(wind.overturningMoment) + ' ft&middot;lbs</span></div>';
+  h += '<div class="eo-note">Velocity pressure per ASCE 7-22 Eq. 26.10-1, V = ' + wind.V + ' mph (3-second gust, Risk Category ' + params.riskCategory + '). Post spacing ' + wind.sectionLengthFt + ' ft, table depth ' + wind.tableDepthFt + ' ft. Zone coefficients are placeholders pending engineer review.</div>';
   h += '</div>';
 
   /* ── FOUNDATION SIZING CARD ── */
@@ -5436,9 +4994,12 @@ function renderFoundationResults(wind, fnd, params) {
   if (selFnd === 'driven-pile') {
     const p = fnd.pile;
     h += '<div class="eo-row"><span class="eo-label">Post profile</span><span class="eo-val">' + params.postType.toUpperCase().replace('-',' ') + '</span></div>';
-    h += '<div class="eo-row"><span class="eo-label">Required embedment</span><span class="eo-val" style="font-size:.92rem">' + p.embedDepth.toFixed(1) + ' ft (' + (p.embedDepth * 12).toFixed(0) + '")</span></div>';
+    h += '<div class="eo-row"><span class="eo-label">Selected stock post</span><span class="eo-val" style="font-size:.92rem">' + p.selectedLengthFt + ' ft</span></div>';
+    h += '<div class="eo-row"><span class="eo-label">Embedment available with that post</span><span class="eo-val">' + Math.max(0, p.availableEmbedFt).toFixed(1) + ' ft</span></div>';
+    h += '<div class="eo-row"><span class="eo-label">Estimated embedment (generic soil values)</span><span class="eo-val">' + p.embedDepth.toFixed(1) + ' ft</span></div>';
     h += '<div class="eo-row"><span class="eo-label">Governed by</span><span class="eo-val">' + p.governedBy + '</span></div>';
-    h += '<div class="eo-row"><span class="eo-label">Total post length</span><span class="eo-val">' + p.totalLength + ' ft</span></div>';
+    h += '<div class="eo-row"><span class="eo-label">Estimated post length</span><span class="eo-val ' + (p.fits ? 'pass' : 'warn') + '">' + p.totalLength + ' ft (' + (p.fits ? 'fits stock post' : 'longer than stock post') + ')</span></div>';
+    h += '<div class="eo-note" style="margin:6px 0 10px">' + (p.fits ? 'The generic-soil estimate fits the selected post.' : 'The generic-soil estimate is longer than the selected post, so the post line in the parts list is marked &ldquo;confirm length&rdquo;.') + ' This estimate uses generic values for the soil class, not site data. A pull test or soil report sets the real depth.</div>';
     h += '<div class="eo-divider"></div>';
     h += '<div class="eo-row"><span class="eo-label">Embed by lateral</span><span class="eo-val">' + p.embedments.lateral + ' ft</span></div>';
     h += '<div class="eo-row"><span class="eo-label">Embed by moment</span><span class="eo-val">' + p.embedments.moment + ' ft</span></div>';
@@ -5478,7 +5039,7 @@ function renderFoundationResults(wind, fnd, params) {
     }
   }
 
-  h += '<div class="eo-note">Dead load per post: ' + fnd.DL_post + ' lbs. Snow load per post: ' + fmt(fnd.snowPerPost) + ' lbs. Net uplift: ' + fmt(fnd.netUplift) + ' lbs. Safety factors: ' + fnd.SF_bearing + 'x bearing, ' + fnd.SF_lateral + 'x lateral.</div>';
+  h += '<div class="eo-note">Capacities use generic values for the selected soil class with safety factors of ' + fnd.SF_bearing + 'x (bearing) and ' + fnd.SF_uplift + 'x (uplift, lateral). They are not site data.</div>';
   h += '</div>';
 
   /* ── SOIL & EMBEDMENT CARD ── */
@@ -5531,6 +5092,7 @@ function renderFoundationResults(wind, fnd, params) {
   h += '</div>';
 
   h += '</div>'; // close eng-out-grid
+  h += '<details class="eng-assume"><summary>What an engineer needs to confirm (' + ENGINEERING_ASSUMPTIONS.length + ' assumptions behind these numbers)</summary><ul>' + ENGINEERING_ASSUMPTIONS.map(a => '<li>' + a + '</li>').join('') + '</ul></details>';
 
   el.innerHTML = h;
 }
@@ -5560,6 +5122,7 @@ function getSiteParams() {
     tiltAngle:         parseFloat(document.getElementById('tiltAngle').value) || 25,
     groundClearance:   parseFloat(document.getElementById('groundClearance').value) || 24,
     panelLength:       parseFloat(document.getElementById('panelLength').value) || 74.8,
+    panelWidth:        parseFloat(document.getElementById('panelWidth').value) || 41.3,
     rowSpacing:        parseFloat(document.getElementById('rowSpacing').value) || 6,
     foundationType:    document.getElementById('foundationType').value || 'driven-pile',
     postType:          document.getElementById('postType').value || 'w6x9'
@@ -8803,24 +8366,14 @@ body.saas-on { padding-left: 64px; }
   }
 
   function computeWindPressure() {
-    const V    = v('windSpeed', 110);
-    const exp  = s('exposureCat', 'C');
-    const Kzt  = v('kzt', 1.0);
-    const Ke   = v('ke', 1.0);
-    const Kd   = 0.85; // ASCE 7-22 Table 26.6-1 for solar panels (other structures)
-    const G    = 0.85; // gust effect factor
-    const z    = 8;    // typical mean height of low-tilt PV array in ft
-    const Kz   = computeKz(exp, z);
-
-    // q_z = 0.00256 * Kz * Kzt * Kd * Ke * V^2  (psf, V in mph)
-    const qz = 0.00256 * Kz * Kzt * Kd * Ke * V * V;
-
-    // Net design pressure (simplified all-zone envelope for components & cladding)
-    // p = qz * G * (GCp - GCpi). For rooftop solar, conservative GCp range ≈ +1.0 / -1.6.
-    const GCp_max = -1.6, GCpi = 0.18;
-    const p_uplift = qz * G * (Math.abs(GCp_max) + GCpi);
-
-    return { V, exp, Kzt, Ke, Kd, G, z, Kz, qz, p_uplift };
+    // One load calculation for the whole page: read what the foundation card used.
+    let w = window._loads && window._loads.wind;
+    if (!w && typeof window.getSiteParams === 'function' && typeof window.calcWindLoads === 'function') {
+      try { w = window.calcWindLoads(window.getSiteParams()); } catch (e) { w = null; }
+    }
+    if (!w) return { V: v('windSpeed', 110), exp: s('exposureCat', 'C'), Kzt: 1, Ke: 1, Kd: 0.85, G: 1, z: 15, Kz: 0.85, qz: 0, p_uplift: 0, coeff: 1.5 };
+    const coeff = w.qh > 0 ? w.zones.edge.uplift / w.qh : 1.5;
+    return { V: w.V, exp: w.exp, Kzt: w.Kzt, Ke: w.Ke, Kd: w.Kd, G: 1, z: Math.max(15, w.h), Kz: w.Kz, qz: w.qh, p_uplift: w.zones.edge.uplift, coeff: coeff };
   }
 
   function computeSnowLoad() {
@@ -9009,9 +8562,9 @@ body.saas-on { padding-left: 64px; }
    = 0.00256 × ${wind.Kz.toFixed(3)} × ${wind.Kzt.toFixed(2)} × ${wind.Kd} × ${wind.Ke.toFixed(2)} × ${wind.V}²
    = <b>${wind.qz.toFixed(2)} psf</b> (velocity pressure)
 
-p = qz × G × |GCp - GCpi|
-  = ${wind.qz.toFixed(2)} × ${wind.G} × (1.6 + 0.18)
-  = <b>${wind.p_uplift.toFixed(1)} psf</b> (design uplift)</div>
+p = qz × |C| (edge zone; C is a placeholder coefficient pending engineer review)
+  = ${wind.qz.toFixed(2)} × ${wind.coeff.toFixed(2)}
+  = <b>${wind.p_uplift.toFixed(1)} psf</b> (edge-zone uplift, strength level)</div>
         <div class="saas-eng-step">
           <span class="saas-eng-step-label">Basic wind speed V</span>
           <span class="saas-eng-step-val">${wind.V} mph</span>
@@ -10883,89 +10436,11 @@ ps = <em>Cs</em> × pf
   };
 
   /* ────────────────────────────────────────────────────────────────────────
-     BOM POST-COUNT CORRECTION
-     ─────────────────────────────────────────────────────────────────────────
-     The host configurator assumes 4 posts per section. The actual SEMS
-     structural design uses ONE post per section boundary (at the ridge),
-     SHARED with adjacent sections. So a row of N sections has N+1 posts,
-     not 4N. This wrapper rewrites the totals + per-section post counts
-     after `calculateProjectTotals` runs, so the BOM and summary reflect
-     the same logic shown in the 3D preview.
-     ──────────────────────────────────────────────────────────────────────── */
-  function correctedPostCount() {
-    const layout = host_layout();
-    let total = 0;
-    layout.forEach(row => {
-      const n = (row.sections || []).length;
-      if (n > 0) total += n + 1;
-    });
-    return total;
-  }
-
-  function applyPostCorrection(calc) {
-    if (!calc || !calc.totals) return calc;
-
-    const layout = host_layout();
-    const correctTotal = correctedPostCount();
-
-    // Per-section post allocation:
-    // First section in a row: 2 posts (left + right)
-    // Subsequent sections: 1 post each (the right edge; left is shared)
-    // This is consistent with the "shared post" rule and totals to N+1 for N sections.
-    if (calc.breakdowns && Array.isArray(calc.breakdowns)) {
-      let bdIdx = 0;
-      layout.forEach(row => {
-        (row.sections || []).forEach((sec, si) => {
-          if (bdIdx < calc.breakdowns.length) {
-            calc.breakdowns[bdIdx].posts = (si === 0) ? 2 : 1;
-            bdIdx++;
-          }
-        });
-      });
-    }
-
-    calc.totals.posts = correctTotal;
-    return calc;
-  }
-
-  function installBomPatch() {
-    if (typeof window.calculateProjectTotals !== 'function') return;
-    if (window.calculateProjectTotals._saasPhase4Patched) return;
-    const orig = window.calculateProjectTotals;
-    const wrapped = function () {
-      const result = orig.apply(this, arguments);
-      return applyPostCorrection(result);
-    };
-    wrapped._saasPhase4Patched = true;
-    window.calculateProjectTotals = wrapped;
-
-    // Also patch the narrative description so it doesn't say "4 posts per section"
-    document.querySelectorAll('li, p, span').forEach(el => {
-      // Look at innerHTML and only proceed if it includes the exact phrase
-      if (!el.innerHTML || !el.innerHTML.includes('4 posts per section')) return;
-      // Only do simple replacement if this element doesn't contain other tags besides <strong>
-      const childTags = Array.from(el.children).map(c => c.tagName);
-      const onlySimpleChildren = childTags.every(t => t === 'STRONG' || t === 'EM' || t === 'B' || t === 'I');
-      if (!onlySimpleChildren) return;
-      el.innerHTML = el.innerHTML.replace(
-        /4 posts per section[^<]*/g,
-        'Posts at section boundaries (shared between adjacent sections); a row of N sections uses N+1 posts.'
-      );
-    });
-  }
-
-  /* ────────────────────────────────────────────────────────────────────────
      INIT
      ──────────────────────────────────────────────────────────────────────── */
   function init() {
     buildHeatToolbar();
     build3DModal();
-    installBomPatch();
-
-    // Trigger a recalc so the patched post count flows into BOM + summary immediately
-    if (typeof window.recalcAll === 'function') {
-      try { window.recalcAll(); } catch {}
-    }
 
     // Re-apply heatmap whenever canvas re-renders
     if (typeof window.renderCanvas === 'function') {
@@ -10994,171 +10469,8 @@ ps = <em>Cs</em> × pf
   ════════════════════════════════════════════════════════════════════════════
 -->
 
-<!--
-  ════════════════════════════════════════════════════════════════════════════
-  SEMS SAAS LAYER · Phase 4.1 (Structural Correction)
-  ════════════════════════════════════════════════════════════════════════════
-  Drop-in module that corrects the BOM's post-count logic to match SEMS's
-  actual product geometry. Paste this AFTER Phase 4 (still before </body>).
+<!-- Post sharing, part numbers and per-post loads now live in js/sems-engine.js (no runtime patches). -->
 
-  THE PROBLEM
-  ───────────
-  The host configurator (and the README at line 3527) assumes 4 posts per
-  section — corner-style placement. The real SEMS Avans product geometry
-  uses 2 posts per section (one on each side, centered on the join line
-  between the two module rows), and adjacent sections SHARE their boundary
-  post. So a row of N sections needs N+1 posts, not 4N.
-
-  WHAT THIS MODULE DOES
-  ─────────────────────
-  1. Patches SECTION_RULES['8'].posts and ['10'].posts from 4 → 2
-     (per-section accounting before counting shared boundaries)
-  2. Wraps calculateProjectTotals to override totals.posts:
-       totals.posts = total_sections + num_layout_rows
-     (this is the actual material count; matches the 3D rendering)
-  3. Adds a clarifying note inside the BOM line for posts
-  4. Updates the engineering console to show corrected tributary area:
-     each interior shared post supports a FULL section's wind load, not 1/4
-     of one — so uplift per post is ~4× higher than the stock host calc.
-
-  © 2014–2026 Sustainable Energy Management Systems LLC
-  ════════════════════════════════════════════════════════════════════════════
--->
-<script>
-(function () {
-  'use strict';
-
-  // We need to wait for the host's `const SECTION_RULES` to be defined.
-  // It's a top-level `const` inside the host's main IIFE / script, which
-  // means it's not on `window`. We use new Function() to read & mutate it
-  // through the global scope.
-  const _readSectionRules = new Function(
-    'return typeof SECTION_RULES !== "undefined" ? SECTION_RULES : null;'
-  );
-  const _patchSectionRulePosts = new Function('typ', 'val',
-    'if (typeof SECTION_RULES !== "undefined" && SECTION_RULES[typ]) ' +
-    '{ SECTION_RULES[typ].posts = val; return true; } return false;'
-  );
-
-  // Wait for both the host BOM functions AND SECTION_RULES to exist.
-  function whenReady(cb, attempts) {
-    attempts = attempts || 0;
-    if (attempts > 200) return; // 10 seconds max
-    if (typeof window.calculateProjectTotals === 'function' &&
-        typeof window.getAllSections === 'function' &&
-        _readSectionRules() !== null) {
-      cb();
-    } else {
-      setTimeout(() => whenReady(cb, attempts + 1), 50);
-    }
-  }
-
-  whenReady(init);
-
-  function init() {
-    // 1. Patch SECTION_RULES
-    const ok8  = _patchSectionRulePosts('8',  2);
-    const ok10 = _patchSectionRulePosts('10', 2);
-    if (!ok8 || !ok10) {
-      console.warn('[SAAS Phase 4.1] Could not patch SECTION_RULES post count');
-      return;
-    }
-
-    // 2. Wrap calculateProjectTotals to override totals.posts with the
-    //    correct shared-post formula.
-    const origCalc = window.calculateProjectTotals;
-    window.calculateProjectTotals = function patchedCalc(state) {
-      const calc = origCalc.apply(this, arguments);
-      if (!calc || !calc.totals) return calc;
-
-      // True post count: total_sections + num_layout_rows
-      // Derivation: sum-of-2-per-section = 2N; subtract shared posts
-      // (each layout row has Ni-1 shared posts, total = N - M; each was
-      //  double-counted, so subtract N - M); final = 2N - (N - M) = N + M.
-      const totalSections = calc.sectionCount || 0;
-      const layoutRows    = calc.layoutRows   || 0;
-      const correctPosts  = totalSections + layoutRows;
-
-      calc.totals.posts = correctPosts;
-
-      // Also set a flag in calc so the BOM generator can detect this and
-      // add an explanatory note to the post line item.
-      calc._postsAreCorrected = true;
-      calc._postsRaw2PerSection = totalSections * 2;
-
-      return calc;
-    };
-
-    // 3. Wrap generateBom to add a clarifying note to the post line.
-    if (typeof window.generateBom === 'function') {
-      const origBom = window.generateBom;
-      window.generateBom = function patchedBom(state, calc) {
-        const lines = origBom.apply(this, arguments);
-        if (!lines || !calc || !calc._postsAreCorrected) return lines;
-        const postLine = lines.find(l => l && l.key === 'post');
-        if (postLine) {
-          postLine.notes = (state.postType || 'Post') +
-            ' · ' + (calc.sectionCount || 0) + ' sections + ' +
-            (calc.layoutRows || 0) + ' layout rows ' +
-            '(adjacent sections share boundary posts)';
-        }
-        return lines;
-      };
-    }
-
-    // 4. If the engineering console is present (Phase 3), insert a callout
-    //    explaining the impact on tributary area. Re-run after each refresh.
-    if (window.SAAS && window.SAAS.engcon && typeof window.SAAS.engcon.refresh === 'function') {
-      const origRefresh = window.SAAS.engcon.refresh;
-      window.SAAS.engcon.refresh = function () {
-        origRefresh.apply(this, arguments);
-        injectPostCorrectionNote();
-      };
-    }
-
-    // Force a re-render so the BOM and summary pick up the corrected count
-    if (typeof window.recalcAll === 'function') {
-      try { window.recalcAll(); } catch (e) {}
-    }
-
-    console.log('[SEMS SaaS Layer] Phase 4.1 (Structural Correction) ready · ' +
-                'SECTION_RULES.posts: 4 → 2 · totals.posts: 4N → N+M');
-  }
-
-  function injectPostCorrectionNote() {
-    const body = document.getElementById('saas-engcon-body');
-    if (!body) return;
-    if (body.querySelector('[data-saas-postnote]')) return; // already present
-
-    const note = document.createElement('div');
-    note.setAttribute('data-saas-postnote', '1');
-    note.className = 'saas-eng-block';
-    note.innerHTML = `
-      <div class="saas-eng-block-head">
-        <div class="saas-eng-block-title">Post tributary area · corrected</div>
-        <div class="saas-eng-block-result" style="font-size:14px">~4× uplift</div>
-      </div>
-      <div class="saas-eng-formula">SEMS Avans uses <em>1 post per side</em> per section, centered
-on the rail join line, with adjacent sections <em>sharing</em> their
-boundary post.
-
-For an N-section layout row: posts = N + 1, not 4N.
-
-This means each interior post supports a <b>full section's</b> tributary
-area, not a quarter — so uplift per post is roughly <b>4× higher</b>
-than the host's stock ASCE calculation indicates. Foundation sizing
-should be reviewed against this corrected per-post load.</div>
-      <div class="saas-eng-cite">SEMS Avans 2-up landscape · field-verified post count logic</div>
-    `;
-    body.appendChild(note);
-  }
-})();
-</script>
-<!--
-  ════════════════════════════════════════════════════════════════════════════
-  END SEMS SAAS LAYER · Phase 4.1 (Structural Correction)
-  ════════════════════════════════════════════════════════════════════════════
--->
-
+<script src="js/sems-quote.js?v=2"></script>
 </body>
 </html>
