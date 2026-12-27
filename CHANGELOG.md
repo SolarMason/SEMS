@@ -1,5 +1,14 @@
 # Changelog
 
+## Layout fixes for phones and tablets · 2026-12-27
+
+- **Fields no longer run off the card or sit on top of each other.** One long dropdown used to push a whole column past the right edge (phones, small tablets) and made the Site card's columns overlap on an iPad. Every form cell now shrinks to its column.
+- **Floating tool buttons fold into one button** on anything narrower than 1500 px, so they stop covering figures at the right edge. The back-to-top arrow moved to the left so it no longer sits on another button.
+- **Checkbox rows** show the box beside its label instead of centred above it.
+- **Phone parts list:** long notes wrap instead of being cut off.
+- **Plan Check:** larger buttons on touch screens.
+- Checked at 390, 600, 768, 820, 1024, 1180, 1366 and 1440 px wide: no sideways scrolling, no overlapping or cut-off text.
+
 ## Plan Check, structural calculation package, plan-driven fixes · 2026-12-27
 
 - **Plan Check (new page, `plan-check.html`).** Open an engineer's plan set (PDF) in the browser and it is checked against the Avans rack geometry: post spacing, overlapping frames, row length, gap between module blocks, row pitch that differs between views, top edge height, series title, module count, DC and AC ratings, string schedule. Each finding can be redlined on the sheet in one click. Markup tools: cloud, arrow, note, pen, measure, set scale. Markups are saved in the browser, can be downloaded and loaded as a file, and print as a marked-up PDF with a findings list. The plan file never leaves the computer. pdf.js 4.10.38 is vendored in `site/vendor/pdfjs` (no outside requests).
