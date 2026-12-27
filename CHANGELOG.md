@@ -1,5 +1,16 @@
 # Changelog
 
+## Plan Check, structural calculation package, plan-driven fixes · 2026-12-27
+
+- **Plan Check (new page, `plan-check.html`).** Open an engineer's plan set (PDF) in the browser and it is checked against the Avans rack geometry: post spacing, overlapping frames, row length, gap between module blocks, row pitch that differs between views, top edge height, series title, module count, DC and AC ratings, string schedule. Each finding can be redlined on the sheet in one click. Markup tools: cloud, arrow, note, pen, measure, set scale. Markups are saved in the browser, can be downloaded and loaded as a file, and print as a marked-up PDF with a findings list. The plan file never leaves the computer. pdf.js 4.10.38 is vendored in `site/vendor/pdfjs` (no outside requests).
+- **Structural calculation package (new card).** Sizes a concrete pier (diameter and depth) and checks the post from the site values: wind by velocity pressure and monoslope free-roof coefficients, snow, load combinations, lateral embedment, uplift, bearing, frost. Every line shows its formula, its numbers and its code reference. A storm rating (Category 1 to 5) raises the design wind speed to cover the category. Prints as a package with a seal block for the engineer of record.
+- **Code register.** Every code value sits in one list in `site/js/sems-structural.js` with its citation and a verified / not verified status. The values were entered from working knowledge, not from licensed copies, so all but the rack geometry are marked not verified and every package prints PRELIMINARY · NOT FOR CONSTRUCTION OR PERMIT until an engineer checks them.
+- **Inverter choice follows the electrical service.** New Electrical Service input (any, single-phase 120/240 V, three-phase). The automatic pick only uses inverters that fit.
+- **Wind speed accepts any value** from 85 to 250 mph (was a fixed list).
+- **End posts** stand 3 in outside the frame, so every post in a row is the rail length plus 6 in from the next and rows are measured post to post (a row is 6 in longer than before).
+- **Panel list:** Mission Solar MSI10-585HN4G added.
+- Tests: 33 (plan checker on synthetic drawings, structural hand calculations, inverter service).
+
 ## Configurator v2.2 · section spacing and confirmed quantities · 2026-12-27
 
 - **Section width and spacing.** A section is now as wide as its main rail (198 in for 8.0, 242 in for 10.0) with its modules centred on it. Section Spacing is the gap between the rail ends of two sections at their shared post, and defaults to 6 in (was 60 in). The site plan, footprint and 3D view all use this, and the 3D view now shows one shared post between sections.

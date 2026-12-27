@@ -159,12 +159,13 @@ test('site plan: to-scale positions, shared posts mid-gap, plan depth uses the t
   assert.equal(plan.rows.length, 2);
   assert.equal(plan.postCount, 4 + 2);
   const w = 242;                                        // a 10.0 section is as wide as its main rail
-  assert.deepEqual(plan.rows[0].postsIn.map(x => +x.toFixed(1)), [0, w + 3, 2 * w + 9, 3 * w + 12]);
-  assert.ok(Math.abs(plan.widthIn - (3 * w + 12)) < 1e-9);
+  // end posts stand 3 in outside the frame, shared posts mid-gap: every post is 248 in from the next
+  assert.deepEqual(plan.rows[0].postsIn.map(x => +x.toFixed(1)), [0, w + 6, 2 * w + 12, 3 * w + 18]);
+  assert.ok(Math.abs(plan.widthIn - (3 * w + 18)) < 1e-9);
   // five modules and their four mid clamps sit centred on the rail
   assert.ok(Math.abs(plan.rows[0].sections[0].moduleWidthIn - (5 * 41.3 + 4)) < 1e-9);
-  assert.ok(Math.abs(plan.rows[0].sections[0].moduleXIn - (242 - 210.5) / 2) < 1e-9);
-  assert.equal(E.buildSitePlan(st, [row(2, '8')]).widthIn, 2 * 198 + 6);
+  assert.ok(Math.abs(plan.rows[0].sections[0].moduleXIn - (3 + (242 - 210.5) / 2)) < 1e-9);
+  assert.equal(E.buildSitePlan(st, [row(2, '8')]).widthIn, 2 * 198 + 6 + 6);
   assert.ok(Math.abs(plan.depthIn - (2 * g.depthIn + 300)) < 1e-9);
   assert.ok(Math.abs(plan.rows[1].yIn - (g.depthIn + 300)) < 1e-9);
   // the summary footprint is the same drawing
@@ -219,4 +220,93 @@ test('hardware kits follow posts and sections', () => {
   assert.equal(line(bom, 'endPoleHardware').baseQty, 4);                  // 2 per row
   assert.equal(line(bom, 'midPoleHardware').baseQty, 4);                  // shared posts: 3 + 1
   for (const k of ['rackAssyHardware', 'sideRailHardware', 'spacerKit', 'groundLug', 'wireMgmt']) assert.equal(line(bom, k).baseQty, 6, k);
+});
+
+test('inverter pick respects the electrical service', () => {
+  const single = E.pickInverter(87.75, 'single');
+  assert.deepEqual([single.count, single.inverter.model], [6, 'SE11400H-US']);
+  assert.ok(Math.abs(single.dcAcRatio - 1.283) < 0.01);
+  assert.equal(E.inverterService(single.inverter), 'single');
+  const three = E.pickInverter(87.75, 'three');
+  assert.equal(E.inverterService(three.inverter), 'three');
+  assert.equal(three.count, 1);
+  assert.equal(E.pickInverter(87.75).inverter.model, E.pickInverter(87.75, 'auto').inverter.model);
+  const st = state({ panelModel: 'mission-585', panelWattage: 585, panelLength: 89.7, panelWidth: 44.6, serviceType: 'single' });
+  const c = E.calculateProjectTotals(st, [row(8), row(7)]);
+  assert.equal(c.totalDcKw, 87.75);
+  assert.deepEqual([c.inverterCount, c.inverter.model], [6, 'SE11400H-US']);
+  // a hand-picked model is never overridden by the service filter
+  assert.equal(E.resolveInverter('se66k', 87.75, 'single').inverter.model, 'SE66.6K-USS');
+});
+
+/* ───────── structural package ───────── */
+const S = require('../site/js/sems-structural.js');
+const sbase = (o) => Object.assign({ panelLength: 89.7, panelWidth: 44.6, moduleLb: 71, tiltAngle: 30, groundClearance: 19, rowSpacing: 1, sectionType: '10',
+  windSpeed: 112, exposureCat: 'C', kzt: 1, ke: 1, riskCategory: 'II', snowLoad: 35, frostDepth: 42, soilClass: 'SM', bearingPressure: 2000, lateralSoilPressure: 150,
+  soilUnitWeight: 110, pierDiameterIn: 36, postType: 'w6x9', rackLbPerSection: 300 }, o || {});
+
+test('structural: velocity pressure and geometry match hand calculation', () => {
+  const d = S.design(sbase());
+  assert.ok(Math.abs(d.qh - 0.00256 * 0.85 * 0.85 * 112 * 112) < 1e-9);          // 23.20 psf
+  assert.ok(Math.abs(d.geometry.spacingFt - 248 / 12) < 1e-9);
+  assert.ok(Math.abs(d.geometry.slopeFt - 180.4 / 12) < 1e-9);
+  assert.ok(Math.abs(d.geometry.topFt - (19 + 180.4 * 0.5) / 12) < 1e-6);         // 9.10 ft
+  // uplift: case A at 0 degrees, CN -1.8 / -1.8 on both halves
+  const area = (248 / 12) * (180.4 / 12), want = d.qh * 0.85 * 1.8 * area * Math.cos(Math.PI / 6);
+  assert.ok(Math.abs(d.loads.windUp - want) < 1, d.loads.windUp + ' vs ' + want);
+  assert.ok(Math.abs(d.comb.uplift - (0.6 * want - 0.6 * d.loads.D)) < 1);
+  assert.ok(Math.abs(d.loads.snowPsf - 0.7 * 1.2 * 35) < 1e-9);
+});
+
+test('structural: coefficients interpolate between tabulated tilt angles', () => {
+  const a = S.cnFor(30).find(c => c.dir === 0 && c.lc === 'B');
+  assert.deepEqual([a.cnw, a.cnl], [-2.5, -0.5]);
+  const m = S.cnFor(26.25).find(c => c.dir === 180 && c.lc === 'A');      // halfway between 22.5 and 30
+  assert.deepEqual([m.cnw, m.cnl], [1.9, 1.95]);
+  assert.equal(S.cnFor(60).find(c => c.dir === 0 && c.lc === 'A').cnw, -1.6);   // held at 45
+});
+
+test('structural: storm rating raises the design speed, never lowers it', () => {
+  assert.equal(S.stormFloor(''), null);
+  assert.deepEqual(S.stormFloor(4), { mph: 171, open: false });
+  assert.deepEqual(S.stormFloor(5), { mph: 172, open: true });
+  assert.equal(S.design(sbase({ stormCat: 4 })).V, 171);
+  assert.equal(S.design(sbase({ stormCat: 2 })).V, 121);
+  assert.equal(S.design(sbase({ stormCat: 1, windSpeed: 150 })).V, 150);
+  const c5 = S.design(sbase({ stormCat: 5, windSpeed: 185 }));
+  assert.equal(c5.V, 185);
+  assert.ok(c5.warnings.some(w => /no upper wind speed/.test(w)));
+  assert.ok(S.design(sbase({ stormCat: 4 })).comb.uplift > 2 * S.design(sbase()).comb.uplift);
+});
+
+test('structural: pier sizing responds the right way', () => {
+  const calm = S.design(sbase({ windSpeed: 95, tiltAngle: 20, snowLoad: 10, isolatedPole: true }));
+  assert.ok(calm.pier.ok, 'a mild site finds a pier');
+  assert.ok(calm.pier.depthFt >= 3.5, 'never shallower than frost');
+  const windy = S.design(sbase({ windSpeed: 120, tiltAngle: 20, snowLoad: 10, isolatedPole: true }));
+  assert.ok(!windy.pier.ok || windy.pier.depthFt > calm.pier.depthFt, 'more wind needs more pier');
+  // a wider pier is never deeper
+  const o = calm.pierOptions; for (let i = 1; i < o.length; i++) assert.ok(o[i].depthFt <= o[i - 1].depthFt, JSON.stringify(o.map(x => [x.diaIn, x.depthFt])));
+  // doubling lateral bearing never makes it worse
+  const single = S.design(sbase({ windSpeed: 95, tiltAngle: 20, snowLoad: 10 }));
+  assert.ok(single.pier.uLateral >= calm.pier.uLateral || single.pier.depthFt >= calm.pier.depthFt);
+  // a fixed depth is checked as entered, not resized
+  const fixed = S.design(sbase({ pierDepthFt: 4 }));
+  assert.equal(fixed.pier.depthFt, 4); assert.equal(fixed.pier.ok, false); assert.equal(fixed.pier.fixed, true);
+  // weak soil with no presumptive values is called out
+  assert.ok(S.design(sbase({ soilClass: 'PT' })).warnings.some(w => /geotechnical report is required/.test(w)));
+  assert.ok(S.design(sbase({ bearingPressure: 4000 })).warnings.some(w => /above the presumptive values/.test(w)));
+});
+
+test('structural: every step cites a register entry and the package says it is preliminary', () => {
+  const d = S.design(sbase());
+  d.steps.filter(s => s.cite).forEach(s => assert.ok(S.CODE_REGISTER[s.cite], 'unknown reference ' + s.cite));
+  assert.ok(d.steps.filter(s => s.cite).length >= 25);
+  assert.equal(d.preliminary, true);
+  Object.values(S.CODE_REGISTER).forEach(x => { assert.ok(x.cite && x.title && x.text && x.status, JSON.stringify(x)); if (x.status === 'verified') assert.ok(x.verifiedBy && x.verifiedOn); });
+  const html = S.packageHtml(d, { project: 'Test <b>project</b>' });
+  assert.match(html, /PRELIMINARY · NOT FOR CONSTRUCTION OR PERMIT/);
+  assert.match(html, /Engineer of record/);
+  assert.match(html, /Not verified/);
+  assert.ok(!/<b>project/.test(html), 'project name is escaped');
 });

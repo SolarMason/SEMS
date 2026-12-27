@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<!--
+  ============================================================================
+  @author    Noel Segui, CEO of Solar Mason
+  @origin    This entire system was designed by Noel Segui (Solar Mason).
+  @note      All core logic, UX, and engineering © Noel Segui.
+  ============================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="description" content="Check an engineering plan set against SEMS Avans racking rules. Upload a PDF, see spacing and dimension issues, redline the drawings and send the marked-up set back to your engineer."/>
+<meta name="author" content="Noel Segui"/>
+<title>Plan Check | SEMS Solar Equip</title>
+<style>
+:root{--blue-900:#1B3A5C;--blue-700:#2660A4;--blue-600:#2D78C4;--blue-100:#CCDDEA;--blue-50:#DFE7EE;--gray-900:#1A1E24;--gray-700:#353B44;--gray-500:#5A6578;--gray-300:#B0B9C9;--gray-200:#C8D0DC;--gray-100:#DDE2EA;--white:#F5F6F8;--red:#D92D20;--amber:#B54708;--green:#067647;--radius:10px;--font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);color:var(--gray-900);background:#E9EDF2;font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+.pc-head{background:var(--blue-900);color:#fff;display:flex;align-items:center;gap:16px;padding:10px 18px;flex-wrap:wrap}
+.pc-head h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.2px}
+.pc-head .sub{font-size:13px;opacity:.8}
+.pc-head nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.pc-head a{color:#fff;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25)}
+.pc-head a:hover{background:rgba(255,255,255,.12)}
+.btn{border:1px solid var(--gray-200);background:#fff;border-radius:8px;padding:8px 12px;font-weight:650;font-size:14px;cursor:pointer;min-height:38px}
+.btn:hover{border-color:var(--blue-600)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--blue-700);border-color:var(--blue-700);color:#fff}
+.btn.danger{color:var(--red)}
+.btn.on{background:var(--blue-900);border-color:var(--blue-900);color:#fff}
+:focus-visible{outline:3px solid #F5A623;outline-offset:2px}
+
+/* start screen */
+#start{max-width:860px;margin:36px auto;padding:0 18px}
+#drop{border:2px dashed var(--gray-300);border-radius:16px;background:#fff;padding:44px 24px;text-align:center;cursor:pointer}
+#drop.over{border-color:var(--blue-600);background:var(--blue-50)}
+#drop h2{margin:0 0 6px;font-size:22px}
+#drop p{margin:6px 0;color:var(--gray-500)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:18px}
+.how div{background:#fff;border-radius:var(--radius);padding:14px 16px;border:1px solid var(--gray-100)}
+.how b{display:block;margin-bottom:4px}
+.how span{color:var(--gray-500);font-size:14px}
+.notice{margin-top:14px;font-size:13.5px;color:var(--gray-700);background:#FFF7E6;border:1px solid #F3D9A4;border-radius:var(--radius);padding:10px 14px}
+#startMsg{margin-top:12px;font-weight:650}
+
+/* workspace */
+#work{display:none;height:calc(100vh - 58px);grid-template-columns:minmax(0,1fr) 400px}
+#viewerCol{display:flex;flex-direction:column;min-width:0;min-height:0}
+#toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:#fff;border-bottom:1px solid var(--gray-100)}
+#toolbar .sep{width:1px;height:26px;background:var(--gray-200);margin:0 4px}
+#toolbar .btn{padding:6px 10px;min-height:36px}
+#pageSel{min-height:36px;border:1px solid var(--gray-200);border-radius:8px;padding:4px 8px;background:#fff;max-width:150px}
+#hint{font-size:13px;color:var(--gray-500);padding:5px 12px;background:#F7F9FB;border-bottom:1px solid var(--gray-100);min-height:30px}
+#scalePop{display:none;padding:8px 12px;background:#FFF7E6;border-bottom:1px solid #F3D9A4;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+#scalePop input{border:1px solid var(--gray-300);border-radius:8px;padding:6px 8px;width:130px;min-height:36px}
+#viewer{flex:1;overflow:auto;background:#6B7480;padding:16px;min-height:0}
+#sheet{position:relative;margin:0 auto;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.35)}
+#sheet canvas{display:block;width:100%;height:100%}
+#overlay{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#overlay.draw{cursor:crosshair}
+.mk{cursor:pointer}
+.mk.sel .hl{stroke:#F5A623;stroke-width:5;opacity:.55}
+@keyframes flash{0%,100%{opacity:0}30%,70%{opacity:.5}}
+.flash{animation:flash 1.4s ease 1;fill:#F5A623;opacity:0;pointer-events:none}
+
+#side{background:#fff;border-left:1px solid var(--gray-100);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--gray-100)}
+.tabs button{flex:1;border:0;background:none;padding:12px 6px;font-weight:700;font-size:14px;cursor:pointer;border-bottom:3px solid transparent;color:var(--gray-500)}
+.tabs button[aria-selected=true]{color:var(--blue-900);border-bottom-color:var(--blue-700)}
+.pane{display:none;overflow:auto;padding:12px;flex:1;min-height:0}
+.pane.on{display:block}
+.sum{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.sum span{border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700}
+.s-error{background:#FEE4E2;color:var(--red)}.s-warn{background:#FEF0C7;color:var(--amber)}.s-info{background:var(--blue-50);color:var(--blue-900)}.s-ok{background:#D1FADF;color:var(--green)}
+.card{border:1px solid var(--gray-100);border-left-width:5px;border-radius:var(--radius);padding:10px 12px;margin-bottom:9px}
+.card.error{border-left-color:var(--red)}.card.warn{border-left-color:#DC6803}.card.info{border-left-color:var(--blue-600)}.card.ok{border-left-color:#12B76A}
+.card h3{margin:0 0 3px;font-size:14.5px;line-height:1.3}
+.card p{margin:3px 0;font-size:13.5px;color:var(--gray-700)}
+.card .fix{color:var(--gray-900);font-weight:650}
+.card .row{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center}
+.card .btn{padding:4px 9px;min-height:32px;font-size:13px}
+.tag{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--gray-500)}
+.mkItem{border:1px solid var(--gray-100);border-radius:var(--radius);padding:9px 10px;margin-bottom:8px}
+.mkItem.sel{border-color:#F5A623;box-shadow:0 0 0 2px rgba(245,166,35,.3)}
+.mkItem .top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.num{background:var(--red);color:#fff;border-radius:999px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;padding:0 6px}
+.num.done{background:var(--green)}
+.mkItem textarea{width:100%;border:1px solid var(--gray-200);border-radius:8px;padding:7px 8px;min-height:58px;resize:vertical;font-size:14px}
+.mkItem .row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.mkItem .btn{padding:4px 9px;min-height:32px;font-size:13px}
+.empty{color:var(--gray-500);font-size:14px;padding:8px 2px}
+.fld{margin-bottom:10px}
+.fld label{display:block;font-size:13px;font-weight:700;margin-bottom:3px}
+.fld input,.fld select{width:100%;border:1px solid var(--gray-200);border-radius:8px;padding:8px;min-height:40px;background:#fff}
+.fld small{color:var(--gray-500);font-size:12.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+table.read{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 12px}
+table.read td{padding:5px 6px;border-bottom:1px solid var(--gray-100);vertical-align:top}
+table.read td:first-child{color:var(--gray-500);width:44%}
+.foot{border-top:1px solid var(--gray-100);padding:10px 12px;display:flex;gap:6px;flex-wrap:wrap}
+.foot .btn{flex:1 1 auto}
+#busy{position:fixed;inset:0;background:rgba(27,58,92,.55);display:none;align-items:center;justify-content:center;z-index:50}
+#busy div{background:#fff;border-radius:14px;padding:22px 28px;font-weight:700;max-width:340px;text-align:center}
+#printRoot{display:none}
+
+@media (max-width:980px){
+  #work{grid-template-columns:1fr;height:auto}
+  #viewer{height:62vh;flex:none}
+  #side{border-left:0;border-top:1px solid var(--gray-100)}
+  .pane{max-height:none}
+  input,select,textarea{font-size:16px}
+}
+@media print{
+  body{background:#fff}
+  .pc-head,#start,#work,#busy{display:none!important}
+  #printRoot{display:block}
+  .p-page{page-break-after:always;padding:0}
+  .p-page:last-child{page-break-after:auto}
+  .p-sheet{position:relative;width:100%}
+  .p-sheet img{width:100%;display:block}
+  .p-sheet svg{position:absolute;inset:0;width:100%;height:100%}
+  .p-h{font-size:20px;font-weight:800;margin:0 0 4px}
+  .p-sub{font-size:12px;color:#444;margin:0 0 10px}
+  table.p-t{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:14px}
+  table.p-t th,table.p-t td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}
+  table.p-t th{background:#eee}
+  .p-cap{font-size:11px;color:#333;margin:3px 0 0}
+  @page{size:landscape;margin:10mm}
+}
+</style>
+</head>
+<body>
+<header class="pc-head">
+  <h1>SEMS Plan Check</h1>
+  <span class="sub" id="fileName">Check a plan set against Avans racking rules</span>
+  <nav aria-label="Site">
+    <a href="#" id="navNew" style="display:none">Check another plan</a>
+    <a href="configurator.html">Array Configurator</a>
+    <a href="index.html">SEMS home</a>
+  </nav>
+</header>
+
+<main id="start">
+  <div id="drop" role="button" tabindex="0" aria-label="Choose a plan set PDF to check">
+    <h2>Drop a plan set PDF here</h2>
+    <p>or click to choose a file</p>
+    <p><strong>The file stays on your computer.</strong> It is read in this browser tab and is never uploaded.</p>
+    <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+  </div>
+  <div id="startMsg" role="status" aria-live="polite"></div>
+  <div class="how">
+    <div><b>1 · Reads the sheets</b><span>Module count, ratings, strings, tilt, series title and every labelled dimension.</span></div>
+    <div><b>2 · Measures the drawing</b><span>Finds the module layout and measures post spacing, gaps, row length and row pitch to scale.</span></div>
+    <div><b>3 · Compares with the hardware</b><span>Rail lengths, the 6 in needed at each shared post, table geometry and heights.</span></div>
+    <div><b>4 · Redline and send back</b><span>Mark issues on the sheets, add notes, and save a marked-up PDF for your engineer.</span></div>
+  </div>
+  <p class="notice">This is a drafting and coordination check for SEMS Avans racking. It does not replace the engineer of record's review, and it does not check structural capacity. Works best on PDFs exported from CAD; scanned sheets can still be redlined and measured by hand.</p>
+</main>
+
+<div id="work">
+  <div id="viewerCol">
+    <div id="toolbar" role="toolbar" aria-label="Markup tools">
+      <button class="btn" data-tool="select" title="Select, move or delete a markup (V)">Select</button>
+      <button class="btn" data-tool="cloud" title="Revision cloud around an area (C)">Cloud</button>
+      <button class="btn" data-tool="arrow" title="Arrow pointing at something (A)">Arrow</button>
+      <button class="btn" data-tool="note" title="Numbered note (N)">Note</button>
+      <button class="btn" data-tool="pen" title="Freehand pen (P)">Pen</button>
+      <button class="btn" data-tool="measure" title="Measure a distance (M)">Measure</button>
+      <button class="btn" data-tool="scale" title="Set this sheet's scale from a known dimension">Set scale</button>
+      <span class="sep"></span>
+      <button class="btn" id="undo" title="Remove the markup you added last">Undo last</button>
+      <button class="btn danger" id="del" title="Delete the selected markup">Delete</button>
+      <span class="sep"></span>
+      <button class="btn" id="prev" aria-label="Previous sheet">‹</button>
+      <select id="pageSel" aria-label="Sheet"></select>
+      <button class="btn" id="next" aria-label="Next sheet">›</button>
+      <span class="sep"></span>
+      <button class="btn" id="zout" aria-label="Zoom out">−</button>
+      <button class="btn" id="zfit">Fit</button>
+      <button class="btn" id="zin" aria-label="Zoom in">+</button>
+    </div>
+    <div id="hint" role="status" aria-live="polite"></div>
+    <div id="scalePop">
+      <span id="scaleMsg"></span>
+      <label for="scaleVal" style="font-weight:700">Real length</label>
+      <input id="scaleVal" placeholder="e.g. 20'-8&quot; or 248&quot;" autocomplete="off">
+      <button class="btn primary" id="scaleOk">Set scale</button>
+      <button class="btn" id="scaleCancel">Cancel</button>
+      <span id="scaleErr" style="color:var(--red);font-weight:650"></span>
+    </div>
+    <div id="viewer"><div id="sheet"><canvas id="cv"></canvas><svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg></div></div>
+  </div>
+  <aside id="side" aria-label="Results">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabF" aria-selected="true" aria-controls="paneF">Findings</button>
+      <button role="tab" id="tabM" aria-selected="false" aria-controls="paneM">Markups</button>
+      <button role="tab" id="tabD" aria-selected="false" aria-controls="paneD">Plan data</button>
+    </div>
+    <div class="pane on" id="paneF" role="tabpanel" aria-labelledby="tabF"></div>
+    <div class="pane" id="paneM" role="tabpanel" aria-labelledby="tabM"></div>
+    <div class="pane" id="paneD" role="tabpanel" aria-labelledby="tabD"></div>
+    <div class="foot">
+      <button class="btn primary" id="btnPrint" title="Opens the print dialog: choose Save as PDF">Save marked-up PDF</button>
+      <button class="btn" id="btnSave" title="Download your markups as a small file you can reload later or send to a colleague">Download markups</button>
+      <button class="btn" id="btnLoad" title="Load a markups file onto this plan set">Load markups</button>
+      <input type="file" id="mkFile" accept="application/json,.json" hidden>
+    </div>
+  </aside>
+</div>
+<div id="busy"><div id="busyMsg">Reading the plan set…</div></div>
+<div id="printRoot"></div>
+
+<script src="js/sems-engine.js?v=6"></script>
+<script src="js/sems-plancheck-core.js?v=1"></script>
+<script type="module">
+  import * as pdfjsLib from './vendor/pdfjs/pdf.min.js';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.js';
+  window.pdfjsLib = pdfjsLib;
+  window.dispatchEvent(new Event('pdfjs-ready'));
+</script>
+<script src="js/sems-plancheck.js?v=1"></script>
+</body>
+</html>
