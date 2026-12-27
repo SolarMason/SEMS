@@ -1,5 +1,42 @@
 # Changelog
 
+## Configurator v2.1 · site plan, row shading, phone layout · 2026-12-27
+
+- **Per-post parts.** One diagonal brace, brace mount, strut mounting kit and journal kit per post (confirmed by SEMS). Sections side by side share them at the centre post; rows one behind another share nothing. Default gap between rows is now 300 in (25 ft).
+- **Site plan, to scale.** New card: every section and post drawn to scale with overall width and depth, the row gap, a scale bar and a north arrow, plus footprint, acres, row pitch and top-edge height. Downloadable as SVG and printed in the PDF summary. Array depth and footprint now use the table's depth on the ground (slope length x cos tilt) instead of its slope length.
+- **Row shading.** New card: from the site latitude, tilt and row gap it shows the shade-free hours on the shortest day, the smallest gap that stays clear 9 to 3 and 10 to 2, an estimated yearly loss, a to-scale side view and a month-by-month chart. One button sets the row gap to the 9-to-3 minimum. Latitude is filled from the ZIP code in the site address (state average) or typed. The method and its limits are listed on the card.
+- **Phone layout.** Below 720 px the tile canvas is replaced by a row list with plus and minus buttons, the five floating buttons collapse into one tools button, the progress bar no longer sticks over the content, and inputs are 16 px / 44 px tall so the page does not zoom on focus.
+- **Labels.** Every input, select and text box now has a programmatic label (41 had none), and the menu and tool buttons have names for screen readers.
+- Engine: `tableGeometry`, `buildSitePlan`, `calcShading`, `rearRowShare` in `site/js/sems-engine.js`, with tests. New files `site/js/sems-siteplan.js` and `site/js/sems-mobile.js`.
+
+## Configurator v2 · one engine, real part numbers, quote requests · 2026-12-27
+
+### Changed — numbers
+- **One calculation engine** in `site/js/sems-engine.js` (no DOM code). The page and the tests load the same file. The runtime patch layers (Phase 4 post patch, Phase 4.1) are removed.
+- **Posts:** the Avans W-Beam is the post and is listed once. Neighbouring sections share a post: a row of N sections has N+1 posts (2 end + N−1 shared). Journal kits and Start/End and Mid Pole hardware follow the post count.
+- **Part numbers** come from the cut sheets in `site/docs`. Main and mid rails are listed per series with their own numbers. Items SEMS has not published a number for show "—" and are marked *part # pending* instead of an invented code.
+- **Quantities the cut sheets do not state** (braces, brace mounts, journal kits, hardware kits, splices, lugs, wire clips) are marked *confirm qty* in the table, CSV, clipboard copy and PDF.
+- **Inverter:** new default "Auto — sized to the array" (fewest units at DC/AC 1.0–1.5). Picking a model by hand still overrides it.
+- **Post length:** new input. Default is 12.5 ft on 8.0 rows and 15 ft on 10.0 rows.
+- **Loads per post** use real geometry (a shared post carries a full section; an end post half) with ASD load combinations, and dead load from cut-sheet weights. The engineering console shows the same wind numbers as the foundation card.
+- **Foundation card** is labelled preliminary screening, shows design loads per post, and lists every assumption an engineer has to confirm.
+
+### Added
+- **Request a quote** (`site/js/sems-quote.js`): contact form that sends the design to SEMS. Posts JSON to `SEMS_QUOTE.endpoint` when set; otherwise opens the visitor's email app with the request written out.
+- **Share link:** the whole design travels in the link (`#d=…`); nothing is uploaded.
+- **Print / save PDF summary:** two-page branded design summary with parts list.
+- **Tests:** `node --test tests/` (also runs on every push and pull request).
+
+### Fixed
+- Site conditions (wind, soil, snow, …) are now saved, restored, undone and shared with the rest of the project.
+- A waste factor of 0 no longer comes back as 3.
+- Out-of-range inputs now show a notice that the results are stale.
+- Two leftover marketing-page scripts: a testimonial timer that threw an error every 5 seconds, and a counter animation that replaced the titles of the two collapsible cards with "NaN".
+
+### Not changed
+- Production and cost cards (flat $/W, tilt not used), the layout builder, phone layout.
+- `site/saas/*.html` and the root-level `configurator.html` are older reference copies and do not match the live page.
+
 ## SaaS Layer Rollout · 2026-05-06
 
 ### Added — `site/configurator.html`
