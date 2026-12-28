@@ -397,3 +397,33 @@ test('hand-off file: the structural design, no electrical', () => {
   assert.equal(JSON.stringify(f), JSON.stringify(JSON.parse(JSON.stringify(f))), 'plain data');
   assert.equal(H.build({}).array.rows.length, 0);
 });
+
+test('prices: catalogue, line totals, per-watt module price, hidden and missing prices', () => {
+  const P = require('../site/js/sems-prices.js');
+  const cat = P.catalogue(E);
+  assert.equal(cat.filter(c => c.kind === 'part').length, Object.keys(E.BOM_ITEMS).length);
+  assert.equal(new Set(cat.map(c => c.key)).size, cat.length, 'keys are unique');
+  assert.ok(cat.every(c => /^[A-Za-z0-9_.]{1,60}$/.test(c.key)), 'keys fit the database rule');
+  assert.equal(cat.find(c => c.key === 'modules').unit, 'watt');
+  const st = state({ panelWattage: 430 }), c = E.calculateProjectTotals(st, [row(3)]), bom = E.generateBom(st, c);
+  // nothing priced: nothing changes
+  const none = P.apply(bom, {}, st); assert.equal(P.totals(none).any, false); assert.ok(none.every(l => l.unitPrice === null && l.extPrice === null));
+  const prices = P.toMap([{ key: 'modules', price: 0.30 }, { key: 'mainRail10', price: '85.50' }, { key: 'midClamp', price: 2, show: false }, { key: 'endClamp', price: -4 }, { key: 'sideRail', price: 0 }]);
+  const out = P.apply(bom, prices, st), by = k => out.find(l => l.key === k);
+  assert.equal(by('modules').unitPrice, 129); assert.equal(by('modules').extPrice, 129 * c.totalPanels);     // 0.30 x 430 W
+  assert.equal(by('mainRail10').extPrice, +(85.5 * by('mainRail10').finalQty).toFixed(2));
+  assert.equal(by('midClamp').unitPrice, null, 'a hidden price is not shown');
+  assert.equal(by('endClamp').unitPrice, null, 'a negative price is ignored');
+  assert.equal(by('sideRail').extPrice, 0, 'a price of zero is a real price');
+  const t = P.totals(out);
+  assert.equal(t.priced, 3); assert.equal(t.complete, false);
+  assert.equal(t.total, +(by('modules').extPrice + by('mainRail10').extPrice).toFixed(2));
+  assert.equal(bom[0].unitPrice, undefined, 'the original lines are not changed');
+  // every line priced
+  const all = {}; bom.forEach(l => { all[l.key] = 1; });
+  assert.equal(P.totals(P.apply(bom, all, st)).complete, true);
+  // rough cost card: admin values replace the defaults one by one
+  const cw = P.costPerWatt({ 'cost.labor': { price: 0.31, show: true } });
+  assert.equal(cw.find(l => l.key === 'labor').perW, 0.31); assert.equal(cw.find(l => l.key === 'modules').perW, 0.28);
+  assert.equal(P.money(1234.5), '$1,234.50'); assert.equal(P.money(null), '');
+});
