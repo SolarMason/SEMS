@@ -310,3 +310,71 @@ test('structural: every step cites a register entry and the package says it is p
   assert.match(html, /Not verified/);
   assert.ok(!/<b>project/.test(html), 'project name is escaped');
 });
+
+/* ───────── foundation types and engineering sheets ───────── */
+const SH = require('../site/js/sems-sheets.js');
+
+test('structural: each foundation type gives the right kind of answer', () => {
+  const pier = S.design(sbase({ foundationType: 'concrete-pier', isolatedPole: true }));
+  assert.equal(pier.foundation.calculated, true); assert.ok(pier.pier.diaIn === 36 && pier.pier.cuYd > 0);
+  assert.match(S.foundationText(pier), /36 in dia × [\d.]+ ft concrete pier/);
+  const driven = S.design(sbase({ foundationType: 'driven-pile', windSpeed: 95, tiltAngle: 15, snowLoad: 5 }));
+  assert.equal(driven.pier.diaIn, null);
+  assert.ok(Math.abs(driven.pier.widthFt * 12 - Math.hypot(5.90, 3.94)) < 1e-9, 'lateral width is the diagonal of the W6x9');
+  assert.ok(Math.abs(driven.postLengthFt - (driven.pier.depthFt + driven.geometry.pivotFt)) < 1e-9);
+  const screw = S.design(sbase({ foundationType: 'ground-screw' }));
+  assert.equal(screw.pier, null); assert.equal(screw.needsProduct, true);
+  assert.ok(Math.abs(screw.required.upliftLb - screw.comb.uplift) < 1e-9);
+  const ballast = S.design(sbase({ foundationType: 'ballast' }));
+  assert.ok(Math.abs(ballast.required.ballastLb - ballast.comb.uplift / 0.6) < 1e-6);
+  assert.ok(ballast.warnings.some(w => /Sliding, overturning/.test(w)));
+  // loads do not depend on the foundation chosen
+  [driven, screw, ballast].forEach(d => assert.ok(d.steps.every(s => !s.cite || S.CODE_REGISTER[s.cite])));
+  assert.equal(S.design(sbase({ foundationType: 'ballast' })).comb.moment, S.design(sbase({ foundationType: 'concrete-pier' })).comb.moment);
+  [pier, driven, screw, ballast].forEach(d => assert.ok(S.packageHtml(d).length > 2000));
+});
+
+test('structural: a heavier post section lowers bending use, and the list is lightest first', () => {
+  const d = S.design(sbase());
+  assert.deepEqual(d.postOptions.map(o => o.name), ['3 in pipe', 'W6x9', 'W6x12', 'W6x15', 'W8x18']);
+  for (let i = 2; i < d.postOptions.length; i++) assert.ok(d.postOptions[i].u < d.postOptions[i - 1].u);
+  assert.ok(Math.abs(d.postOptions[1].u - d.post.u) < 1e-12);
+  assert.ok(S.design(sbase({ postType: 'w8x18' })).post.u < 1 && d.post.u > 1);
+  // a pier that stands higher above grade weighs more and resists more uplift
+  assert.ok(S.design(sbase({ pierDepthFt: 8, pierProjectionIn: 18 })).pier.upliftResist > S.design(sbase({ pierDepthFt: 8, pierProjectionIn: 0 })).pier.upliftResist);
+});
+
+test('sheets: electrical summary matches hand calculation', () => {
+  const e = SH.electrical({ service: 'single', inverterNotes: 'HD-Wave single-phase residential', inverterAcKw: 11.4, inverterCount: 6, dcKw: 87.75, modules: 150, optimizers: 150 });
+  assert.equal(e.volts, 240); assert.equal(e.ampsEach, 47.5); assert.equal(e.ocpdEach, 60);        // 59.4 A continuous
+  assert.equal(e.ampsTotal, 285); assert.equal(e.ocpdMain, 400);                                    // 356.3 A continuous
+  assert.ok(Math.abs(e.dcAc - 1.2829) < 1e-3); assert.equal(e.modulesPerInverter, 25);
+  const t = SH.electrical({ service: 'three', inverterNotes: 'Synergy commercial, 480V', inverterAcKw: 66.6, inverterCount: 1, dcKw: 87.75, modules: 150 });
+  assert.ok(Math.abs(t.ampsEach - 66600 / (Math.sqrt(3) * 480)) < 1e-9); assert.equal(t.ocpdEach, 110); assert.equal(t.voltsAssumed, false);
+  assert.equal(SH.electrical({ service: 'three', inverterNotes: 'Three-phase commercial', inverterAcKw: 20, inverterCount: 2, dcKw: 50, modules: 100 }).voltsAssumed, true);
+  assert.equal(SH.electrical({ service: 'three', inverterNotes: 'Three-phase, 208V residential', inverterAcKw: 10, inverterCount: 1, dcKw: 12, modules: 20 }).volts, 208);
+  assert.equal(SH.ftin(248), "20'-8\""); assert.equal(SH.ftin(109.2), "9'-1¼\""); assert.equal(SH.ftin(0), "0'-0\"");
+  assert.equal(SH.nextOcpd(60), 60); assert.equal(SH.nextOcpd(60.1), 70);
+});
+
+test('sheets: five sheets are produced with the design numbers on them', () => {
+  const st = state({ panelWattage: 585, panelLength: 89.7, panelWidth: 44.6, tiltAngle: 30, groundClearance: 19, rowSpacing: 1, layoutRowGap: 180 });
+  const layout = [row(8), row(7)], c = E.calculateProjectTotals(st, layout), plan = E.buildSitePlan(st, layout);
+  const d = S.design(sbase({ isolatedPole: true }));
+  const model = f => ({ project: { name: 'Test <job>' }, state: st, panel: { name: 'Module' }, plan: plan, struct: f || d, shade: E.calcShading({ latitude: 41.4, tiltAngle: 30, panelLength: 89.7, rowSpacing: 1, layoutRowGap: 180 }),
+    elec: SH.electrical({ service: 'single', inverterNotes: 'single-phase', inverterAcKw: 11.4, inverterCount: 6, dcKw: c.totalDcKw, modules: c.totalPanels }), inverterAcKw: 11.4, foundationText: S.foundationText(f || d), stockPostFt: 15,
+    calc: { modules: c.totalPanels, dcKw: c.totalDcKw, inverterCount: 6, inverterModel: 'SE11400H-US', optimizers: 0, count8: 0, count10: 15, rackLb: 0 } });
+  const out = SH.build(model());
+  assert.deepEqual(out.map(x => x.id), ['G-1', 'S-1', 'S-2', 'S-3', 'E-1']);
+  out.forEach(x => { assert.ok(x.svg.startsWith('<svg') && x.svg.endsWith('</svg>')); assert.ok(!/NaN|undefined|Infinity/.test(x.svg), x.id + ' has a bad number'); assert.match(x.svg, /PRELIMINARY/); assert.ok(!x.svg.includes('<job>'), 'text is escaped'); });
+  assert.match(out[1].svg, /165'-4&quot; post to post/);          // 8 × 248 in
+  assert.match(out[1].svg, /20'-8&quot;/);
+  assert.match(out[2].svg, /9'-1¼&quot; top edge/);
+  assert.match(out[2].svg, /36 in dia/);
+  assert.match(out[4].svg, /47\.5 A each/);
+  // every foundation type draws, and no plan means no sheets
+  ['driven-pile', 'ground-screw', 'ballast'].forEach(f => SH.build(model(S.design(sbase({ foundationType: f })))).forEach(x => assert.ok(!/NaN|undefined|Infinity/.test(x.svg), f + ' ' + x.id)));
+  assert.deepEqual(SH.build({ plan: { rows: [] } }), []);
+  const one = Object.assign(model(), { plan: E.buildSitePlan(st, [row(1)]), struct: null, shade: null, elec: null });
+  SH.build(one).forEach(x => assert.ok(!/NaN|undefined|Infinity/.test(x.svg), 'bare model ' + x.id));
+});

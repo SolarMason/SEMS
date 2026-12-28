@@ -431,6 +431,8 @@ const SOIL_DATA = {
 const POST_PROPS = {
   'w6x9':      { Ix: 16.4, Sx: 5.56, weight: 9,    depth: 5.90, flange: 3.94, area: 2.68, Fy: 50 },
   'w6x12':     { Ix: 22.1, Sx: 7.31, weight: 12,   depth: 6.03, flange: 4.00, area: 3.55, Fy: 50 },
+  'w6x15':     { Ix: 29.1, Sx: 9.72, weight: 15,   depth: 5.99, flange: 5.99, area: 4.43, Fy: 50 },
+  'w8x18':     { Ix: 61.9, Sx: 15.2, weight: 18,   depth: 8.14, flange: 5.25, area: 5.26, Fy: 50 },
   'round-pipe':{ Ix: 3.02, Sx: 2.01, weight: 7.58, depth: 3.50, flange: 3.50, area: 2.23, Fy: 35 }
 };
 const HURRICANE_SCALE = [
