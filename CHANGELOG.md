@@ -1,5 +1,12 @@
 # Changelog
 
+## Engineering sheets and foundation selection · 2026-12-27
+
+- **Engineering Sheets (new card).** A five-sheet 17 x 11 in drawing set generated from the design and redrawn on every change: G-1 design data, S-1 array plan (post-to-post dimensions, post spacing, row pitch, clear gap, row schedule, post stations), S-2 section and foundation drawn to scale (tilt, clearances, pivot and top-edge heights, pier or embedment, frost line, design forces, row-to-row noon shadow, wind cases, foundation checks, pier and post options), S-3 the structural calculation step by step with references, E-1 single-line diagram with AC currents and smallest breaker sizes. Print all sheets to PDF or download each as SVG. Every sheet carries a title block, a seal box and the PRELIMINARY stamp while any code value is unverified.
+- **Foundation selection by dropdown.** The structural card now chooses foundation type (concrete pier, driven post, ground screw, ballast), post section (W6x9, W6x12, W6x15, W8x18, 3 in pipe), pier diameter, depth (or "size it for me"), height of the pier above grade and concrete strength. Foundation type and post section are the same settings as in Configuration: changing either place changes both. Pier sizes and post sections that pass are listed as buttons; tapping one selects it.
+- **Driven posts** are sized as a pole in the ground using the post's own section. **Ground screws and ballast** show the capacity the product must provide (and the ballast weight for uplift) instead of a size.
+- Tests: 37.
+
 ## Layout fixes for phones and tablets · 2026-12-27
 
 - **Fields no longer run off the card or sit on top of each other.** One long dropdown used to push a whole column past the right edge (phones, small tablets) and made the Site card's columns overlap on an iPad. Every form cell now shrinks to its column.
