@@ -19,17 +19,22 @@
   const near = (a, b, frac) => Math.abs(a - b) <= frac * Math.max(Math.abs(a), Math.abs(b));
   function ftIn(inches) {
     if (!isFinite(inches)) return '—';
-    let total = Math.round(inches * 2) / 2, ft = Math.floor(total / 12), i = total - ft * 12;
+    const neg = inches < 0; let total = Math.round(Math.abs(inches) * 2) / 2, ft = Math.floor(total / 12), i = total - ft * 12;
     const whole = Math.floor(i), half = i - whole >= 0.5;
-    return ft + "'-" + whole + (half ? '½' : '') + '"';
+    return (neg ? '-' : '') + ft + "'-" + whole + (half ? '½' : '') + '"';
   }
   /* "158'-6\"" → 1902, "24'" → 288, "36\"" → 36. Returns null when the text is not a plain dimension. */
   function parseDim(str) {
-    const s = String(str || '').replace(/[\u2019\u2032]/g, "'").replace(/[\u201D\u2033]/g, '"').replace(/^\s*\+\/-\s*/, '').trim();
-    let m = /^(\d{1,4})'\s*-?\s*(?:(\d{1,2}(?:\.\d+)?)(?:\s+(\d+)\/(\d+))?")?$/.exec(s);
-    if (m) return +m[1] * 12 + (m[2] ? +m[2] : 0) + (m[3] ? +m[3] / +m[4] : 0);
-    m = /^(\d{1,3}(?:\.\d+)?)(?:\s+(\d+)\/(\d+))?"$/.exec(s);
-    if (m) return +m[1] + (m[2] ? +m[2] / +m[3] : 0);
+    const UNI = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875 };
+    const s = String(str || '').replace(/[\u2019\u2032]/g, "'").replace(/[\u201D\u2033]/g, '"').replace(/''/g, '"')
+      .replace(/^\s*(?:\+\/-|±)\s*/, '').replace(/\s*\(?\b(?:TYP|TYPICAL|MIN|MAX|O\.?C\.?|CLR|CLEAR)\b\.?\)?\s*$/i, '').trim();
+    /* the inch part: 6, 6.5, 6 1/2, 6-1/2, 6½, 1/2, ½ */
+    const INCH = '(?:(\\d{1,3}(?:\\.\\d+)?)?(?:[\\s-]*(\\d+)\\/(\\d+)|\\s*([¼½¾⅛⅜⅝⅞]))?)';
+    const inch = (w, a, b, u) => { if (a != null && !(+b > 0)) return null; if (w == null && a == null && u == null) return null; return (w ? +w : 0) + (a != null ? +a / +b : 0) + (u ? UNI[u] : 0); };
+    let m = new RegExp("^(\\d{1,4}(?:\\.\\d+)?)'\\s*-?\\s*(?:" + INCH + '")?$').exec(s);
+    if (m) { const hasIn = m[2] != null || m[3] != null || m[5] != null, i = hasIn ? inch(m[2], m[3], m[4], m[5]) : 0; if (i == null || i >= 12 || (hasIn && /\./.test(m[1]))) return null; return +m[1] * 12 + i; }
+    m = new RegExp('^' + INCH + '"$').exec(s);
+    if (m) return inch(m[1], m[2], m[3], m[4]);
     return null;
   }
 
@@ -148,7 +153,7 @@
         const pitches = [], gapsS = [], runs = [];
         rows.forEach(r => r.sections.forEach((s, k) => {
           runs.push(s.u1 - s.u0);
-          if (k && s.gapBefore != null && s.gapBefore < 1.5 * b.dW) { gapsS.push(s.gapBefore); pitches.push(s.u0 - r.sections[k - 1].u0); }
+          if (k && s.gapBefore != null && s.gapBefore < 3 * b.dW) { gapsS.push(s.gapBefore); pitches.push(s.u0 - r.sections[k - 1].u0); }
         }));
         const centres = rows.map(r => (r.v0 + r.v1) / 2), rp = []; for (let k = 1; k < centres.length; k++) rp.push(centres[k] - centres[k - 1]);
         const across = rows.map(r => r.sections.map(s => s.n)).flat();
@@ -298,7 +303,7 @@
         const n = r.sections.length; if (n < 2) return;
         const drawn = (r.u1 - r.u0) * main.inPerUnit, mods = (n - 1) * P + moduleRun, frames = n * R + (n - 1) * eng.POST_GAP_IN, posts = n * P;
         const lbl = facts.dims.filter(d => d.page === main.page && Math.abs(d.inches - drawn) <= Math.max(3, 0.004 * drawn))[0];
-        if (Math.abs(drawn - mods) > 3) add('error', 'Layout', 'Row of ' + n + ' sections is ' + ftIn(mods - drawn) + ' longer than drawn', 'Drawn ' + ftIn(drawn) + (lbl ? ' (labelled ' + lbl.text + ')' : '') + '. At ' + ftIn(P) + ' post spacing the modules span ' + ftIn(mods) + ', the frames ' + ftIn(frames) + ', and the end posts are ' + ftIn(posts) + ' apart.', lbl ? dimAt(lbl) : { page: main.page, x: r.endAt.x, y: r.endAt.y }, 'Check clearances, setbacks and trench lengths against the longer row.');
+        if (Math.abs(drawn - mods) > 3) add('error', 'Layout', 'Row of ' + n + ' sections is ' + ftIn(Math.abs(mods - drawn)) + (mods > drawn ? ' longer' : ' shorter') + ' than drawn', 'Drawn ' + ftIn(drawn) + (lbl ? ' (labelled ' + lbl.text + ')' : '') + '. At ' + ftIn(P) + ' post spacing the modules span ' + ftIn(mods) + ', the frames ' + ftIn(frames) + ', and the end posts are ' + ftIn(posts) + ' apart.', lbl ? dimAt(lbl) : { page: main.page, x: r.endAt.x, y: r.endAt.y }, 'Check clearances, setbacks and trench lengths against the longer row.');
       });
     }
 

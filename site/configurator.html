@@ -3541,6 +3541,7 @@ body.nav-locked {
       </div>
       <div class="fi"><label for="moduleWeight">Module weight (lb)</label><input type="number" id="moduleWeight" min="20" max="120" step="0.1" placeholder="estimate" inputmode="decimal"><span class="hint">From the datasheet. Empty uses 2.5 psf.</span></div>
       <div class="fi toggle" data-found="concrete-pier driven-pile"><input type="checkbox" id="isolatedPole"><label for="isolatedPole">Allow double lateral bearing for isolated posts</label></div>
+      <div class="fi toggle" data-found="concrete-pier driven-pile"><input type="checkbox" id="geotechReport"><label for="geotechReport">Geotechnical report on file (use soil values above the code table)</label></div>
     </div>
     <p class="hint">Wind speed, exposure, snow, frost and soil come from the Site card above. Tap a pier size or post below to select it.</p>
     <div id="structResults"></div>
@@ -4897,7 +4898,7 @@ if ('IntersectionObserver' in window) {
 })();
 </script>
 
-<script src="js/sems-engine.js?v=7"></script>
+<script src="js/sems-engine.js?v=8"></script>
 <script>
 /* ══════════ SEMS ARRAY CONFIGURATOR ENGINE ══════════ */
 const FOUNDATIONS=[{id:'ground-screw',name:'Ground Screw'},{id:'driven-pile',name:'Driven Pile (W-Beam)'},{id:'ballast',name:'Ballast Block'}];
@@ -4913,10 +4914,10 @@ const STORAGE_KEY='sems_array_builder_v2';
 function getFormState(){return{projectName:$('projectName').value,customerName:$('customerName').value,siteName:$('siteName').value,siteAddress:$('siteAddress').value,jobNumber:$('jobNumber').value,preparedBy:$('preparedBy').value,projectDate:$('projectDate').value,projectNotes:$('projectNotes').value,panelModel:$('panelModel').value,panelWattage:numVal('panelWattage',430),panelLength:numVal('panelLength',74.8),panelWidth:numVal('panelWidth',41.3),orientation:$('orientation').value,tiltAngle:numVal('tiltAngle',25),groundClearance:numVal('groundClearance',24),rowSpacing:numVal('rowSpacing',6),sectionSpacing:numVal('sectionSpacing',6),layoutRowGap:numVal('layoutRowGap',300),foundationType:$('foundationType').value,postType:$('postType').value,postLength:$('postLength').value,beamType:$('beamType').value,inverterModel:$('inverterModel').value,optimizerEnabled:$('optimizerEnabled').checked,wasteFactor:numVal('wasteFactor',3),extraHardware:$('extraHardware').checked,miscAdders:$('miscAdders').checked,engNotes:$('engNotes').value,site:getSiteFields(),v:3};}
 function setFormState(s){/* Saves from before auto-sizing carried the old silent default (a home inverter); move those to Auto. */if(s&&s.postLength===undefined&&s.inverterModel==='se11400h')s=Object.assign({},s,{inverterModel:'auto'});/* Before v3 a section was drawn only as wide as its modules and 60 in was the untouched default gap; a section is now as wide as its rail, with about a post width between rail ends. */if(s&&!(s.v>=3)&&Number(s.sectionSpacing)===60)s=Object.assign({},s,{sectionSpacing:6});$('projectName').value=s.projectName||'';$('customerName').value=s.customerName||'';$('siteName').value=s.siteName||'';$('siteAddress').value=s.siteAddress||'';$('jobNumber').value=s.jobNumber||'';$('preparedBy').value=s.preparedBy||'';$('projectDate').value=s.projectDate||'';$('projectNotes').value=s.projectNotes||'';$('panelModel').value=s.panelModel||PANELS[0].id;$('panelWattage').value=s.panelWattage||430;$('panelLength').value=s.panelLength||74.8;$('panelWidth').value=s.panelWidth||41.3;$('orientation').value=s.orientation||'portrait';$('tiltAngle').value=s.tiltAngle||25;$('groundClearance').value=s.groundClearance||24;$('rowSpacing').value=s.rowSpacing||6;$('sectionSpacing').value=(s.sectionSpacing===undefined||s.sectionSpacing===null||s.sectionSpacing==='')?6:s.sectionSpacing;$('layoutRowGap').value=s.layoutRowGap||300;$('foundationType').value=s.foundationType||'driven-pile';$('postType').value=s.postType||'w6x9';$('postLength').value=s.postLength||'series';$('beamType').value=s.beamType||'w-beam';$('inverterModel').value=s.inverterModel||'auto';if(!$('inverterModel').value)$('inverterModel').value='auto';$('optimizerEnabled').checked=s.optimizerEnabled!==false;$('wasteFactor').value=(s.wasteFactor===0||s.wasteFactor==='0')?0:(s.wasteFactor||3);$('extraHardware').checked=!!s.extraHardware;$('miscAdders').checked=!!s.miscAdders;$('engNotes').value=s.engNotes||'';if(s.site)setSiteFields(s.site);}
 /* Site-condition inputs are part of the project: saved, restored, undone and shared with everything else. */
-const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check','siteLatitude','stormCat','pierDiameter','pierDepth','moduleWeight','isolatedPole','serviceType','pierProjection','concretePsi'];
+const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check','siteLatitude','stormCat','pierDiameter','pierDepth','moduleWeight','isolatedPole','serviceType','pierProjection','concretePsi','geotechReport'];
 let SITE_DEFAULTS=null;
 function getSiteFields(){const o={};SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(el)o[id]=el.type==='checkbox'?el.checked:el.value;});return o;}
-function setSiteFields(o){if(!o)return;SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(!el||o[id]===undefined)return;if(el.type==='checkbox')el.checked=!!o[id];else el.value=o[id];});}
+function setSiteFields(o){if(!o&&!SITE_DEFAULTS)return;/* a save or template that lacks a field gets the default, not whatever the last project left behind */o=Object.assign({},SITE_DEFAULTS||{},o||{});SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(!el||o[id]===undefined)return;if(el.type==='checkbox')el.checked=!!o[id];else el.value=o[id];});}
 function autoSave(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({form:getFormState(),layout:layoutState,nextSec:_nextSectionId,nextRow:_nextRowId}));}catch(e){}}
 function autoRestore(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const d=JSON.parse(raw);if(d.form)setFormState(d.form);if(d.layout&&d.layout.length){layoutState=d.layout;_nextSectionId=d.nextSec||100;_nextRowId=d.nextRow||100;}return true;}}catch(e){}return false;}
 function addRow(){layoutState.push({rowId:newRowId(),sections:[]});renderCanvas();recalcAll();}
@@ -5189,8 +5190,8 @@ function getSiteParams() {
     waterTableDepth:   parseInt(document.getElementById('waterTableDepth').value) || 20,
     seismicCat:        document.getElementById('seismicCat').value || 'A',
     sds:               parseFloat(document.getElementById('sds').value) || 0.15,
-    snowLoad:          parseInt(document.getElementById('snowLoad').value) || 15,
-    frostDepth:        parseInt(document.getElementById('frostDepth').value) || 36,
+    snowLoad:          (v => isNaN(v) ? 15 : Math.max(0, v))(parseInt(document.getElementById('snowLoad').value)),
+    frostDepth:        (v => isNaN(v) ? 36 : Math.max(0, v))(parseInt(document.getElementById('frostDepth').value)),
     designCode:        document.getElementById('designCode').value || 'ASCE7-22',
     hvhzCheck:         document.getElementById('hvhzCheck').checked,
     floodZoneCheck:    document.getElementById('floodZoneCheck').checked,
@@ -10576,10 +10577,10 @@ ps = <em>Cs</em> × pf
 <!-- Post sharing, part numbers and per-post loads now live in js/sems-engine.js (no runtime patches). -->
 
 <script src="js/sems-siteplan.js?v=2"></script>
-<script src="js/sems-structural.js?v=2"></script>
-<script src="js/sems-structural-ui.js?v=2"></script>
-<script src="js/sems-sheets.js?v=1"></script>
-<script src="js/sems-sheets-ui.js?v=1"></script>
+<script src="js/sems-structural.js?v=3"></script>
+<script src="js/sems-structural-ui.js?v=3"></script>
+<script src="js/sems-sheets.js?v=2"></script>
+<script src="js/sems-sheets-ui.js?v=2"></script>
 <script src="js/sems-mobile.js?v=2"></script>
 <script src="js/sems-quote.js?v=3"></script>
 </body>

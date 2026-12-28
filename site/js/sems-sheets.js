@@ -133,7 +133,7 @@
       ['Rise', ftin(pl.tableRiseIn) + '  = slope × sin ' + st.tiltAngle + '°'],
       ['Top edge above grade', ftin(st.groundClearance + pl.tableRiseIn)],
       ['Pivot height', ftin(st.groundClearance + pl.tableRiseIn / 2)],
-      ['Post spacing', (c.count10 ? ftin(248) + ' (10.0: 242 in rail + 6 in)' : '') + (c.count10 && c.count8 ? ' · ' : '') + (c.count8 ? ftin(204) + ' (8.0: 198 in rail + 6 in)' : '')],
+      ['Post spacing', (c.count10 ? ftin(242 + pl.sectionGapIn) + ' (10.0: 242 in rail + ' + n(pl.sectionGapIn, 1) + ' in)' : '') + (c.count10 && c.count8 ? ' · ' : '') + (c.count8 ? ftin(198 + pl.sectionGapIn) + ' (8.0: 198 in rail + ' + n(pl.sectionGapIn, 1) + ' in)' : '') + (Math.abs(pl.sectionGapIn - 6) > 0.01 ? ' · NOT ADEQUATE: the Avans hardware sets this gap at 6 in' : '')],
       ['Row pitch', pl.rows.length > 1 ? ftin(pl.pitchIn) + '  (clear gap ' + ftin(pl.rowGapIn) + ')' : 'single row'],
       ['Footprint, post to post', ftin(pl.widthIn) + ' × ' + ftin(pl.depthIn)],
       ['Land area', n(pl.footprintSqFt) + ' sq ft (' + n(pl.acres, 2) + ' acres)'],
@@ -157,7 +157,7 @@
         ['Dead', n(d.loads.D) + ' lb'], ['Snow', n(d.loads.snow) + ' lb'], ['Wind, uplift / down (strength)', n(d.loads.windUp) + ' / ' + n(d.loads.windDown) + ' lb'], ['Wind, horizontal (strength)', n(d.loads.H) + ' lb'],
         ['Design: down', n(d.comb.down) + ' lb'], ['Design: net uplift', n(d.comb.uplift) + ' lb'], ['Design: lateral', n(d.comb.lateral) + ' lb'], ['Design: moment at grade', n(d.comb.moment) + ' lb-ft']]);
     } else put(1, 'STRUCTURAL', [['Status', 'Add at least one section to run the structural calculation.']]);
-    if (sh) put(2, 'ROW SHADING', [
+    if (sh && pl.rows.length > 1) put(2, 'ROW SHADING', [
       ['Latitude', n(Math.abs(sh.latitude), 1) + '° ' + (sh.hemisphere === 'south' ? 'S' : 'N')], ['Noon sun, shortest day', n(sh.shortestDay.noonSunAltitudeDeg, 1) + '° above the horizon'],
       ['Rear row shaded at noon, shortest day', n(sh.shortestDay.noonShadedPct, 0) + '%'], ['Gap to stay clear 9 am to 3 pm', sh.minGapIn.nineToThree == null ? 'not reachable' : ftin(sh.minGapIn.nineToThree)],
       ['Gap as designed', ftin(sh.rowGapIn)], ['Yearly output lost to row shading', n(sh.arrayLossPct, 1) + '%']]);
@@ -223,10 +223,10 @@
     const st = m.state, pl = m.plan, d = m.struct; let s = '';
     const tilt = st.tiltAngle * Math.PI / 180, slope = pl.tableSlopeIn, clr = +st.groundClearance, top = clr + pl.tableRiseIn, piv = clr + pl.tableRiseIn / 2, depthOnGround = pl.tableDepthIn;
     const calc = d && d.pier, isPier = d && d.foundation.type === 'concrete-pier', embed = calc ? d.pier.depthFt * 12 : 48, wIn = calc ? d.pier.widthFt * 12 : 30, proj = d ? d.foundation.projectionIn : 0;
-    const dw = 740, dh = (m.shade && pl.rows.length > 1 ? AH - 330 : AH - 110), sc = Math.min(dw / (depthOnGround + 150), dh / (top + embed + 40));
+    const dw = 740, dh = (m.shade && pl.rows.length > 1 ? AH - 420 : AH - 200), sc = Math.min(dw / (depthOnGround + 150), dh / (top + embed + 40));
     const gx = AX + 150, gy = AY + 60 + top * sc + 20;                  /* ground line; x of the low edge */
     const X = v => gx + v * sc, Y = v => gy - v * sc, px = depthOnGround / 2;
-    s += T(AX, AY + 4, 'SECTION THROUGH A TABLE, LOOKING WEST', { size: 15, weight: 800, fill: BLUE });
+    s += T(AX, AY + 4, 'SECTION THROUGH A TABLE, LOOKING ' + (m.shade && m.shade.hemisphere === 'south' ? 'EAST' : 'WEST'), { size: 15, weight: 800, fill: BLUE });
     s += L(AX + 30, gy, AX + dw + 60, gy, { w: 1.4 });
     for (let k = 0; k < 28; k++) { const hx = AX + 36 + k * (dw + 20) / 28; s += L(hx, gy, hx - 8, gy + 8, { w: 0.5, stroke: SOFT }); }
     /* foundation */
@@ -327,7 +327,8 @@
     s += R(AX, fy, AW, 84, { stroke: RED, w: 1 });
     s += T(AX + 10, fy + 18, un ? un + ' of ' + d.register.length + ' code references used here are not yet verified against the published standard:' : 'All code references used here are marked verified.', { size: 10, weight: 700, fill: RED });
     wrap(d.unverified.map(x => x.cite.replace(/ \(.*$/, '')).join('  ·  '), AW - 20, 9).slice(0, 3).forEach((t, i) => { s += T(AX + 10, fy + 34 + i * 12, t, { size: 9 }); });
-    wrap((d.warnings || []).join('  '), AW - 20, 8.5).slice(0, 2).forEach((t, i) => { s += T(AX + 10, fy + 70 + i * 11 - 11, t, { size: 8.5, fill: SOFT }); });
+    const wl = wrap((d.warnings || []).join('  '), AW - 20, 8.5), cut = wl.length > 2;
+    (cut ? [wl[0], wl[1].slice(0, Math.max(0, wl[1].length - 60)) + ' … (more in the calculation package, section 4)'] : wl).forEach((t, i) => { s += T(AX + 10, fy + 70 + i * 11 - 11, t, { size: 8.5, fill: SOFT }); });
     return s;
   }
 

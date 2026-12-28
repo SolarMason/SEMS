@@ -1,5 +1,18 @@
 # Changelog
 
+## Fixes from a full re-check · 2026-12-27
+
+Found by an independent code review, a 4,000-design stress test and a hand re-derivation. The core structural calculation was confirmed correct; the problems were in what feeds it and what is printed.
+
+- **Snow 0 and frost 0 are honoured.** They were silently replaced by 15 psf and 36 in.
+- **Soil values above the code table are reduced to the table** unless "Geotechnical report on file" is ticked. The soil dropdown had been seeding higher values. The warning now names only the value that exceeds.
+- **A hand-picked inverter keeps its own phase and voltage** on the sheets; the Electrical Service setting only steers the automatic pick.
+- **Microinverters are never picked automatically** (their count follows modules, not array power).
+- **Sheets:** yearly shading loss matches the Row Shading card; no row-shading table for a single row; a section gap other than 6 in is flagged on G-1; southern-hemisphere sections are titled "looking east"; cut-off warnings on S-3 say so; the scale bar no longer runs into the row-to-row title.
+- **Plan Check:** reads more dimension forms (1/2", 12'-6-1/2", 12'-6½", 24.5', ±24', "TYP"), rejects impossible ones (5'-14"), says "shorter" or "longer" correctly, and finds post spacing when the gap between sections is wide.
+- **Saved designs and templates** no longer inherit structural settings left over from the previous project.
+- Tests: 39.
+
 ## Engineering sheets and foundation selection · 2026-12-27
 
 - **Engineering Sheets (new card).** A five-sheet 17 x 11 in drawing set generated from the design and redrawn on every change: G-1 design data, S-1 array plan (post-to-post dimensions, post spacing, row pitch, clear gap, row schedule, post stations), S-2 section and foundation drawn to scale (tilt, clearances, pivot and top-edge heights, pier or embedment, frost line, design forces, row-to-row noon shadow, wind cases, foundation checks, pier and post options), S-3 the structural calculation step by step with references, E-1 single-line diagram with AC currents and smallest breaker sizes. Print all sheets to PDF or download each as SVG. Every sheet carries a title block, a seal box and the PRELIMINARY stamp while any code value is unverified.

@@ -110,7 +110,7 @@
     const tilt = +input.tiltAngle, th = tilt * Math.PI / 180;
     const slopeFt = (2 * input.panelLength + (+input.rowSpacing || 0)) / 12, spacingFt = (rail + eng.POST_GAP_IN) / 12;
     const clearFt = (+input.groundClearance || 0) / 12, pivotFt = clearFt + (slopeFt / 2) * Math.sin(th), topFt = clearFt + slopeFt * Math.sin(th);
-    step('Geometry', 'Post spacing', 'main rail + 6 in', rail + ' + ' + eng.POST_GAP_IN + ' in', r(spacingFt), 'ft', 'sems-geom');
+    step('Geometry', 'Width of array carried by an interior post', 'one frame (main rail) + the 6 in gap', rail + ' + ' + eng.POST_GAP_IN + ' in', r(spacingFt), 'ft', 'sems-geom');
     step('Geometry', 'Table length up the slope', '2 × module length + gap', '2 × ' + input.panelLength + ' + ' + (+input.rowSpacing || 0) + ' in', r(slopeFt), 'ft', 'sems-geom');
     step('Geometry', 'Height of the pivot (table centre)', 'clearance + (L/2) sin θ', r(clearFt) + ' + ' + r(slopeFt / 2) + ' × sin ' + tilt + '°', r(pivotFt), 'ft', 'sems-geom');
     step('Geometry', 'Height of the top edge', 'clearance + L sin θ', r(clearFt) + ' + ' + r(slopeFt) + ' × sin ' + tilt + '°', r(topFt), 'ft', 'sems-geom');
@@ -179,9 +179,14 @@
     used.add('aisc-shapes');
     const ftype = FOUNDATIONS[input.foundationType] ? input.foundationType : 'concrete-pier', F = FOUNDATIONS[ftype];
     const soil = eng.SOIL_DATA[input.soilClass] || eng.SOIL_DATA.SM, pres = CODE_REGISTER['ibc-soil'].data[input.soilClass];
-    const qa = +input.bearingPressure || (pres ? pres[0] : 1500), latPer = +input.lateralSoilPressure || (pres ? pres[1] : 100);
+    /* Without a geotechnical report the checks never use more than the presumptive values for the soil class. */
+    let qa = +input.bearingPressure || (pres ? pres[0] : 1500), latPer = +input.lateralSoilPressure || (pres ? pres[1] : 100);
     const gamma = +input.soilUnitWeight || 110, phi = +input.frictionDeg || soil.friction || 28;
-    if (pres && (qa > pres[0] || latPer > pres[1])) warn.push('Soil values entered (' + qa + ' psf bearing, ' + latPer + ' psf/ft lateral) are above the presumptive values for this soil class (' + pres[0] + ' / ' + pres[1] + '). Values above the table need a geotechnical report.');
+    if (pres) {
+      const over = []; if (qa > pres[0]) over.push(qa + ' psf bearing (table: ' + pres[0] + ')'); if (latPer > pres[1]) over.push(latPer + ' psf/ft lateral (table: ' + pres[1] + ')');
+      if (over.length && input.geotechReport) warn.push('Soil values above the presumptive table are used because a geotechnical report is marked as on file: ' + over.join(', ') + '. Attach the report.');
+      else if (over.length) { warn.push('Soil values entered are above the presumptive table for this soil class and were reduced to the table: ' + over.join(', ') + '. Tick "geotechnical report on file" to use the entered values.'); qa = Math.min(qa, pres[0]); latPer = Math.min(latPer, pres[1]); }
+    }
     if (!pres) warn.push('This soil class has no presumptive bearing values in the building code. A geotechnical report is required.');
     const mult = input.isolatedPole ? CODE_REGISTER['ibc-pole2x'].data : 1, FSu = CODE_REGISTER['ibc-uplift'].data;
     const hEff = comb.lateral > 0 ? comb.moment / comb.lateral : pivotFt, frostFt = (+input.frostDepth || 0) / 12;
@@ -198,7 +203,7 @@
     }
     function pierCheck(diaIn, d) {
       const g = shape(diaIn), Wc = g.self(d), Wnet = g.net(d);
-      const S1 = latPer * mult * Math.min(d, 12) / 3, Aeq = 2.34 * comb.lateral / (S1 * g.b), dReq = 0.5 * Aeq * (1 + Math.sqrt(1 + 4.36 * hEff / Aeq));
+      const S1 = latPer * mult * Math.min(d, 12) / 3, Aeq = 2.34 * comb.lateral / (S1 * g.b), dReq = Aeq > 0 ? 0.5 * Aeq * (1 + Math.sqrt(1 + 4.36 * hEff / Aeq)) : 0;
       const K = 1 - Math.sin(phi * Math.PI / 180), fric = g.perim * d * (0.5 * gamma * d * K * Math.tan(0.67 * phi * Math.PI / 180));
       const upRes = 0.6 * Wc + fric / FSu, downRes = qa * g.A + fric / FSu;
       return { diaIn: g.diaIn, widthFt: g.b, depthFt: d, areaSf: g.A, concreteLb: Wc, netConcreteLb: Wnet, S1: S1, dReqLateral: dReq, friction: fric, upliftResist: upRes, downResist: downRes, bearingPsf: (comb.down + Wnet) / g.A,

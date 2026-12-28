@@ -40,7 +40,7 @@
       windSpeed: sp.windSpeed, exposureCat: sp.exposureCat, kzt: sp.kzt, ke: sp.ke, riskCategory: sp.riskCategory, stormCat: $('stormCat') ? $('stormCat').value : '',
       snowLoad: sp.snowLoad, frostDepth: sp.frostDepth, soilClass: sp.soilClass, bearingPressure: sp.bearingPressure, lateralSoilPressure: sp.lateralSoilPressure, soilUnitWeight: sp.soilUnitWeight,
       pierDiameterIn: num('pierDiameter') || 24, pierDepthFt: num('pierDepth'), isolatedPole: $('isolatedPole') ? $('isolatedPole').checked : false, postType: sp.postType,
-      foundationType: sp.foundationType, pierProjectionIn: num('pierProjection'), concretePsi: num('concretePsi')
+      foundationType: sp.foundationType, geotechReport: $('geotechReport') ? $('geotechReport').checked : false, pierProjectionIn: num('pierProjection'), concretePsi: num('concretePsi')
     };
   }
   function render(state, calc, sp) {
@@ -86,7 +86,7 @@
   }
   document.addEventListener('DOMContentLoaded', () => {
     const b = $('btnStructPrint'); if (b) b.addEventListener('click', print);
-    ['stormCat', 'pierDiameter', 'pierDepth', 'isolatedPole', 'moduleWeight', 'pierProjection', 'concretePsi'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { if (typeof recalcAll === 'function') recalcAll(); }); });
+    ['stormCat', 'pierDiameter', 'pierDepth', 'isolatedPole', 'moduleWeight', 'pierProjection', 'concretePsi', 'geotechReport'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { if (typeof recalcAll === 'function') recalcAll(); }); });
     /* The foundation and post choices here are the same settings as in the Configuration card: changing either one changes both. */
     const link = (mine, theirs) => { const a = $(mine), b = $(theirs); if (!a || !b) return; a.innerHTML = b.innerHTML; a.value = b.value;
       a.addEventListener('change', () => { b.value = a.value; b.dispatchEvent(new Event('change', { bubbles: true })); });
