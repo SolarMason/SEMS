@@ -9104,10 +9104,12 @@ ps = <em>Cs</em> × pf
 
 .saas-3d-canvas-wrap {
   position: relative;
-  background: radial-gradient(ellipse at center, #2a3f5c 0%, #0a1828 100%);
+  background: linear-gradient(180deg, #4f9be6 0%, #cfe8fb 58%, #6aa548 58%, #4f8f36 100%);
   overflow: hidden;
+  min-height: 0;
+  min-width: 0;
 }
-.saas-3d-canvas-wrap canvas { display: block; cursor: grab; }
+.saas-3d-canvas-wrap canvas { display: block; cursor: grab; touch-action: none; outline: none; }
 .saas-3d-canvas-wrap canvas:active { cursor: grabbing; }
 
 .saas-3d-loading {
@@ -9115,9 +9117,9 @@ ps = <em>Cs</em> × pf
   inset: 0;
   display: grid;
   place-items: center;
-  color: rgba(255, 255, 255, 0.6);
+  color: #0f2a44;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.05em;
   z-index: 2;
 }
@@ -9142,7 +9144,8 @@ ps = <em>Cs</em> × pf
   inset: 0;
   display: grid;
   place-items: center;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(10, 24, 40, 0.78);
   font-size: 13px;
   font-weight: 600;
   text-align: center;
@@ -9167,7 +9170,79 @@ ps = <em>Cs</em> × pf
   display: flex;
   gap: 12px;
 }
-.saas-3d-hint span { display: inline-flex; align-items: center; gap: 5px; }
+.saas-3d-hint span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.saas-3d-hint { transition: opacity 0.5s ease; max-width: calc(100% - 24px); }
+.saas-3d-hint.seen { opacity: 0; }
+.saas-3d-hint .t { display: none; }
+@media (pointer: coarse) {
+  .saas-3d-hint .m { display: none; }
+  .saas-3d-hint .t { display: inline-flex; }
+}
+.saas-3d-hint, .saas-3d-tools, .saas-3d-compass { visibility: hidden; }
+.saas-3d-canvas-wrap.has-scene .saas-3d-hint,
+.saas-3d-canvas-wrap.has-scene .saas-3d-tools,
+.saas-3d-canvas-wrap.has-scene .saas-3d-compass { visibility: visible; }
+.saas-3d-tools {
+  position: absolute; top: 12px; right: 12px; z-index: 3;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.saas-3d-tools button {
+  width: 44px; height: 44px; border-radius: 12px;
+  border: 1px solid rgba(15, 42, 68, 0.18);
+  background: rgba(255, 255, 255, 0.88); color: #0f2a44;
+  font: 700 20px/1 var(--font-body, 'Plus Jakarta Sans', sans-serif);
+  cursor: pointer; display: grid; place-items: center; padding: 0;
+  box-shadow: 0 2px 8px rgba(15, 42, 68, 0.18);
+  -webkit-tap-highlight-color: transparent;
+}
+.saas-3d-tools button:hover { background: #fff; }
+.saas-3d-tools button:active { transform: scale(0.94); }
+.saas-3d-tools button:focus-visible, .saas-3d-toggle:focus-visible { outline: 2px solid #5BBCE4; outline-offset: 2px; }
+.saas-3d-compass {
+  position: absolute; top: 12px; left: 12px; z-index: 3; pointer-events: none;
+  width: 48px; height: 48px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(15, 42, 68, 0.18);
+  box-shadow: 0 2px 8px rgba(15, 42, 68, 0.18);
+}
+.saas-3d-compass-rose { position: absolute; inset: 0; }
+.saas-3d-compass-rose::before {
+  content: ''; position: absolute; left: 50%; top: 3px; margin-left: -5px;
+  border: 5px solid transparent; border-bottom: 10px solid #dc2626; border-top: 0;
+}
+.saas-3d-compass > span {
+  position: absolute; left: 0; right: 0; top: 17px; text-align: center;
+  font: 800 13px/1 var(--font-body, 'Plus Jakarta Sans', sans-serif); color: #0f2a44;
+}
+.saas-3d-back, .saas-3d-title, .saas-3d-stat, .saas-3d-time-display { white-space: nowrap; }
+.saas-3d-toggle { cursor: pointer; }
+@media (pointer: coarse) {
+  .saas-3d-back { min-height: 44px; padding: 0 16px; font-size: 12px; }
+  .saas-3d-pill { min-height: 44px; }
+  .saas-3d-toggle { min-height: 48px; }
+  .saas-3d-time .saas-3d-time-slider { height: 44px; background: transparent; }
+  .saas-3d-time .saas-3d-time-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); }
+  .saas-3d-time .saas-3d-time-slider::-moz-range-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); }
+  .saas-3d-time .saas-3d-time-slider::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -11px; }
+  .saas-3d-time .saas-3d-time-slider::-moz-range-thumb { width: 28px; height: 28px; }
+}
+@media (max-width: 640px) {
+  .saas-3d-head { padding: 10px 14px; gap: 10px 12px; flex-wrap: wrap; }
+  .saas-3d-sub, .saas-3d-spacer { display: none; }
+  .saas-3d-stats { margin-left: auto; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .saas-3d-stat { font-size: 10px; }
+  .saas-3d-hint { font-size: 9.5px; gap: 9px; padding: 6px 11px; bottom: 10px; }
+}
+@media (max-width: 880px) {
+  .saas-3d-body { grid-template-rows: minmax(0, 1fr) auto; }
+  .saas-3d-side { max-height: 44vh; -webkit-overflow-scrolling: touch; }
+}
+@media (max-width: 960px) and (orientation: landscape) and (max-height: 520px) {
+  .saas-3d-head { padding: 6px 14px; }
+  .saas-3d-sub { display: none; }
+  .saas-3d-body { grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: minmax(0, 1fr); }
+  .saas-3d-side { max-height: none; padding: 12px 14px 20px; }
+  .saas-3d-time-display { font-size: 15px; }
+}
 
 /* ══════════ 3D SIDE PANEL ══════════ */
 .saas-3d-side {
@@ -9702,7 +9777,7 @@ ps = <em>Cs</em> × pf
         <button class="saas-3d-back" id="saas-3d-back">← Back to 2D</button>
         <div>
           <div class="saas-3d-title">Array preview · 3D</div>
-          <div class="saas-3d-sub" id="saas-3d-sub">isometric render with realistic tilt &amp; spacing</div>
+          <div class="saas-3d-sub" id="saas-3d-sub">real sun, shadows, tilt and spacing for this site</div>
         </div>
         <div class="saas-3d-spacer"></div>
         <div class="saas-3d-stats" id="saas-3d-stats"></div>
@@ -9710,15 +9785,24 @@ ps = <em>Cs</em> × pf
       <div class="saas-3d-body">
         <div class="saas-3d-canvas-wrap" id="saas-3d-canvas-wrap">
           <div class="saas-3d-loading" id="saas-3d-loading">
-            Loading 3D engine
+            <span>Loading the 3D view
             <span class="saas-3d-loading-dot"></span>
             <span class="saas-3d-loading-dot"></span>
-            <span class="saas-3d-loading-dot"></span>
+            <span class="saas-3d-loading-dot"></span></span>
+          </div>
+          <div class="saas-3d-compass" aria-hidden="true"><div class="saas-3d-compass-rose" id="saas-3d-compass"></div><span>N</span></div>
+          <div class="saas-3d-tools">
+            <button type="button" id="saas-3d-zin" aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" id="saas-3d-zout" aria-label="Zoom out" title="Zoom out">&minus;</button>
+            <button type="button" id="saas-3d-reset" aria-label="Reset the view" title="Reset the view">&#10226;</button>
           </div>
           <div class="saas-3d-hint">
-            <span>🖱 drag · orbit</span>
-            <span>⚙ scroll · zoom</span>
-            <span>⇧ + drag · pan</span>
+            <span class="m">drag · look around</span>
+            <span class="m">scroll · zoom</span>
+            <span class="m">shift + drag · move</span>
+            <span class="t">drag · look around</span>
+            <span class="t">pinch · zoom</span>
+            <span class="t">two fingers · move</span>
           </div>
         </div>
         <aside class="saas-3d-side">
@@ -9742,15 +9826,15 @@ ps = <em>Cs</em> × pf
           </div>
           <div class="saas-3d-section">
             <div class="saas-3d-section-label">Display</div>
-            <div class="saas-3d-toggle on" data-toggle="shadows">
+            <div class="saas-3d-toggle on" data-toggle="shadows" role="switch" tabindex="0" aria-checked="true">
               <span>Show shadows</span>
               <span class="saas-3d-toggle-switch"></span>
             </div>
-            <div class="saas-3d-toggle on" data-toggle="sunarc">
+            <div class="saas-3d-toggle on" data-toggle="sunarc" role="switch" tabindex="0" aria-checked="true">
               <span>Show sun arc</span>
               <span class="saas-3d-toggle-switch"></span>
             </div>
-            <div class="saas-3d-toggle" data-toggle="grid">
+            <div class="saas-3d-toggle" data-toggle="grid" role="switch" tabindex="0" aria-checked="false">
               <span>Show ground grid</span>
               <span class="saas-3d-toggle-switch"></span>
             </div>
@@ -9803,9 +9887,26 @@ ps = <em>Cs</em> × pf
     m.querySelectorAll('[data-toggle]').forEach(t => {
       t.addEventListener('click', () => {
         t.classList.toggle('on');
+        t.setAttribute('aria-checked', t.classList.contains('on') ? 'true' : 'false');
         SAAS.viz3d['_' + t.dataset.toggle] = t.classList.contains('on');
         SAAS.viz3d._update();
       });
+      t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } });
+    });
+
+    // View buttons on the picture, and keyboard control
+    document.getElementById('saas-3d-zin').addEventListener('click', () => view3d.zoom(0.8));
+    document.getElementById('saas-3d-zout').addEventListener('click', () => view3d.zoom(1.25));
+    document.getElementById('saas-3d-reset').addEventListener('click', () => view3d.reset());
+    document.addEventListener('keydown', e => {
+      if (!m.classList.contains('show') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
+      const k = e.key;
+      if (k === 'ArrowLeft') view3d.orbit(-12, 0); else if (k === 'ArrowRight') view3d.orbit(12, 0);
+      else if (k === 'ArrowUp') view3d.orbit(0, -12); else if (k === 'ArrowDown') view3d.orbit(0, 12);
+      else if (k === '+' || k === '=') view3d.zoom(0.85); else if (k === '-' || k === '_') view3d.zoom(1.18);
+      else if (k === '0') view3d.reset(); else return;
+      e.preventDefault();
     });
 
     // Add to FAB stack & rail
@@ -9846,10 +9947,150 @@ ps = <em>Cs</em> × pf
      Coordinate convention: +X = east, +Y = up, +Z = south
      Units: 1 Three.js unit = 1 inch (we scale at render time for camera)
      ──────────────────────────────────────────────────────────────────────── */
-  let scene, camera, renderer, sunLight, ambientLight, sunMesh, sunArcLine, gridHelper;
+  let scene, camera, renderer, sunLight, ambientLight, sunMesh, sunGlow, sunArcLine, gridHelper;
+  let skyDome, skyCanvas, skyTex, compassEl, resizeWatch, groundMats = [];
   let frame = null, dirty = true;
-  let cameraTheta = 0.6, cameraPhi = 0.85, cameraDist = 1500;
+  let cameraTheta = 0.6, cameraPhi = 1.3, cameraDist = 1500;
   let cameraTarget = { x: 0, y: 0, z: 0 };
+  let sunDist = 3000, extentR = 600, panLimit = 1500, zoomMax = 8000, homeTargetY = 0;
+
+  /* Repeatable random numbers, so the grass and clouds look the same every time. */
+  function seeded(s) {
+    return function () {
+      s |= 0; s = s + 0x6D2B79F5 | 0;
+      let t = Math.imul(s ^ s >>> 15, 1 | s);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const mixRGB = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+
+  /* Sky colours for a sun altitude (radians): blue day, warm low sun, dark night. */
+  function skyColors(alt) {
+    const day   = { top: [47, 127, 214], mid: [122, 184, 238], hor: [214, 236, 251] };
+    const gold  = { top: [58, 104, 176], mid: [150, 180, 220], hor: [250, 205, 150] };
+    const night = { top: [8, 14, 34],    mid: [14, 24, 52],    hor: [30, 44, 78] };
+    const k = clamp01(alt / 0.3), n = clamp01((alt + 0.12) / 0.12), out = { light: n };
+    ['top', 'mid', 'hor'].forEach(key => { out[key] = mixRGB(night[key], mixRGB(gold[key], day[key], k), n); });
+    return out;
+  }
+
+  /* Paint the sky dome: gradient from horizon to overhead, plus soft clouds. */
+  function paintSky(alt) {
+    if (!skyCanvas || !skyTex || !scene) return;
+    const c = skyColors(alt), g = skyCanvas.getContext('2d'), Wc = skyCanvas.width, Hc = skyCanvas.height, hz = Hc / 2;
+    const css = v => 'rgb(' + v.join(',') + ')';
+    const gr = g.createLinearGradient(0, 0, 0, hz);
+    gr.addColorStop(0, css(c.top)); gr.addColorStop(0.6, css(c.mid)); gr.addColorStop(1, css(c.hor));
+    g.fillStyle = gr; g.fillRect(0, 0, Wc, hz + 1);
+    g.fillStyle = css(c.hor); g.fillRect(0, hz, Wc, hz);
+    const rnd = seeded(11), tint = mixRGB([62, 72, 104], mixRGB([255, 232, 205], [255, 255, 255], clamp01(alt / 0.3)), c.light).join(',');
+    for (let i = 0; i < 22; i++) {
+      const cx = rnd() * Wc, cy = hz - 9 - rnd() * 80, w = 30 + rnd() * 60, a = 0.4 + rnd() * 0.4;
+      for (let j = 0; j < 10; j++) {
+        const bx = cx + (rnd() - 0.5) * w * 1.7, by = cy + (rnd() - 0.5) * 5, r = 6 + rnd() * w * 0.24;
+        [-Wc, 0, Wc].forEach(ox => {
+          g.save(); g.translate(bx + ox, by); g.scale(1, 0.36);
+          const rg = g.createRadialGradient(0, 0, 0, 0, 0, r);
+          rg.addColorStop(0, 'rgba(' + tint + ',' + a.toFixed(2) + ')'); rg.addColorStop(1, 'rgba(' + tint + ',0)');
+          g.fillStyle = rg; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.restore();
+        });
+      }
+    }
+    skyTex.needsUpdate = true;
+    scene.fog.color.setRGB(c.hor[0] / 255, c.hor[1] / 255, c.hor[2] / 255);
+    renderer.setClearColor(scene.fog.color, 1);
+  }
+
+  /* A patch of lawn that repeats without seams. */
+  function grassTexture(THREE) {
+    const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const g = cv.getContext('2d'), rnd = seeded(3);
+    g.fillStyle = '#5b9a3d'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 60; i++) {
+      const x = rnd() * S, y = rnd() * S, r = 30 + rnd() * 70, dark = rnd() < 0.5;
+      [-S, 0, S].forEach(ox => [-S, 0, S].forEach(oy => {
+        const rg = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+        rg.addColorStop(0, dark ? 'rgba(52,110,38,0.35)' : 'rgba(128,178,78,0.30)'); rg.addColorStop(1, 'rgba(90,154,60,0)');
+        g.fillStyle = rg; g.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r);
+      }));
+    }
+    const cols = ['#3f7d2c', '#4c8d33', '#6aaa46', '#7db955', '#559638', '#8cbf5e', '#467f30'];
+    g.lineCap = 'round';
+    for (let i = 0; i < 14000; i++) {
+      const x = rnd() * S, y = rnd() * S, len = 3 + rnd() * 7, a = -Math.PI / 2 + (rnd() - 0.5) * 1.2;
+      g.strokeStyle = cols[(rnd() * cols.length) | 0]; g.globalAlpha = 0.55 + rnd() * 0.45; g.lineWidth = 0.8 + rnd() * 1.1;
+      const dx = Math.cos(a) * len, dy = Math.sin(a) * len;
+      (x < 12 ? [0, S] : x > S - 12 ? [0, -S] : [0]).forEach(ox => (y < 12 ? [0, S] : y > S - 12 ? [0, -S] : [0]).forEach(oy => {
+        g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + dx, y + oy + dy); g.stroke();
+      }));
+    }
+    g.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  }
+
+  /* Big, faint light and dark patches so the lawn does not look like a repeating tile. */
+  function patchTexture(THREE) {
+    const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const g = cv.getContext('2d'), rnd = seeded(29);
+    for (let i = 0; i < 150; i++) {
+      const x = rnd() * S, y = rnd() * S, r = 30 + rnd() * 120, k = rnd();
+      const col = k < 0.45 ? '34,84,28' : k < 0.85 ? '176,196,104' : '150,132,84';
+      const a = (k < 0.85 ? 0.2 : 0.12) + rnd() * 0.12;
+      [-S, 0, S].forEach(ox => [-S, 0, S].forEach(oy => {
+        const rg = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+        rg.addColorStop(0, 'rgba(' + col + ',' + a.toFixed(2) + ')'); rg.addColorStop(1, 'rgba(' + col + ',0)');
+        g.fillStyle = rg; g.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r);
+      }));
+    }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  }
+
+  function sunGlowTexture(THREE) {
+    const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const g = cv.getContext('2d'), rg = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    rg.addColorStop(0, 'rgba(255,250,225,1)'); rg.addColorStop(0.18, 'rgba(255,238,170,0.75)'); rg.addColorStop(0.5, 'rgba(255,225,140,0.18)'); rg.addColorStop(1, 'rgba(255,225,140,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, S, S);
+    return new THREE.CanvasTexture(cv);
+  }
+
+  /* How far back the camera sits so the whole array fits the window, whatever its shape. */
+  function fitDist() {
+    if (!camera) return 1500;
+    const vf = camera.fov * Math.PI / 360, hf = Math.atan(Math.tan(vf) * camera.aspect);
+    return Math.max(450, extentR / Math.sin(Math.min(vf, hf)) * 0.92);
+  }
+
+  /* Moving the view: used by the mouse, touch, the buttons on the picture and the keyboard. */
+  const view3d = {
+    orbit(dx, dy) {
+      if (!renderer) return;
+      cameraTheta -= dx * 0.008;
+      cameraPhi = Math.max(0.05, Math.min(Math.PI / 2 - 0.03, cameraPhi + dy * 0.008));
+      dirty = true;
+    },
+    pan(dx, dy) {
+      if (!renderer) return;
+      const h = renderer.domElement.clientHeight || 1, k = cameraDist * 2 * Math.tan(camera.fov * Math.PI / 360) / h;
+      const fx = -Math.cos(cameraTheta), fz = -Math.sin(cameraTheta), rx = Math.sin(cameraTheta), rz = -Math.cos(cameraTheta);
+      cameraTarget.x = Math.max(-panLimit, Math.min(panLimit, cameraTarget.x + (-rx * dx + fx * dy) * k));
+      cameraTarget.z = Math.max(-panLimit, Math.min(panLimit, cameraTarget.z + (-rz * dx + fz * dy) * k));
+      dirty = true;
+    },
+    zoom(f) {
+      if (!renderer || !isFinite(f) || f <= 0) return;
+      cameraDist = Math.max(150, Math.min(zoomMax, cameraDist * f));
+      dirty = true;
+    },
+    reset() {
+      if (!renderer) return;
+      cameraTheta = 0.6; cameraPhi = 1.3; cameraDist = fitDist();
+      cameraTarget = { x: 0, y: homeTargetY, z: 0 };
+      dirty = true;
+    },
+    state() { return { theta: cameraTheta, phi: cameraPhi, dist: cameraDist, target: Object.assign({}, cameraTarget), running: !!renderer }; }
+  };
 
   function buildScene(THREE) {
     const wrap = document.getElementById('saas-3d-canvas-wrap');
@@ -9868,21 +10109,25 @@ ps = <em>Cs</em> × pf
       return false;
     }
 
-    const W = wrap.clientWidth, H = wrap.clientHeight;
+    const W = wrap.clientWidth || 1, H = wrap.clientHeight || 1;
     scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x0a1828, 1500, 6000);
+    scene.fog = new THREE.Fog(0xd6ecfb, 3000, 20000);          // haze toward the horizon; set per view in updateCamera
 
-    camera = new THREE.PerspectiveCamera(40, W / H, 1, 8000);
+    camera = new THREE.PerspectiveCamera(50, W / H, 10, 400000);
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(W, H);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.setClearColor(0x000000, 0);
-    wrap.appendChild(renderer.domElement);
+    renderer.setClearColor(0xd6ecfb, 1);
+    renderer.domElement.setAttribute('aria-label', '3D picture of the array on its site');
+    wrap.insertBefore(renderer.domElement, wrap.firstChild);
+    wrap.classList.add('has-scene');
+    wrap.querySelector('.saas-3d-hint')?.classList.remove('seen');
+    compassEl = document.getElementById('saas-3d-compass');
     document.getElementById('saas-3d-loading').style.display = 'none';
 
-    // Lighting
+    // Lighting (unchanged, so the panels look as they did)
     ambientLight = new THREE.AmbientLight(0x4a6b8a, 0.55);
     scene.add(ambientLight);
 
@@ -9890,40 +10135,48 @@ ps = <em>Cs</em> × pf
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.camera.left = -2000;
-    sunLight.shadow.camera.right = 2000;
-    sunLight.shadow.camera.top = 2000;
-    sunLight.shadow.camera.bottom = -2000;
-    sunLight.shadow.camera.near = 1;
-    sunLight.shadow.camera.far = 5000;
     sunLight.shadow.bias = -0.0008;
     scene.add(sunLight);
     scene.add(sunLight.target);
 
-    // Sun mesh (just visual)
-    const sunGeom = new THREE.SphereGeometry(40, 16, 16);
-    const sunMat = new THREE.MeshBasicMaterial({ color: 0xFFD37A });
-    sunMesh = new THREE.Mesh(sunGeom, sunMat);
+    // Sun: a bright disc with a soft glow
+    sunMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 20), new THREE.MeshBasicMaterial({ color: 0xFFF3C4, fog: false }));
     scene.add(sunMesh);
+    sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunGlowTexture(THREE), transparent: true, depthWrite: false, fog: false }));
+    scene.add(sunGlow);
 
-    // Ground
-    const groundGeom = new THREE.PlaneGeometry(8000, 8000);
-    const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x3a4a5a,
-      roughness: 0.95,
-      metalness: 0
-    });
-    const ground = new THREE.Mesh(groundGeom, groundMat);
+    // Sky: a dome that travels with the camera, so the horizon is always at eye level
+    skyCanvas = document.createElement('canvas'); skyCanvas.width = 1024; skyCanvas.height = 512;
+    skyTex = new THREE.CanvasTexture(skyCanvas);
+    skyDome = new THREE.Mesh(new THREE.SphereGeometry(1000, 40, 20),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthTest: false, depthWrite: false }));
+    skyDome.renderOrder = -10; skyDome.frustumCulled = false;
+    scene.add(skyDome);
+
+    // Ground: grass out to the horizon
+    const GROUND = 240000, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const grass = grassTexture(THREE); grass.repeat.set(GROUND / 180, GROUND / 180); grass.anisotropy = aniso;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND),
+      new THREE.MeshStandardMaterial({ map: grass, color: 0xd4d4d4, roughness: 1, metalness: 0, emissive: 0xffffff, emissiveMap: grass, emissiveIntensity: 0.28 }));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = 0;
     ground.receiveShadow = true;
     scene.add(ground);
+    const patches = patchTexture(THREE); patches.repeat.set(GROUND / 7000, GROUND / 7000); patches.anisotropy = aniso;
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND),
+      new THREE.MeshLambertMaterial({ map: patches, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    lawn.rotation.x = -Math.PI / 2;
+    lawn.position.y = 0.3;
+    lawn.receiveShadow = true;
+    scene.add(lawn);
+    groundMats = [ground.material];
 
     // Grid helper (toggleable)
-    gridHelper = new THREE.GridHelper(4000, 40, 0x5BBCE4, 0x2a4a6a);
-    gridHelper.position.y = 0.5;
-    gridHelper.material.opacity = 0.15;
+    gridHelper = new THREE.GridHelper(4000, 40, 0xffffff, 0xffffff);
+    gridHelper.position.y = 0.6;
+    gridHelper.material.opacity = 0.35;
     gridHelper.material.transparent = true;
+    gridHelper.material.depthWrite = false;
     gridHelper.visible = false;
     scene.add(gridHelper);
 
@@ -10092,80 +10345,66 @@ ps = <em>Cs</em> × pf
     // Sun arc placeholder (built dynamically)
     sunArcLine = null;
 
-    // Set initial camera target to center of array, near the array height
-    cameraTarget = { x: 0, y: pivotY * 0.7, z: 0 };
-    cameraDist = Math.max(800, totalDepth * 1.4 + maxRowSpan * 0.7);
+    // Sizes that follow the array: view distance, sun distance, shadow area, how far the view can move
+    extentR = 0.5 * Math.hypot(maxRowSpan, totalDepth, pivotY * 2);
+    sunDist = Math.max(3000, extentR * 2.4);
+    panLimit = Math.max(maxRowSpan, totalDepth) / 2 + 800;
+    homeTargetY = pivotY * 0.7;
+    const sh = extentR * 1.25 + 300, sc = sunLight.shadow.camera;
+    sc.left = -sh; sc.right = sh; sc.top = sh; sc.bottom = -sh; sc.near = 1; sc.far = sunDist * 2 + sh;
+    sc.updateProjectionMatrix();
+    sunMesh.scale.setScalar(sunDist * 0.016);
+    sunGlow.scale.setScalar(sunDist * 0.2);
+    const gridSize = Math.max(4000, Math.ceil(extentR * 3 / 1000) * 1000);
+    gridHelper.scale.setScalar(gridSize / 4000);
+
+    view3d.reset();
+    zoomMax = Math.max(8000, cameraDist * 3);
 
     bindOrbitControls(wrap);
+    if (window.ResizeObserver) { resizeWatch = new ResizeObserver(() => SAAS.viz3d._onResize()); resizeWatch.observe(wrap); }
     return true;
   }
 
+  /* One finger or the mouse looks around; two fingers (or shift / right button) move; pinch or scroll zooms.
+     Every listener is on the canvas, so they go away with it. */
   function bindOrbitControls(wrap) {
     const canvas = wrap.querySelector('canvas');
     if (!canvas) return;
-    let dragging = false, panning = false, lx = 0, ly = 0;
+    const pts = new Map(); let two = null;
+    const used = () => wrap.querySelector('.saas-3d-hint')?.classList.add('seen');
+    const pair = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
 
-    canvas.addEventListener('mousedown', e => {
-      dragging = true;
-      panning = e.shiftKey;
-      lx = e.clientX; ly = e.clientY;
+    canvas.addEventListener('pointerdown', e => {
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      two = pts.size === 2 ? pair() : null;
     });
-    window.addEventListener('mouseup', () => { dragging = false; panning = false; });
-    window.addEventListener('mousemove', e => {
-      if (!dragging) return;
-      const dx = e.clientX - lx;
-      const dy = e.clientY - ly;
-      lx = e.clientX; ly = e.clientY;
-      if (panning) {
-        cameraTarget.x -= dx * cameraDist * 0.0008;
-        cameraTarget.z -= dy * cameraDist * 0.0008;
-      } else {
-        cameraTheta -= dx * 0.008;
-        cameraPhi += dy * 0.008;
-        cameraPhi = Math.max(0.05, Math.min(Math.PI / 2 - 0.05, cameraPhi));
+    canvas.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      if (pts.size === 1) {
+        if (!dx && !dy) return;
+        if (e.shiftKey || (e.buttons & 6)) view3d.pan(dx, dy); else view3d.orbit(dx, dy);
+        used();
+      } else if (pts.size === 2 && two) {
+        const now = pair();
+        view3d.zoom(two.d / now.d);
+        view3d.pan(now.x - two.x, now.y - two.y);
+        two = now; used();
       }
-      dirty = true;
     });
-
+    const end = e => { pts.delete(e.pointerId); two = null; };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('lostpointercapture', end);
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
-      cameraDist *= (1 + Math.sign(e.deltaY) * 0.08);
-      cameraDist = Math.max(200, Math.min(8000, cameraDist));
-      dirty = true;
-    }, { passive: false });
-
-    // Touch support
-    let touchStart = null;
-    canvas.addEventListener('touchstart', e => {
-      if (e.touches.length === 1) {
-        touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: 'orbit' };
-      } else if (e.touches.length === 2) {
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        touchStart = { dist: Math.sqrt(dx*dx + dy*dy), mode: 'pinch' };
-      }
-    });
-    canvas.addEventListener('touchmove', e => {
-      if (!touchStart) return;
-      e.preventDefault();
-      if (touchStart.mode === 'orbit' && e.touches.length === 1) {
-        const dx = e.touches[0].clientX - touchStart.x;
-        const dy = e.touches[0].clientY - touchStart.y;
-        cameraTheta -= dx * 0.008;
-        cameraPhi += dy * 0.008;
-        cameraPhi = Math.max(0.05, Math.min(Math.PI / 2 - 0.05, cameraPhi));
-        touchStart.x = e.touches[0].clientX;
-        touchStart.y = e.touches[0].clientY;
-        dirty = true;
-      } else if (touchStart.mode === 'pinch' && e.touches.length === 2) {
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        const newDist = Math.sqrt(dx*dx + dy*dy);
-        cameraDist *= touchStart.dist / newDist;
-        cameraDist = Math.max(200, Math.min(8000, cameraDist));
-        touchStart.dist = newDist;
-        dirty = true;
-      }
+      view3d.zoom(1 + Math.sign(e.deltaY) * 0.08);
+      used();
     }, { passive: false });
   }
 
@@ -10178,6 +10417,13 @@ ps = <em>Cs</em> × pf
       cameraTarget.z + cameraDist * sinPhi * Math.sin(cameraTheta)
     );
     camera.lookAt(cameraTarget.x, cameraTarget.y, cameraTarget.z);
+    camera.near = Math.max(2, cameraDist / 100);
+    camera.updateProjectionMatrix();
+    scene.fog.near = cameraDist * 2.5;
+    scene.fog.far = cameraDist * 14 + 8000;
+    if (skyDome) skyDome.position.copy(camera.position);
+    // North is -Z. Turn the compass so its needle points to north on the screen.
+    if (compassEl) compassEl.style.transform = 'rotate(' + (Math.atan2(Math.cos(cameraTheta), Math.sin(cameraTheta)) * 180 / Math.PI).toFixed(1) + 'deg)';
   }
 
   function updateSun() {
@@ -10199,7 +10445,7 @@ ps = <em>Cs</em> × pf
     // SunCalc: azimuth 0=south, +π/2=west, ±π=north, -π/2=east
     const az = pos.azimuth;
     const alt = pos.altitude;
-    const distance = 3000;
+    const distance = sunDist;
     const sx = -Math.sin(az) * Math.cos(alt) * distance; // east is +x; sin(az) for south=0, west=+1; west=-x
     const sz = Math.cos(az) * Math.cos(alt) * distance;  // south=+z
     const sy = Math.sin(alt) * distance;
@@ -10207,6 +10453,12 @@ ps = <em>Cs</em> × pf
     sunLight.target.position.set(0, 0, 0);
     sunMesh.position.set(sx, sy, sz);
     sunMesh.visible = sy > 0;
+    sunGlow.position.set(sx, sy, sz);
+    sunGlow.visible = sy > 0;
+    paintSky(alt);
+    // Light from the sky itself keeps the grass lit when the sun is low (ground only; the panels are untouched)
+    const skyFill = 0.03 + 0.25 * clamp01((alt + 0.12) / 0.12);
+    groundMats.forEach(mt => { mt.emissiveIntensity = skyFill; });
 
     // Adjust ambient based on altitude (dim at sunset / sunrise)
     if (sy > 0) {
@@ -10220,7 +10472,7 @@ ps = <em>Cs</em> × pf
     renderer.shadowMap.enabled = !!v._shadows;
 
     // Sun arc visualization
-    if (sunArcLine) { scene.remove(sunArcLine); sunArcLine = null; }
+    if (sunArcLine) { scene.remove(sunArcLine); sunArcLine.geometry.dispose(); sunArcLine.material.dispose(); sunArcLine = null; }
     if (v._sunarc) {
       const points = [];
       for (let h = 5; h <= 19; h += 0.25) {
@@ -10237,8 +10489,8 @@ ps = <em>Cs</em> × pf
       if (points.length > 1) {
         const g = new THREE.BufferGeometry().setFromPoints(points);
         const mat = new THREE.LineBasicMaterial({
-          color: v._date === 'summer' ? 0xf59e0b : (v._date === 'winter' ? 0xffffff : 0x5BBCE4),
-          transparent: true, opacity: 0.55
+          color: v._date === 'summer' ? 0xd97706 : (v._date === 'winter' ? 0x475569 : 0x1d4ed8),
+          transparent: true, opacity: 0.8, fog: false
         });
         sunArcLine = new THREE.Line(g, mat);
         scene.add(sunArcLine);
@@ -10246,6 +10498,7 @@ ps = <em>Cs</em> × pf
     }
 
     if (gridHelper) gridHelper.visible = !!v._grid;
+    dirty = true;
 
     // Update side panel readout
     const readout = document.getElementById('saas-3d-readout');
@@ -10368,11 +10621,13 @@ ps = <em>Cs</em> × pf
     svg.innerHTML = html;
   }
 
+  /* Draw only when something changed: easier on a phone battery. */
   function renderLoop() {
-    if (dirty || true) {  // re-render on every frame (smoother during interactions; layout is small)
+    if (!renderer) { frame = null; return; }
+    if (dirty) {
+      dirty = false;
       updateCamera();
       renderer.render(scene, camera);
-      dirty = false;
     }
     frame = requestAnimationFrame(renderLoop);
   }
@@ -10380,16 +10635,24 @@ ps = <em>Cs</em> × pf
   function disposeScene() {
     if (frame) cancelAnimationFrame(frame);
     frame = null;
+    if (resizeWatch) { resizeWatch.disconnect(); resizeWatch = null; }
+    if (scene) scene.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      [].concat(o.material || []).forEach(mt => { if (mt.map) mt.map.dispose(); mt.dispose(); });
+    });
     if (renderer) {
       renderer.dispose();
       renderer.domElement?.remove();
     }
-    scene = camera = renderer = sunLight = ambientLight = sunMesh = sunArcLine = gridHelper = null;
+    document.getElementById('saas-3d-canvas-wrap')?.classList.remove('has-scene');
+    scene = camera = renderer = sunLight = ambientLight = sunMesh = sunGlow = sunArcLine = gridHelper = null;
+    skyDome = skyCanvas = skyTex = compassEl = null; groundMats = [];
   }
 
   /* ────────────────────────────────────────────────────────────────────────
      SAAS.viz3d API
      ──────────────────────────────────────────────────────────────────────── */
+  const LOADING_HTML = '<span>Loading the 3D view <span class="saas-3d-loading-dot"></span><span class="saas-3d-loading-dot"></span><span class="saas-3d-loading-dot"></span></span>';
   SAAS.viz3d = {
     _date: 'equinox',
     _hour: 12,
@@ -10398,19 +10661,27 @@ ps = <em>Cs</em> × pf
     _grid: false,
     async open() {
       const m = document.getElementById('saas-3d-modal');
+      disposeScene();                                   // opening twice must not leave two pictures running
       m.classList.add('show');
       document.body.style.overflow = 'hidden';
+      const loading = document.getElementById('saas-3d-loading');
+      loading.innerHTML = LOADING_HTML;
+      loading.style.display = '';
       try {
         const THREE = await loadThree();
+        if (!m.classList.contains('show')) return;       // closed while the 3D engine was loading
         const ok = buildScene(THREE);
         if (ok) {
           updateSun();
+          dirty = true;
           renderLoop();
           window.addEventListener('resize', this._onResize);
         }
       } catch (e) {
         console.error('[SAAS Phase 4] 3D load failed', e);
-        document.getElementById('saas-3d-loading').innerHTML = '<span style="color:#ef4444">Could not load Three.js. Check your internet connection.</span>';
+        disposeScene();
+        loading.style.display = '';
+        loading.innerHTML = '<span style="color:#b91c1c;background:rgba(255,255,255,0.92);padding:10px 14px;border-radius:10px;max-width:80%;text-align:center">The 3D view could not start. Check your internet connection, then go back and open it again.</span>';
       }
     },
     close() {
@@ -10425,10 +10696,13 @@ ps = <em>Cs</em> × pf
       if (!renderer || !camera) return;
       const wrap = document.getElementById('saas-3d-canvas-wrap');
       const W = wrap.clientWidth, H = wrap.clientHeight;
+      if (!W || !H) return;
       camera.aspect = W / H;
       camera.updateProjectionMatrix();
       renderer.setSize(W, H);
-    }
+      dirty = true;
+    },
+    view: view3d
   };
 
   /* ────────────────────────────────────────────────────────────────────────

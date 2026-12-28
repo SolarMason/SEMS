@@ -1,5 +1,17 @@
 # Changelog
 
+## 3D view: looks like the real site
+
+- Light blue sky with clouds, grass out to the horizon with haze, and a sun with a glow. The sky warms toward
+  sunset and darkens at night; the grass keeps sky light when the sun is low. Panels, posts and rails are unchanged.
+- The view opens lower, so the horizon and sky are in the picture, and always fits the whole array, including
+  very large ones that used to disappear in the fog.
+- New on the picture: zoom in, zoom out and reset buttons, and a compass that always points north.
+- Touch: one finger looks around, pinch zooms, two fingers move. Arrow keys, + and - and 0 work on a keyboard.
+- Phone and tablet: header no longer wraps badly, controls are finger-sized, and a phone held sideways puts
+  the picture beside the controls. Moving the view now follows the direction you are looking.
+- The picture is drawn only when something changes, which is easier on a phone battery.
+
 ## Concrete blocks and piers: adjustable size and weight
 
 - Ballast is now a designed concrete block, not just a required weight. Length, width and height are
