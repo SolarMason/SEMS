@@ -15,6 +15,6 @@ sed "s/REPLACED_AT_DEPLOY/$ID/" wrangler.toml > .wrangler.deploy.toml
 $W deploy --config .wrangler.deploy.toml 2>&1 | tail -6
 if [ -n "$SEMS_ADMIN_PASSWORD" ]; then
   HASH=$(node --input-type=module -e 'import("./prices-worker.mjs").then(async m=>console.log(JSON.stringify(await m.makeHash(process.env.SEMS_ADMIN_PASSWORD))))')
-  $W kv key put admin "$HASH" --namespace-id "$ID" --remote >/dev/null 2>&1 && echo "Admin password set."
+  if $W kv key put admin "$HASH" --binding PRICES --config .wrangler.deploy.toml --remote >/dev/null 2>&1; then echo "Admin password set."; else echo "The admin password was NOT set. Run this again."; rm -f .wrangler.deploy.toml; exit 1; fi
 fi
 rm -f .wrangler.deploy.toml
