@@ -305,8 +305,9 @@ test('structural: each foundation type gives the right kind of answer', () => {
   assert.equal(screw.pier, null); assert.equal(screw.needsProduct, true);
   assert.ok(Math.abs(screw.required.upliftLb - screw.comb.uplift) < 1e-9);
   const ballast = S.design(sbase({ foundationType: 'ballast' }));
-  assert.ok(Math.abs(ballast.required.ballastLb - ballast.comb.uplift / 0.6) < 1e-6);
-  assert.ok(ballast.warnings.some(w => /Sliding, overturning/.test(w)));
+  assert.equal(ballast.pier, null); assert.equal(ballast.needsProduct, false); assert.equal(ballast.foundation.calculated, true);
+  assert.ok(ballast.block && ballast.block.ok && !ballast.block.fixed, 'a block is sized');
+  assert.match(S.foundationText(ballast), /^\d+ × 48 × 24 in concrete block, [\d,]+ lb$/);
   // loads do not depend on the foundation chosen
   [driven, screw, ballast].forEach(d => assert.ok(d.steps.every(s => !s.cite || S.CODE_REGISTER[s.cite])));
   assert.equal(S.design(sbase({ foundationType: 'ballast' })).comb.moment, S.design(sbase({ foundationType: 'concrete-pier' })).comb.moment);
@@ -426,4 +427,48 @@ test('prices: catalogue, line totals, per-watt module price, hidden and missing 
   const cw = P.costPerWatt({ 'cost.labor': { price: 0.31, show: true } });
   assert.equal(cw.find(l => l.key === 'labor').perW, 0.31); assert.equal(cw.find(l => l.key === 'modules').perW, 0.28);
   assert.equal(P.money(1234.5), '$1,234.50'); assert.equal(P.money(null), '');
+});
+
+test('structural: concrete block matches a hand calculation', () => {
+  const d = S.design(sbase({ foundationType: 'ballast', blockLengthIn: 144, blockWidthIn: 60, blockHeightIn: 30, concretePcf: 145 })), b = d.block;
+  const L = 12, B = 5, Wb = 12 * 5 * 2.5 * 145;                                      // 21,750 lb
+  assert.ok(Math.abs(b.weightLb - Wb) < 1e-6); assert.ok(Math.abs(b.cuYd - 12 * 5 * 2.5 / 27) < 1e-9); assert.equal(b.fixed, true);
+  const D = d.loads.D, hold = 0.6 * (D + Wb), lift = 0.6 * d.loads.windUp, N = hold - lift, M = d.comb.moment, mu = 0.25;   // SM: silty sand
+  assert.equal(b.mu, mu);
+  assert.ok(Math.abs(b.uUplift - lift / hold) < 1e-9);
+  assert.ok(Math.abs(b.uSliding - d.comb.lateral / (mu * N)) < 1e-9);
+  assert.ok(Math.abs(b.uOverturn - (M + lift * L / 2) / (hold * L / 2)) < 1e-9);
+  // soil pressure: the wind-up case has the largest eccentricity
+  const q = (P, Mm) => { const e = Mm / P; return e <= L / 6 ? P / (L * B) * (1 + 6 * e / L) : 2 * P / (3 * B * (L / 2 - e)); };
+  const worst = Math.max(q(D + Wb + 0.6 * d.loads.windDown, M), q(D + Wb + d.loads.snow, 0), q(D + Wb + 0.45 * d.loads.windDown + 0.75 * d.loads.snow, 0.75 * M), q(N, M));
+  assert.ok(Math.abs(b.qMax - worst) < 1e-6); assert.ok(Math.abs(b.uBearing - worst / 2000) < 1e-9);
+  assert.equal(b.ok, b.uUplift <= 1 && b.uSliding <= 1 && b.uOverturn <= 1 && b.uBearing <= 1);
+  assert.equal(d.ok, b.ok && d.post.ok);
+});
+
+test('structural: block sizing responds to every adjustable value', () => {
+  const base = o => S.design(sbase(Object.assign({ foundationType: 'ballast' }, o))).block;
+  const b0 = base();
+  assert.ok(b0.ok); assert.ok(!base({ blockLengthIn: b0.lengthIn - 6 }).ok, 'the sized length is the shortest that passes');
+  const tiny = base({ blockLengthIn: 12, blockWidthIn: 12, blockHeightIn: 6 });
+  assert.equal(tiny.ok, false); assert.equal(tiny.qMax, null, 'the load falls off a tiny block: no pressure is reported'); assert.equal(tiny.uBearing, 99);
+  assert.ok(Object.keys(tiny).every(k => typeof tiny[k] !== 'number' || isFinite(tiny[k])));
+  assert.ok(base({ concretePcf: 110 }).lengthIn > b0.lengthIn, 'lighter concrete needs a longer block');
+  assert.ok(base({ blockHeightIn: 48 }).lengthIn < b0.lengthIn, 'a taller block can be shorter');
+  assert.ok(base({ blockWidthIn: 96 }).lengthIn <= b0.lengthIn, 'a wider block is never longer');
+  assert.ok(base({ stabilityFS: 1.5 }).lengthIn > b0.lengthIn, 'an extra safety factor needs more block');
+  assert.ok(base({ frictionCoeff: 0.5, blockLengthIn: b0.lengthIn }).uSliding < b0.uSliding);
+  assert.ok(base({ windSpeed: 180 }).weightLb > b0.weightLb, 'more wind, more weight');
+  // out-of-range inputs fall back to defaults instead of producing nonsense
+  const odd = base({ blockWidthIn: -5, blockHeightIn: 'x', concretePcf: 5, stabilityFS: 0, frictionCoeff: 9 });
+  assert.deepEqual([odd.widthIn, odd.heightIn, odd.pcf, odd.FS, odd.mu], [48, 24, 150, 1, 0.25]);
+  // options listed are each the shortest passing block for their height
+  const d = S.design(sbase({ foundationType: 'ballast' }));
+  assert.ok(d.blockOptions.length >= 3 && d.blockOptions.every(o => o.ok && o.widthIn === 48));
+  assert.ok(d.warnings.some(w => /frost/i.test(w)) && d.warnings.some(w => /reinforcing/i.test(w)));
+  // concrete weight also changes the pier
+  const p150 = S.design(sbase({ foundationType: 'concrete-pier', pierDepthFt: 8 })), p110 = S.design(sbase({ foundationType: 'concrete-pier', pierDepthFt: 8, concretePcf: 110 }));
+  assert.ok(Math.abs(p110.pier.concreteLb / p150.pier.concreteLb - 110 / 150) < 1e-9); assert.ok(p110.pier.uUplift > p150.pier.uUplift);
+  // clay has no code friction value: assumed and flagged
+  assert.ok(S.design(sbase({ foundationType: 'ballast', soilClass: 'CL', bearingPressure: 1500 })).warnings.some(w => /no sliding friction/.test(w)));
 });

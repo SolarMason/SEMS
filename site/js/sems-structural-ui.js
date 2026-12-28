@@ -40,7 +40,8 @@
       windSpeed: sp.windSpeed, exposureCat: sp.exposureCat, kzt: sp.kzt, ke: sp.ke, riskCategory: sp.riskCategory, stormCat: $('stormCat') ? $('stormCat').value : '',
       snowLoad: sp.snowLoad, frostDepth: sp.frostDepth, soilClass: sp.soilClass, bearingPressure: sp.bearingPressure, lateralSoilPressure: sp.lateralSoilPressure, soilUnitWeight: sp.soilUnitWeight,
       pierDiameterIn: num('pierDiameter') || 24, pierDepthFt: num('pierDepth'), isolatedPole: $('isolatedPole') ? $('isolatedPole').checked : false, postType: sp.postType,
-      foundationType: sp.foundationType, geotechReport: $('geotechReport') ? $('geotechReport').checked : false, pierProjectionIn: num('pierProjection'), concretePsi: num('concretePsi')
+      foundationType: sp.foundationType, geotechReport: $('geotechReport') ? $('geotechReport').checked : false, pierProjectionIn: num('pierProjection'), concretePsi: num('concretePsi'),
+      concretePcf: num('concretePcf'), blockLengthIn: num('blockLength'), blockWidthIn: num('blockWidth'), blockHeightIn: num('blockHeight'), frictionCoeff: num('frictionCoeff'), stabilityFS: num('stabilityFS')
     };
   }
   function render(state, calc, sp) {
@@ -52,13 +53,16 @@
     const pct = x => Math.round(x * 100) + '%', p = d.pier, t = (cls, big, small) => '<div class="st-tile ' + cls + '"><b>' + big + '</b><span>' + small + '</span></div>';
     const ft = SEMSStruct.foundationText(d), nn = x => Math.round(x).toLocaleString();
     let head;
-    const need = d.foundation.type === 'ballast' ? 'Each post needs ' + ft + '.' : 'Each ground screw must resist ' + ft + '.';
-    if (!p) head = d.post.ok ? need : 'The ' + d.post.name + ' post is overstressed in bending (' + pct(d.post.u) + '). ' + need;
+    const need = 'Each ground screw must resist ' + ft + '.', k = d.block;
+    if (k) head = d.ok ? ft + ' under each post: the block and the post pass every check in this package.'
+      : k.ok ? 'The block passes (' + ft + '), but the ' + d.post.name + ' post is overstressed in bending (' + pct(d.post.u) + ').'
+      : ft + ' does not pass (' + k.governs + ')' + (d.post.ok ? '.' : ', and the post is overstressed in bending (' + pct(d.post.u) + ').');
+    else if (!p) head = d.post.ok ? need : 'The ' + d.post.name + ' post is overstressed in bending (' + pct(d.post.u) + '). ' + need;
     else if (d.ok) head = ft + ': the foundation and the post pass every check in this package.';
     else if (p.ok) head = 'The foundation passes (' + ft + '), but the ' + d.post.name + ' post is overstressed in bending (' + pct(d.post.u) + ').';
     else head = ft + ' does not pass (' + p.governs + ')' + (d.post.ok ? '.' : ', and the post is overstressed in bending (' + pct(d.post.u) + ').');
-    const good = d.ok && !!p;
-    let h = '<div class="screen-banner" style="background:' + (good ? '#ECFDF3' : p || !d.post.ok ? '#FEF3F2' : '#EFF6FF') + ';border:1px solid ' + (good ? '#ABEFC6' : p || !d.post.ok ? '#FECDCA' : '#BFDBFE') + '"><strong>' + head +
+    const good = d.ok && !!(p || k), sized = !!(p || k);
+    let h = '<div class="screen-banner" style="background:' + (good ? '#ECFDF3' : sized || !d.post.ok ? '#FEF3F2' : '#EFF6FF') + ';border:1px solid ' + (good ? '#ABEFC6' : sized || !d.post.ok ? '#FECDCA' : '#BFDBFE') + '"><strong>' + head +
       '</strong>Preliminary: ' + d.unverified.length + ' code values in this calculation have not been checked against the published standard. For review and seal by a licensed engineer.</div>';
     h += '<div class="st-grid">' +
       t('', d.V + ' mph', 'design gust' + (d.stormFloor && d.V > d.Vahj ? ' (storm rating governs over ' + d.Vahj + ')' : d.stormFloor ? ' (above the Category ' + d.input.stormCat + ' floor of ' + d.stormFloor.mph + ')' : '')) +
@@ -67,9 +71,12 @@
       t('', nn(d.comb.lateral) + ' lb', 'lateral per post') +
       t('', nn(d.comb.moment) + ' lb-ft', 'moment at grade') +
       (p ? t(p.ok ? 'good' : 'bad', (p.diaIn ? p.diaIn + ' in × ' : '') + p.depthFt + ' ft', (p.diaIn ? 'pier' : 'embedment') + ' · lateral ' + pct(p.uLateral) + ' · uplift ' + pct(p.uUplift) + ' · bearing ' + pct(p.uBearing))
-         : t('', d.foundation.type === 'ballast' ? nn(d.required.ballastLb) + ' lb' : nn(d.comb.down) + ' lb', d.foundation.type === 'ballast' ? 'ballast per post, ' + d.required.ballastCuYd.toFixed(2) + ' cu yd' : 'compression each screw must carry')) +
+         : k ? t(k.ok ? 'good' : 'bad', k.lengthIn + ' × ' + k.widthIn + ' × ' + k.heightIn + ' in', 'block · ' + nn(k.weightLb) + ' lb · ' + k.cuYd.toFixed(2) + ' cu yd each') +
+               t(k.ok ? 'good' : 'bad', pct(Math.max(k.uUplift, k.uSliding, k.uOverturn, k.uBearing)), 'uplift ' + pct(k.uUplift) + ' · sliding ' + pct(k.uSliding) + ' · overturning ' + pct(k.uOverturn) + ' · soil ' + pct(k.uBearing))
+         : t('', nn(d.comb.down) + ' lb', 'compression each screw must carry')) +
       t(d.post.ok ? 'good' : 'bad', pct(d.post.u), d.post.name + ' in bending' + (d.postLengthFt != null ? ' · needs ' + d.postLengthFt.toFixed(1) + ' ft of post' : '')) + '</div>';
     if (d.foundation.type === 'concrete-pier') h += '<div class="st-opts"><strong>Pier sizes that pass:</strong> ' + (d.pierOptions.length ? d.pierOptions.map(o => '<button type="button" class="st-pick" data-dia="' + o.diaIn + '">' + o.diaIn + ' in × ' + o.depthFt + ' ft (' + o.cuYd.toFixed(2) + ' cu yd)</button>').join(' ') : 'none up to 48 in × 20 ft with these soil values. Lower the tilt, choose a stronger soil value from a geotechnical report, or change the foundation type.') + '</div>';
+    if (k) h += '<div class="st-opts"><strong>Blocks ' + k.widthIn + ' in wide that pass:</strong> ' + (d.blockOptions.length ? d.blockOptions.map(o => '<button type="button" class="st-pick" data-blk="' + o.lengthIn + ',' + o.heightIn + '">' + o.lengthIn + ' in long × ' + o.heightIn + ' in high (' + nn(o.weightLb) + ' lb, ' + o.cuYd.toFixed(2) + ' cu yd)</button>').join(' ') : 'none up to 30 ft long. Make the block wider.') + '</div>';
     h += '<div class="st-opts"><strong>Posts in bending:</strong> ' + d.postOptions.map(o => '<button type="button" class="st-pick' + (o.u > 1 ? ' st-over' : '') + '" data-post="' + o.id + '"' + ($('postType') && [...$('postType').options].some(x => x.value === o.id) ? '' : ' disabled') + '>' + o.name + ' ' + pct(o.u) + '</button>').join(' ') + '</div>';
     h += '<ul class="st-warn">' + d.warnings.map(w => '<li>' + w.replace(/[<>&]/g, '') + '</li>').join('') + '</ul>';
     box.innerHTML = h;
@@ -86,14 +93,15 @@
   }
   document.addEventListener('DOMContentLoaded', () => {
     const b = $('btnStructPrint'); if (b) b.addEventListener('click', print);
-    ['stormCat', 'pierDiameter', 'pierDepth', 'isolatedPole', 'moduleWeight', 'pierProjection', 'concretePsi', 'geotechReport'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { if (typeof recalcAll === 'function') recalcAll(); }); });
+    ['stormCat', 'pierDiameter', 'pierDepth', 'isolatedPole', 'moduleWeight', 'pierProjection', 'concretePsi', 'geotechReport', 'concretePcf', 'blockLength', 'blockWidth', 'blockHeight', 'frictionCoeff', 'stabilityFS'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { if (typeof recalcAll === 'function') recalcAll(); }); });
     /* The foundation and post choices here are the same settings as in the Configuration card: changing either one changes both. */
     const link = (mine, theirs) => { const a = $(mine), b = $(theirs); if (!a || !b) return; a.innerHTML = b.innerHTML; a.value = b.value;
       a.addEventListener('change', () => { b.value = a.value; b.dispatchEvent(new Event('change', { bubbles: true })); });
       b.addEventListener('change', () => { a.value = b.value; sync(); }); };
     link('stFoundation', 'foundationType'); link('stPost', 'postType'); sync();
     const box = $('structResults'); if (box) box.addEventListener('click', e => { const b = e.target.closest('.st-pick'); if (!b || b.disabled) return;
-      if (b.dataset.dia) { $('pierDiameter').value = b.dataset.dia; $('pierDepth').value = ''; if (typeof recalcAll === 'function') recalcAll(); }
+      if (b.dataset.blk) { const v = b.dataset.blk.split(','); $('blockLength').value = v[0]; $('blockHeight').value = v[1]; if (typeof recalcAll === 'function') recalcAll(); }
+      else if (b.dataset.dia) { $('pierDiameter').value = b.dataset.dia; $('pierDepth').value = ''; if (typeof recalcAll === 'function') recalcAll(); }
       else if (b.dataset.post) { const s = $('postType'); s.value = b.dataset.post; s.dispatchEvent(new Event('change', { bubbles: true })); } });
   });
   /* Show only the inputs that apply to the chosen foundation, and keep the mirrored dropdowns in step. */

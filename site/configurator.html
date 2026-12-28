@@ -3528,6 +3528,14 @@ body.nav-locked {
       <div class="fi" data-found="concrete-pier"><label for="concretePsi">Concrete strength (psi)</label>
         <select id="concretePsi"><option value="2500">2,500</option><option value="3000" selected>3,000</option><option value="4000">4,000</option><option value="5000">5,000</option></select>
         <span class="hint">Printed on the sheets; not used in the checks.</span></div>
+      <div class="fi" data-found="ballast"><label for="blockLength">Block length, up the slope (in)</label><input type="number" id="blockLength" min="12" max="480" step="1" placeholder="size it for me" inputmode="numeric"><span class="hint">Empty finds the shortest block that passes.</span></div>
+      <div class="fi" data-found="ballast"><label for="blockWidth">Block width, along the row (in)</label><input type="number" id="blockWidth" min="12" max="240" step="1" value="48" inputmode="numeric"></div>
+      <div class="fi" data-found="ballast"><label for="blockHeight">Block height (in)</label><input type="number" id="blockHeight" min="6" max="96" step="1" value="24" inputmode="numeric"></div>
+      <div class="fi" data-found="concrete-pier ballast"><label for="concretePcf">Concrete weight (lb per cu ft)</label><input type="number" id="concretePcf" min="90" max="200" step="1" value="150" inputmode="numeric"><span class="hint">150 reinforced, 145 plain, about 110 lightweight.</span></div>
+      <div class="fi" data-found="ballast"><label for="frictionCoeff">Sliding friction on the soil</label><input type="number" id="frictionCoeff" min="0.05" max="1" step="0.01" placeholder="from soil class" inputmode="decimal"><span class="hint">Empty uses the building code value for the soil.</span></div>
+      <div class="fi" data-found="ballast"><label for="stabilityFS">Extra safety factor on stability</label>
+        <select id="stabilityFS"><option value="1" selected>1.0 (code minimum)</option><option value="1.25">1.25</option><option value="1.5">1.5</option><option value="2">2.0</option></select>
+        <span class="hint">On top of the code's 0.6 dead-load rule, for uplift, sliding and overturning.</span></div>
       <div class="fi"><label for="stormCat">Storm rating to design for</label>
         <select id="stormCat">
           <option value="" selected>None: use the site wind speed</option>
@@ -3541,11 +3549,11 @@ body.nav-locked {
       </div>
       <div class="fi"><label for="moduleWeight">Module weight (lb)</label><input type="number" id="moduleWeight" min="20" max="120" step="0.1" placeholder="estimate" inputmode="decimal"><span class="hint">From the datasheet. Empty uses 2.5 psf.</span></div>
       <div class="fi toggle" data-found="concrete-pier driven-pile"><input type="checkbox" id="isolatedPole"><label for="isolatedPole">Allow double lateral bearing for isolated posts</label></div>
-      <div class="fi toggle" data-found="concrete-pier driven-pile"><input type="checkbox" id="geotechReport"><label for="geotechReport">Geotechnical report on file (use soil values above the code table)</label></div>
+      <div class="fi toggle" data-found="concrete-pier driven-pile ballast"><input type="checkbox" id="geotechReport"><label for="geotechReport">Geotechnical report on file (use soil values above the code table)</label></div>
     </div>
-    <p class="hint">Wind speed, exposure, snow, frost and soil come from the Site card above. Tap a pier size or post below to select it.</p>
+    <p class="hint">Wind speed, exposure, snow, frost and soil come from the Site card above. Tap a pier size, block size or post below to select it.</p>
     <div id="structResults"></div>
-    <div class="plan-actions no-print"><button type="button" class="btn btn-pri btn-sm" id="btnStructPrint">Open calculation package (print or save PDF)</button><span>Piers and driven posts are sized here. Ground screws and ballast show the capacity the product must provide.</span></div>
+    <div class="plan-actions no-print"><button type="button" class="btn btn-pri btn-sm" id="btnStructPrint">Open calculation package (print or save PDF)</button><span>Piers, driven posts and concrete blocks are sized here. Ground screws show the capacity the product must provide.</span></div>
   </div>
 </div>
 
@@ -4918,7 +4926,7 @@ const STORAGE_KEY='sems_array_builder_v2';
 function getFormState(){return{projectName:$('projectName').value,customerName:$('customerName').value,siteName:$('siteName').value,siteAddress:$('siteAddress').value,jobNumber:$('jobNumber').value,preparedBy:$('preparedBy').value,projectDate:$('projectDate').value,projectNotes:$('projectNotes').value,panelModel:$('panelModel').value,panelWattage:numVal('panelWattage',430),panelLength:numVal('panelLength',74.8),panelWidth:numVal('panelWidth',41.3),orientation:$('orientation').value,tiltAngle:numVal('tiltAngle',25),groundClearance:numVal('groundClearance',24),rowSpacing:numVal('rowSpacing',6),sectionSpacing:numVal('sectionSpacing',6),layoutRowGap:numVal('layoutRowGap',300),foundationType:$('foundationType').value,postType:$('postType').value,postLength:$('postLength').value,beamType:$('beamType').value,wasteFactor:numVal('wasteFactor',3),extraHardware:$('extraHardware').checked,miscAdders:$('miscAdders').checked,engNotes:$('engNotes').value,site:getSiteFields(),v:3};}
 function setFormState(s){/* Before v3 a section was drawn only as wide as its modules and 60 in was the untouched default gap; a section is now as wide as its rail, with about a post width between rail ends. */if(s&&!(s.v>=3)&&Number(s.sectionSpacing)===60)s=Object.assign({},s,{sectionSpacing:6});$('projectName').value=s.projectName||'';$('customerName').value=s.customerName||'';$('siteName').value=s.siteName||'';$('siteAddress').value=s.siteAddress||'';$('jobNumber').value=s.jobNumber||'';$('preparedBy').value=s.preparedBy||'';$('projectDate').value=s.projectDate||'';$('projectNotes').value=s.projectNotes||'';$('panelModel').value=s.panelModel||PANELS[0].id;$('panelWattage').value=s.panelWattage||430;$('panelLength').value=s.panelLength||74.8;$('panelWidth').value=s.panelWidth||41.3;$('orientation').value=s.orientation||'portrait';$('tiltAngle').value=s.tiltAngle||25;$('groundClearance').value=s.groundClearance||24;$('rowSpacing').value=s.rowSpacing||6;$('sectionSpacing').value=(s.sectionSpacing===undefined||s.sectionSpacing===null||s.sectionSpacing==='')?6:s.sectionSpacing;$('layoutRowGap').value=s.layoutRowGap||300;$('foundationType').value=s.foundationType||'driven-pile';$('postType').value=s.postType||'w6x9';$('postLength').value=s.postLength||'series';$('beamType').value=s.beamType||'w-beam';$('wasteFactor').value=(s.wasteFactor===0||s.wasteFactor==='0')?0:(s.wasteFactor||3);$('extraHardware').checked=!!s.extraHardware;$('miscAdders').checked=!!s.miscAdders;$('engNotes').value=s.engNotes||'';if(s.site)setSiteFields(s.site);}
 /* Site-condition inputs are part of the project: saved, restored, undone and shared with everything else. */
-const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check','siteLatitude','stormCat','pierDiameter','pierDepth','moduleWeight','isolatedPole','pierProjection','concretePsi','geotechReport'];
+const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check','siteLatitude','stormCat','pierDiameter','pierDepth','moduleWeight','isolatedPole','pierProjection','concretePsi','geotechReport','concretePcf','blockLength','blockWidth','blockHeight','frictionCoeff','stabilityFS'];
 let SITE_DEFAULTS=null;
 function getSiteFields(){const o={};SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(el)o[id]=el.type==='checkbox'?el.checked:el.value;});return o;}
 function setSiteFields(o){if(!o&&!SITE_DEFAULTS)return;/* a save or template that lacks a field gets the default, not whatever the last project left behind */o=Object.assign({},SITE_DEFAULTS||{},o||{});SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(!el||o[id]===undefined)return;if(el.type==='checkbox')el.checked=!!o[id];else el.value=o[id];});}
@@ -10460,10 +10468,10 @@ ps = <em>Cs</em> × pf
 <!-- Post sharing, part numbers and per-post loads now live in js/sems-engine.js (no runtime patches). -->
 
 <script src="js/sems-siteplan.js?v=2"></script>
-<script src="js/sems-structural.js?v=3"></script>
-<script src="js/sems-structural-ui.js?v=3"></script>
-<script src="js/sems-sheets.js?v=3"></script>
-<script src="js/sems-handoff.js?v=1"></script>
+<script src="js/sems-structural.js?v=4"></script>
+<script src="js/sems-structural-ui.js?v=4"></script>
+<script src="js/sems-sheets.js?v=4"></script>
+<script src="js/sems-handoff.js?v=2"></script>
 <script src="js/sems-sheets-ui.js?v=3"></script>
 <script src="js/sems-mobile.js?v=2"></script>
 <script src="js/sems-quote.js?v=5"></script>
