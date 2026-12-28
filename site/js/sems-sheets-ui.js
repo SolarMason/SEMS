@@ -30,9 +30,9 @@
     const plan = buildSitePlan(state), d = window.SEMSStructUI ? SEMSStructUI.current() : null;
     const panel = (typeof PANELS !== 'undefined' && PANELS.find(p => p.id === state.panelModel)) || null;
     const inv = calc.inverter || {}, lat = parseFloat(($('siteLatitude') || {}).value);
-    let shade = null; try { if (isFinite(lat) && plan.rows.length) shade = calcShading({ latitude: lat, tiltAngle: state.tiltAngle, panelLength: state.panelLength, rowSpacing: state.rowSpacing, layoutRowGap: state.layoutRowGap }); } catch (e) { shade = null; }
+    let shade = null; try { if (isFinite(lat) && plan.rows.length) shade = calcShading({ latitude: lat, tiltAngle: state.tiltAngle, panelLength: state.panelLength, rowSpacing: state.rowSpacing, layoutRowGap: state.layoutRowGap, rearShare: rearRowShare(plan) }); } catch (e) { shade = null; }
     const optimizers = state.optimizerEnabled ? calc.totalPanels : 0;
-    const elec = inv.acKw ? SEMSSheets.electrical({ service: state.serviceType, inverterNotes: inv.notes, inverterAcKw: inv.acKw, inverterCount: calc.inverterCount, dcKw: calc.totalDcKw, modules: calc.totalPanels, optimizers: optimizers }) : null;
+    const elec = inv.acKw ? SEMSSheets.electrical({ service: calc.inverterAuto ? state.serviceType : 'auto', inverterNotes: inv.notes, inverterAcKw: inv.acKw, inverterCount: calc.inverterCount, dcKw: calc.totalDcKw, modules: calc.totalPanels, optimizers: optimizers }) : null;
     const has10 = calc.count10 > 0; let stock = null; try { stock = postLengthFor(state, has10 ? '10' : '8'); } catch (e) { stock = null; }
     const rackLb = d && d.input && d.input.rackLbPerSection ? Math.round(d.input.rackLbPerSection * calc.sectionCount) : 0;
     return {

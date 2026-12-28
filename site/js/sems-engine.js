@@ -225,7 +225,9 @@ function pickInverter(totalDcKw, service) {
   const INVERTERS_ALL = INVERTERS;
   return _pickFrom(service === 'single' || service === 'three' ? INVERTERS_ALL.filter(i => inverterService(i) === service) : INVERTERS_ALL, totalDcKw);
 }
-function _pickFrom(INVERTERS, totalDcKw) {
+function _pickFrom(ALL, totalDcKw) {
+  /* Microinverters are one per module, not sized by array power, so they are only ever chosen by hand. */
+  const INVERTERS = ALL.filter(i => i.acKw >= 1).length ? ALL.filter(i => i.acKw >= 1) : ALL;
   if (!(totalDcKw > 0)) return { inverter: INVERTERS[INVERTERS.length - 1], count: 0, dcAcRatio: 0 };
   let best = null;
   INVERTERS.forEach(inv => {

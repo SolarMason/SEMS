@@ -125,3 +125,11 @@ test('8.0 layout with a narrower module', () => {
   assert.equal(r.expected.postSpacingIn, 204);
   assert.equal(r.findings.filter(f => f.sev === 'error').length, 0, titles(r).join('\n'));
 });
+
+test('dimension text: fractions, decimal feet, TYP and bad values', () => {
+  const C = require('../site/js/sems-plancheck-core.js');
+  const ok = { '1/2"': 0.5, "5'-1/2\"": 60.5, "12'-6-1/2\"": 150.5, "12'-6½\"": 150.5, "24.5'": 294, "±24'": 288, "1'-0''": 12, "20'-8\" TYP": 248, "158'-6\"": 1902, '6 1/2"': 6.5, "3'-6 1/4\"": 42.25 };
+  Object.keys(ok).forEach(k => assert.equal(C.parseDim(k), ok[k], k));
+  ['1 1/0"', "5'-14\"", 'ABC', '12', ''].forEach(k => assert.equal(C.parseDim(k), null, k));
+  assert.equal(C.ftIn(-30), "-2'-6\""); assert.equal(C.ftIn(248), "20'-8\"");
+});

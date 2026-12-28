@@ -295,7 +295,16 @@ test('structural: pier sizing responds the right way', () => {
   assert.equal(fixed.pier.depthFt, 4); assert.equal(fixed.pier.ok, false); assert.equal(fixed.pier.fixed, true);
   // weak soil with no presumptive values is called out
   assert.ok(S.design(sbase({ soilClass: 'PT' })).warnings.some(w => /geotechnical report is required/.test(w)));
-  assert.ok(S.design(sbase({ bearingPressure: 4000 })).warnings.some(w => /above the presumptive values/.test(w)));
+  // soil values above the code table are reduced to the table unless a geotechnical report is on file
+  const capped = S.design(sbase({ bearingPressure: 4000, lateralSoilPressure: 300 })), table = S.design(sbase({ bearingPressure: 2000, lateralSoilPressure: 150 }));
+  assert.ok(capped.warnings.some(w => /were reduced to the table: 4000 psf bearing \(table: 2000\), 300 psf\/ft lateral \(table: 150\)/.test(w)));
+  assert.equal(capped.pier.depthFt, table.pier.depthFt); assert.equal(capped.soil.bearingPsf, 2000); assert.equal(capped.soil.lateralPsfPerFt, 150);
+  const geo = S.design(sbase({ bearingPressure: 4000, lateralSoilPressure: 300, geotechReport: true }));
+  assert.equal(geo.soil.lateralPsfPerFt, 300); assert.ok(geo.pier.depthFt < table.pier.depthFt); assert.ok(geo.warnings.some(w => /geotechnical report is marked as on file/.test(w)));
+  // a bearing value below the table is not called "above" it
+  assert.ok(!S.design(sbase({ bearingPressure: 1500, lateralSoilPressure: 150 })).warnings.some(w => /above the presumptive/.test(w)));
+  // no lateral load (flat table) does not produce a bad number
+  assert.ok(isFinite(S.design(sbase({ tiltAngle: 0 })).pier.dReqLateral));
 });
 
 test('structural: every step cites a register entry and the package says it is preliminary', () => {
@@ -377,4 +386,27 @@ test('sheets: five sheets are produced with the design numbers on them', () => {
   assert.deepEqual(SH.build({ plan: { rows: [] } }), []);
   const one = Object.assign(model(), { plan: E.buildSitePlan(st, [row(1)]), struct: null, shade: null, elec: null });
   SH.build(one).forEach(x => assert.ok(!/NaN|undefined|Infinity/.test(x.svg), 'bare model ' + x.id));
+});
+
+test('review fixes: inverter auto-pick, hand-picked inverter service, shading on a single row', () => {
+  // microinverters are never chosen automatically
+  [0.86, 3.44, 5.16, 6.88].forEach(kw => ['single', 'three', undefined].forEach(sv => assert.ok(E.pickInverter(kw, sv).inverter.acKw >= 1, kw + ' ' + sv)));
+  // a hand-picked inverter keeps its own phase and voltage on the sheets
+  const e = SH.electrical({ service: 'auto', inverterNotes: 'Synergy large commercial, 480V', inverterAcKw: 100, inverterCount: 1, dcKw: 120, modules: 240 });
+  assert.equal(e.volts, 480); assert.equal(e.phases, 3); assert.ok(Math.abs(e.ampsEach - 120.28) < 0.01); assert.equal(e.ocpdEach, 175);
+  const h = SH.electrical({ service: 'auto', inverterNotes: 'HD-Wave single-phase residential', inverterAcKw: 7.6, inverterCount: 1, dcKw: 9, modules: 20 });
+  assert.equal(h.phases, 1); assert.ok(Math.abs(h.ampsEach - 31.67) < 0.01); assert.equal(h.ocpdEach, 40);
+  // one row: no row-shading table; southern hemisphere: the section looks east
+  const st = state({ layoutRowGap: 60 }), d = S.design(sbase());
+  const mk = (layout, lat) => { const plan = E.buildSitePlan(st, layout), c = E.calculateProjectTotals(st, layout);
+    return SH.build({ project: {}, state: st, panel: { name: 'p' }, plan: plan, struct: d, shade: E.calcShading({ latitude: lat, tiltAngle: 25, panelLength: 74.8, rowSpacing: 6, layoutRowGap: 60, rearShare: E.rearRowShare(plan) }), elec: null, inverterAcKw: 0, foundationText: S.foundationText(d),
+      calc: { modules: c.totalPanels, dcKw: c.totalDcKw, inverterCount: 1, inverterModel: 'x', optimizers: 0, count8: 0, count10: c.count10, rackLb: 0 } }); };
+  assert.ok(!/ROW SHADING/.test(mk([row(3)], 41.4)[0].svg));
+  assert.ok(/ROW SHADING/.test(mk([row(3), row(3)], 41.4)[0].svg));
+  assert.match(mk([row(3), row(3)], 41.4)[2].svg, /LOOKING WEST/);
+  assert.match(mk([row(3), row(3)], -33)[2].svg, /LOOKING EAST/);
+  // a section gap other than 6 in is called out on G-1
+  const odd = state({ sectionSpacing: 12 }), plan = E.buildSitePlan(odd, [row(3)]);
+  const g1 = SH.build({ project: {}, state: odd, panel: { name: 'p' }, plan: plan, struct: d, shade: null, elec: null, inverterAcKw: 0, foundationText: '', calc: { modules: 30, dcKw: 12.9, inverterCount: 1, inverterModel: 'x', optimizers: 0, count8: 0, count10: 3, rackLb: 0 } })[0].svg;
+  assert.match(g1, /21'-2&quot; \(10\.0: 242 in rail \+ 12 in\)/); assert.match(g1, /ADEQUATE:/);
 });
