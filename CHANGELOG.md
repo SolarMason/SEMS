@@ -1,5 +1,14 @@
 # Changelog
 
+## Admin price list
+
+- New page `prices.html` (semsus.com/prices): the admin unlocks it with one password and sets a price for
+  every part and for the six lines of the rough cost card. Recent changes are listed.
+- The configurator reads the price list: unit price and line total in the parts list, a total, prices in the
+  spreadsheet export, the copied parts list and the quote. Items with no price show "on request".
+- No database. Prices are one public file in a small separate repository; how it works and the one-time
+  setup are in `docs/PRICES.md`. Until that repository exists the site shows no prices, as before.
+
 ## Structural only: electrical removed and packaged for Solar Mason
 
 The tool now does the structure and nothing else. Electrical design, 3D modelling and the permit-ready

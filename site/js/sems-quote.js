@@ -188,14 +188,17 @@ const SEMS_QUOTE = {
         : 'No flags in the preliminary screening.') +
         ' Final post length, embedment and foundation type must be set by a licensed engineer using site soil data.</p>';
     }
-    h += '<h3>Bill of materials</h3><table class="qs-bom"><thead><tr><th>Item</th><th>Part #</th><th>Qty</th><th>Unit</th><th>Notes</th></tr></thead><tbody>';
+    const pt = window._bomPrices && window._bomPrices.any ? window._bomPrices : null, usd = v => v == null ? '' : SEMSPrices.money(v);
+    h += '<h3>Bill of materials</h3><table class="qs-bom"><thead><tr><th>Item</th><th>Part #</th><th>Qty</th><th>Unit</th>' + (pt ? '<th class="qs-r">Unit price</th><th class="qs-r">Total</th>' : '') + '<th>Notes</th></tr></thead><tbody>';
     let cat = '';
     x.bom.forEach(l => {
-      if (l.category !== cat) { cat = l.category; h += '<tr class="qs-cat"><td colspan="5">' + esc(cat) + '</td></tr>'; }
+      if (l.category !== cat) { cat = l.category; h += '<tr class="qs-cat"><td colspan="' + (pt ? 7 : 5) + '">' + esc(cat) + '</td></tr>'; }
       const status = (typeof bomStatus === 'function') ? bomStatus(l) : '';
-      h += '<tr><td>' + esc(l.item) + '</td><td>' + esc(l.partNumber) + '</td><td class="qs-r">' + num(l.finalQty) + '</td><td>' + esc(l.unit) + '</td><td>' + esc(l.notes) + (status ? ' <em>[' + esc(status.toLowerCase()) + ']</em>' : '') + '</td></tr>';
+      h += '<tr><td>' + esc(l.item) + '</td><td>' + esc(l.partNumber) + '</td><td class="qs-r">' + num(l.finalQty) + '</td><td>' + esc(l.unit) + '</td>' + (pt ? '<td class="qs-r">' + (l.unitPrice == null ? 'on request' : usd(l.unitPrice)) + '</td><td class="qs-r">' + usd(l.extPrice) + '</td>' : '') + '<td>' + esc(l.notes) + (status ? ' <em>[' + esc(status.toLowerCase()) + ']</em>' : '') + '</td></tr>';
     });
+    if (pt) h += '<tr class="qs-cat"><td colspan="5">' + (pt.complete ? 'Total' : 'Partial total (' + pt.priced + ' of ' + pt.lines + ' lines priced)') + '</td><td class="qs-r">' + usd(pt.total) + '</td><td></td></tr>';
     h += '</tbody></table>';
+    if (pt) h += '<p class="qs-note">Prices are in US dollars, before tax and freight, and are confirmed by SEMS on the formal quote.</p>';
     h += '<p class="qs-note">Lines marked [confirm \u2026] use a quantity or length that SEMS confirms at quotation; [part # pending] items have no published SEMS part number yet. ' + (Number(st.wasteFactor) > 0 ? 'Quantities include the ' + esc(st.wasteFactor) + '% waste factor where it applies.' : 'No waste factor is applied.') + '</p>';
     if (st.projectNotes) h += '<h3>Notes</h3><p class="qs-note">' + esc(st.projectNotes) + '</p>';
     h += '<p class="qs-foot">Open this exact design: ' + esc(shareUrl()) + '</p>';
@@ -233,7 +236,8 @@ const SEMS_QUOTE = {
       system_kw_dc: +x.c.totalDcKw.toFixed(2), modules: x.c.totalPanels, sections: x.c.sectionCount, rows: x.c.layoutRows, posts: x.c.totals.posts,
       screening: x.fnd ? x.fnd.screen.status : '', design_link: url,
       summary: requestText(x, contact, url),
-      bom: x.bom.map(l => ({ item: l.item, part_number: l.partNumber, qty: l.finalQty, unit: l.unit, status: (typeof bomStatus === 'function') ? bomStatus(l) : '' }))
+      list_price_total: window._bomPrices && window._bomPrices.any ? window._bomPrices.total : '', list_price_complete: !!(window._bomPrices && window._bomPrices.complete),
+      bom: x.bom.map(l => ({ item: l.item, part_number: l.partNumber, qty: l.finalQty, unit: l.unit, unit_price: l.unitPrice == null ? '' : l.unitPrice, total: l.extPrice == null ? '' : l.extPrice, status: (typeof bomStatus === 'function') ? bomStatus(l) : '' }))
     };
   }
 

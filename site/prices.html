@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>Prices | SEMS Solar Equip</title>
+<style>
+:root{--blue-900:#1B3A5C;--blue-700:#2660A4;--blue-600:#2D78C4;--blue-50:#DFE7EE;--gray-900:#1A1E24;--gray-700:#353B44;--gray-500:#5A6578;--gray-200:#C8D0DC;--gray-100:#E4E9F0;--ok:#16794A;--bad:#B3261E;--warn:#8A5A00;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--gray-900);background:#E9EDF2;font-size:15px;line-height:1.45}
+button,input{font:inherit;color:inherit}
+.head{background:var(--blue-900);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+.head h1{font-size:18px;margin:0;font-weight:800}
+.head .who{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.head a,.head button{color:#fff;background:transparent;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.3);cursor:pointer;min-height:38px}
+.head a:hover,.head button:hover{background:rgba(255,255,255,.12)}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid var(--gray-200);border-radius:12px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 6px;font-size:17px;color:var(--blue-900)}
+.card p{margin:0 0 12px;color:var(--gray-700)}
+.card ol{margin:0 0 12px;padding-left:20px;color:var(--gray-700)}
+.card li{margin-bottom:4px}
+.narrow{max-width:460px;margin:40px auto}
+.mid{max-width:620px;margin:24px auto}
+.fld{margin-bottom:12px;min-width:0}
+.fld label{display:block;font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:4px}
+.fld input{width:100%;border:1px solid var(--gray-200);border-radius:8px;padding:10px 12px;min-height:44px;background:#fff}
+.fld small{display:block;font-size:12.5px;color:var(--gray-500);margin-top:4px}
+.fld input:focus,.price:focus{outline:2px solid var(--blue-600);outline-offset:1px}
+.btn{border:1px solid var(--gray-200);background:#fff;border-radius:8px;padding:10px 14px;font-weight:650;font-size:14px;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--blue-600)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--blue-700);border-color:var(--blue-700);color:#fff}
+.btn.link{border:0;background:none;color:var(--blue-700);padding:6px 0;min-height:36px;text-decoration:underline}
+.msg{border-radius:8px;padding:10px 12px;font-size:14px;margin:0 0 12px;display:none}
+.msg.show{display:block}
+.msg.bad{background:#FCE8E6;color:var(--bad)}
+.msg.ok{background:#E3F4EA;color:var(--ok)}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border:1px solid var(--gray-200);border-radius:12px;padding:10px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar .count{font-size:14px;color:var(--gray-700);margin-right:auto}
+.bar input[type=search]{border:1px solid var(--gray-200);border-radius:8px;padding:8px 12px;min-height:44px;min-width:0;flex:1 1 180px;max-width:280px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:var(--gray-500);padding:8px 10px;border-bottom:1px solid var(--gray-200);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--gray-100);vertical-align:middle}
+tr.grp td{background:var(--blue-50);font-weight:800;color:var(--blue-900)}
+tr.changed td{background:#FFF9E5}
+td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--gray-700);white-space:nowrap}
+.pw{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.price{width:120px;border:1px solid var(--gray-200);border-radius:8px;padding:8px 10px;min-height:40px;text-align:right;background:#fff}
+.price.bad{border-color:var(--bad);background:#FCE8E6}
+.per,.small{font-size:13px;color:var(--gray-500)}
+.hide{display:none!important}
+@media (max-width:640px){main{padding:10px}.card{padding:12px}.price{width:96px}.head .who{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="head">
+  <h1>SEMS Prices</h1>
+  <div class="who">
+    <button type="button" id="btnPw" class="hide">Change password</button>
+    <button type="button" id="btnOut" class="hide">Lock</button>
+    <a href="configurator.html">Open the configurator</a>
+  </div>
+</header>
+<main>
+  <section class="card narrow hide" id="viewWait"><p style="margin:0">Checking the price file&hellip;</p></section>
+
+  <section class="card mid hide" id="viewOff">
+    <h2>The price file is not set up yet</h2>
+    <p id="offText">Prices are kept in one small file that the website reads. The place for that file has not been created yet, so there is nothing to unlock.</p>
+    <p class="small">The steps are in <code>docs/PRICES.md</code> in the SEMS repository.</p>
+    <button class="btn" type="button" id="btnRetry">Check again</button>
+  </section>
+
+  <section class="card narrow hide" id="viewSign">
+    <h2>Admin password</h2>
+    <p>Enter the admin password to change prices.</p>
+    <div class="msg bad" id="signMsg" role="alert"></div>
+    <form id="signForm">
+      <input type="text" autocomplete="username" value="SEMS price admin" class="hide" aria-hidden="true" tabindex="-1">
+      <div class="fld"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+      <button class="btn primary" type="submit" id="btnIn" style="width:100%">Unlock</button>
+    </form>
+    <button class="btn link" type="button" id="btnReset">Forgot the password, or the access token expired</button>
+  </section>
+
+  <section class="card mid hide" id="viewSetup">
+    <h2 id="setupTitle">Set up the price admin</h2>
+    <p>This is done once. It ties an admin password to a GitHub access token that can change the price file and nothing else.</p>
+    <ol>
+      <li>On GitHub open <b>Settings &rarr; Developer settings &rarr; Fine-grained tokens &rarr; Generate new token</b>.</li>
+      <li>Repository access: <b>Only select repositories</b>, and pick <b id="repoName"></b> only.</li>
+      <li>Permissions: <b>Contents &rarr; Read and write</b>. Nothing else.</li>
+      <li>Generate it, copy it, and paste it below with the password you want.</li>
+    </ol>
+    <div class="msg bad" id="setupMsg" role="alert"></div>
+    <form id="setupForm">
+      <input type="text" autocomplete="username" value="SEMS price admin" class="hide" aria-hidden="true" tabindex="-1">
+      <div class="fld"><label for="token">Access token</label><input id="token" type="password" autocomplete="off" spellcheck="false" required><small>It is sealed with the password before it is stored. It is never shown again.</small></div>
+      <div class="fld"><label for="pw1">Admin password</label><input id="pw1" type="password" autocomplete="new-password" required minlength="8"><small>At least 8 characters. Longer is safer: see the note below.</small></div>
+      <div class="fld"><label for="pw2">Admin password again</label><input id="pw2" type="password" autocomplete="new-password" required></div>
+      <button class="btn primary" type="submit" id="btnSetup">Save the admin password</button>
+      <button class="btn hide" type="button" id="btnSetupBack">Back</button>
+    </form>
+    <p class="small" style="margin-top:12px">The sealed token sits in a public file, so anyone could try passwords against it for as long as they like. If they guess it, the most they can do is change the price file, and every change can be undone. A short or common password makes that guess easy.</p>
+  </section>
+
+  <section class="hide" id="viewEdit">
+    <div class="bar">
+      <span class="count" id="count">No changes</span>
+      <input type="search" id="find" placeholder="Find an item or part number" aria-label="Find an item">
+      <button class="btn" type="button" id="btnUndo" disabled>Undo changes</button>
+      <button class="btn primary" type="button" id="btnSave" disabled>Save prices</button>
+    </div>
+    <div class="msg" id="editMsg" role="status"></div>
+    <div class="card hide" id="pwCard">
+      <h2>Change the admin password</h2>
+      <div class="msg bad" id="pwMsg" role="alert"></div>
+      <form id="pwForm">
+        <input type="text" autocomplete="username" value="SEMS price admin" class="hide" aria-hidden="true" tabindex="-1">
+        <div class="fld"><label for="np1">New password</label><input id="np1" type="password" autocomplete="new-password" required minlength="8"></div>
+        <div class="fld"><label for="np2">New password again</label><input id="np2" type="password" autocomplete="new-password" required></div>
+        <button class="btn primary" type="submit" id="btnPwSave">Change password</button>
+        <button class="btn" type="button" id="btnPwCancel">Cancel</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Prices</h2>
+      <p>Type a price in US dollars. Leave a price empty to show &ldquo;on request&rdquo; on the website. After you save, visitors see the new prices within about five minutes.</p>
+      <div class="tw"><table>
+        <thead><tr><th>Item</th><th>Part #</th><th>Price</th><th>Last changed</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <p class="small hide" id="none" style="margin-top:12px">Nothing matches that search.</p>
+    </div>
+    <div class="card">
+      <h2>Recent changes</h2>
+      <div class="tw"><table>
+        <thead><tr><th>When</th><th>Item</th><th>From</th><th>To</th></tr></thead>
+        <tbody id="log"></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+
+<script src="js/sems-prices-config.js?v=1"></script>
+<script src="js/sems-engine.js?v=9"></script>
+<script src="js/sems-prices.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const P = window.SEMSPrices, api = P.client();
+  const items = P.catalogue({ BOM_ITEMS: BOM_ITEMS });
+  const label = {}; items.forEach(i => { label[i.key] = i.label; });
+  let saved = {}, busy = false, hasLock = false;
+
+  const VIEWS = ['viewWait', 'viewOff', 'viewSign', 'viewSetup', 'viewEdit'];
+  function view(name) { VIEWS.forEach(v => $(v).classList.toggle('hide', v !== name)); const inEdit = name === 'viewEdit'; $('btnOut').classList.toggle('hide', !inEdit); $('btnPw').classList.toggle('hide', !inEdit); }
+  function msg(id, kind, text) { const m = $(id); m.className = 'msg' + (text ? ' show ' + kind : ''); m.textContent = text || ''; }
+  const when = t => { if (!t) return ''; const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+  const shown = v => v == null ? '' : String(+(+v).toFixed(4));
+  function working(btn, on, text) { busy = on; const b = $(btn); if (on) { b.dataset.t = b.textContent; b.textContent = text; b.disabled = true; } else { b.textContent = b.dataset.t || b.textContent; b.disabled = false; } }
+
+  function draw() {
+    let h = '', group = null;
+    items.forEach(it => {
+      if (it.group !== group) { group = it.group; h += '<tr class="grp" data-group="1"><td colspan="4">' + esc(group) + '</td></tr>'; }
+      const s = saved[it.key] || {};
+      h += '<tr data-key="' + esc(it.key) + '" data-text="' + esc((it.label + ' ' + it.partNumber + ' ' + it.group).toLowerCase()) + '">' +
+        '<td>' + esc(it.label) + (it.kind === 'cost' ? ' <span class="small">(used when empty: ' + P.money(it.def) + ')</span>' : '') + '</td>' +
+        '<td class="pn">' + esc(it.partNumber || '\u2014') + '</td>' +
+        '<td><div class="pw"><span class="per">$</span><input class="price" type="text" inputmode="decimal" aria-label="Price for ' + esc(it.label) + '" value="' + esc(shown(s.price)) + '"><span class="per">per ' + esc(it.unit) + '</span></div></td>' +
+        '<td class="small">' + esc(when(s.updated_at)) + '</td></tr>';
+    });
+    $('rows').innerHTML = h; changed();
+  }
+  function read(tr) {
+    const raw = tr.querySelector('.price').value.trim().replace(/[$,\s]/g, '');
+    const bad = raw !== '' && (!/^\d*\.?\d{0,4}$/.test(raw) || raw === '.' || +raw >= 1e8);
+    return { price: raw === '' || bad ? null : +raw, bad: bad };
+  }
+  function differs(key, now) { const s = saved[key]; return now.price !== (s && s.price != null ? s.price : null); }
+  function changed() {
+    let n = 0, bad = 0;
+    document.querySelectorAll('#rows tr[data-key]').forEach(tr => {
+      const now = read(tr), d = now.bad || differs(tr.dataset.key, now);
+      tr.classList.toggle('changed', d); tr.querySelector('.price').classList.toggle('bad', now.bad);
+      if (now.bad) bad++; else if (d) n++;
+    });
+    $('count').textContent = bad ? bad + ' price' + (bad === 1 ? ' is' : 's are') + ' not a valid amount' : (n ? n + ' unsaved change' + (n === 1 ? '' : 's') : 'No changes');
+    $('btnSave').disabled = busy || bad > 0 || n === 0; $('btnUndo').disabled = busy || (n === 0 && bad === 0);
+    return { n: n, bad: bad };
+  }
+  function filter() {
+    const q = $('find').value.trim().toLowerCase(); let any = false;
+    const rows = Array.from(document.querySelectorAll('#rows tr'));
+    rows.forEach(tr => { if (tr.dataset.key) { const ok = !q || tr.dataset.text.indexOf(q) >= 0; tr.classList.toggle('hide', !ok); if (ok) any = true; } });
+    rows.forEach((tr, i) => { if (!tr.dataset.group) return; let vis = false; for (let j = i + 1; j < rows.length && !rows[j].dataset.group; j++) if (!rows[j].classList.contains('hide')) { vis = true; break; } tr.classList.toggle('hide', !vis); });
+    $('none').classList.toggle('hide', any);
+  }
+  function drawLog(l) {
+    $('log').innerHTML = l && l.length ? l.map(r => '<tr><td class="small">' + esc(when(r.at)) + '</td><td>' + esc(label[r.key] || r.key) + '</td><td>' + (r.from == null ? '\u2014' : P.money(r.from)) + '</td><td>' + (r.to == null ? 'on request' : P.money(r.to)) + '</td></tr>').join('') : '<tr><td colspan="4" class="small">No changes recorded yet.</td></tr>';
+  }
+  async function openEditor() {
+    view('viewEdit'); msg('editMsg', '', ''); $('pwCard').classList.add('hide'); $('find').value = '';
+    try { const d = await api.read(); saved = d.prices; drawLog(d.log); }
+    catch (e) { saved = {}; drawLog([]); msg('editMsg', 'bad', 'The current prices could not be loaded: ' + e.message + ' Reload the page before changing anything.'); }
+    draw();
+  }
+  function lock(text) { api.signOut(); $('password').value = ''; view('viewSign'); msg('signMsg', 'bad', text || ''); }
+  function showSetup(replacing) {
+    $('setupTitle').textContent = replacing ? 'Set the price admin up again' : 'Set up the price admin';
+    $('btnSetupBack').classList.toggle('hide', !replacing); ['token', 'pw1', 'pw2'].forEach(i => { $(i).value = ''; }); msg('setupMsg', '', ''); view('viewSetup');
+  }
+
+  $('signForm').addEventListener('submit', async e => {
+    e.preventDefault(); if (busy) return; working('btnIn', true, 'Unlocking\u2026'); msg('signMsg', '', '');
+    try { await api.signIn($('password').value); working('btnIn', false); await openEditor(); return; }
+    catch (err) { msg('signMsg', 'bad', err.message); if (err.code === 'nolock') { working('btnIn', false); hasLock = false; return showSetup(false); } }
+    working('btnIn', false);
+  });
+  $('btnReset').addEventListener('click', () => showSetup(true));
+  $('btnSetupBack').addEventListener('click', () => { view('viewSign'); msg('signMsg', '', ''); });
+  $('setupForm').addEventListener('submit', async e => {
+    e.preventDefault(); if (busy) return;
+    const t = $('token').value.trim(), a = $('pw1').value, b = $('pw2').value;
+    if (a.length < 8) return msg('setupMsg', 'bad', 'Use a password of at least 8 characters.');
+    if (a !== b) return msg('setupMsg', 'bad', 'The two passwords are not the same.');
+    working('btnSetup', true, 'Checking the token\u2026'); msg('setupMsg', '', '');
+    try { await api.setup(t, a); hasLock = true; working('btnSetup', false); ['token', 'pw1', 'pw2'].forEach(i => { $(i).value = ''; }); await openEditor(); msg('editMsg', 'ok', 'The admin password is set. Use it on this page from now on.'); return; }
+    catch (err) { msg('setupMsg', 'bad', err.message); }
+    working('btnSetup', false);
+  });
+  $('btnOut').addEventListener('click', () => { if (changed().n && !confirm('You have unsaved price changes. Lock the page and lose them?')) return; lock(''); });
+  $('btnPw').addEventListener('click', () => { const c = $('pwCard'); c.classList.toggle('hide'); $('np1').value = $('np2').value = ''; msg('pwMsg', '', ''); if (!c.classList.contains('hide')) $('np1').focus(); });
+  $('btnPwCancel').addEventListener('click', () => $('pwCard').classList.add('hide'));
+  $('pwForm').addEventListener('submit', async e => {
+    e.preventDefault(); if (busy) return;
+    if ($('np1').value.length < 8) return msg('pwMsg', 'bad', 'Use a password of at least 8 characters.');
+    if ($('np1').value !== $('np2').value) return msg('pwMsg', 'bad', 'The two passwords are not the same.');
+    working('btnPwSave', true, 'Changing\u2026');
+    try { await api.changePassword($('np1').value); $('pwCard').classList.add('hide'); msg('editMsg', 'ok', 'The admin password is changed.'); }
+    catch (err) { msg('pwMsg', 'bad', 'The password was not changed: ' + err.message); }
+    working('btnPwSave', false); changed();
+  });
+  $('rows').addEventListener('input', changed);
+  $('find').addEventListener('input', filter);
+  $('btnUndo').addEventListener('click', () => { draw(); filter(); msg('editMsg', '', ''); });
+  $('btnSave').addEventListener('click', async () => {
+    if (busy) return; const out = [];
+    document.querySelectorAll('#rows tr[data-key]').forEach(tr => { const now = read(tr); if (!now.bad && differs(tr.dataset.key, now)) out.push({ key: tr.dataset.key, price: now.price }); });
+    if (!out.length) return;
+    busy = true; $('btnSave').textContent = 'Saving\u2026'; changed(); msg('editMsg', '', '');
+    try {
+      const d = await api.save(out); saved = d.prices; busy = false; draw(); filter(); drawLog(d.log);
+      msg('editMsg', 'ok', out.length + ' price' + (out.length === 1 ? '' : 's') + ' saved. Visitors see the new prices within about five minutes.');
+    } catch (err) {
+      busy = false;
+      if (err.status === 401 || err.status === 403) lock('The access token behind the password has expired or was removed, so the prices were not saved. Set the admin up again with a new token.');
+      else if (err.status === 409 || err.status === 422) msg('editMsg', 'bad', 'Someone else saved prices at the same moment, so yours were not saved. Press Save prices again.');
+      else msg('editMsg', 'bad', 'The prices were not saved: ' + err.message);
+      changed();
+    }
+    $('btnSave').textContent = 'Save prices';
+  });
+  window.addEventListener('beforeunload', e => { if (!$('viewEdit').classList.contains('hide') && changed().n) { e.preventDefault(); e.returnValue = ''; } });
+
+  async function start() {
+    view('viewWait'); $('repoName').textContent = (window.SEMS_PRICES || {}).repo || '';
+    if (!P.configured()) return view('viewOff');
+    if (!(window.crypto && crypto.subtle)) { $('offText').textContent = 'This browser cannot lock and unlock the price admin. Open this page over https in a current browser.'; return view('viewOff'); }
+    try {
+      const s = await api.lockState();
+      if (s === 'norepo') return view('viewOff');
+      hasLock = s === 'ready'; if (hasLock) { view('viewSign'); $('password').focus(); } else showSetup(false);
+    } catch (e) { $('offText').textContent = 'The price file could not be reached: ' + e.message; view('viewOff'); }
+  }
+  $('btnRetry').addEventListener('click', start);
+  start();
+})();
+</script>
+</body>
+</html>
