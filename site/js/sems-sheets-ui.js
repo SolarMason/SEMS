@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  let sheets = [], active = 0, stamp = '';
+  let sheets = [], active = 0, stamp = '', model = null;
   function css() {
     if ($('sheetCss')) return;
     const st = document.createElement('style'); st.id = 'sheetCss';
@@ -29,17 +29,15 @@
   function collect(state, calc) {
     const plan = buildSitePlan(state), d = window.SEMSStructUI ? SEMSStructUI.current() : null;
     const panel = (typeof PANELS !== 'undefined' && PANELS.find(p => p.id === state.panelModel)) || null;
-    const inv = calc.inverter || {}, lat = parseFloat(($('siteLatitude') || {}).value);
+    const lat = parseFloat(($('siteLatitude') || {}).value);
     let shade = null; try { if (isFinite(lat) && plan.rows.length) shade = calcShading({ latitude: lat, tiltAngle: state.tiltAngle, panelLength: state.panelLength, rowSpacing: state.rowSpacing, layoutRowGap: state.layoutRowGap, rearShare: rearRowShare(plan) }); } catch (e) { shade = null; }
-    const optimizers = state.optimizerEnabled ? calc.totalPanels : 0;
-    const elec = inv.acKw ? SEMSSheets.electrical({ service: calc.inverterAuto ? state.serviceType : 'auto', inverterNotes: inv.notes, inverterAcKw: inv.acKw, inverterCount: calc.inverterCount, dcKw: calc.totalDcKw, modules: calc.totalPanels, optimizers: optimizers }) : null;
     const has10 = calc.count10 > 0; let stock = null; try { stock = postLengthFor(state, has10 ? '10' : '8'); } catch (e) { stock = null; }
     const rackLb = d && d.input && d.input.rackLbPerSection ? Math.round(d.input.rackLbPerSection * calc.sectionCount) : 0;
     return {
       project: { name: state.projectName, customer: state.customerName, site: state.siteName, address: state.siteAddress, job: state.jobNumber, by: state.preparedBy, date: state.projectDate },
-      state: state, panel: { name: panel ? panel.manufacturer + ' ' + panel.model : 'Custom module' }, plan: plan, struct: d, shade: shade, elec: elec, inverterAcKw: inv.acKw || 0,
+      state: state, panel: { name: panel ? panel.manufacturer + ' ' + panel.model : 'Custom module' }, plan: plan, struct: d, shade: shade,
       foundationText: d ? SEMSStruct.foundationText(d) : '', stockPostFt: d && d.foundation.type !== 'ballast' && d.foundation.type !== 'ground-screw' ? stock : null,
-      calc: { modules: calc.totalPanels, dcKw: calc.totalDcKw, inverterCount: calc.inverterCount, inverterModel: (inv.manufacturer ? inv.manufacturer + ' ' : '') + (inv.model || '—'), optimizers: optimizers, count8: calc.count8, count10: calc.count10, rackLb: rackLb }
+      calc: { modules: calc.totalPanels, dcKw: calc.totalDcKw, count8: calc.count8, count10: calc.count10, rackLb: rackLb }
     };
   }
   function show() {
@@ -52,7 +50,8 @@
   function render(state, calc) {
     if (!$('sheetView') || !window.SEMSSheets) return;
     css();
-    try { sheets = calc && calc.sectionCount ? SEMSSheets.build(collect(state, calc)) : []; }
+    model = null;
+    try { if (calc && calc.sectionCount) { model = collect(state, calc); sheets = SEMSSheets.build(model); } else sheets = []; }
     catch (e) { console.warn('Sheets:', e); sheets = []; const v = $('sheetView'); if (v) { $('sheetTabs').innerHTML = ''; v.innerHTML = '<p class="hint" style="padding:16px;margin:0">The sheets could not be drawn: ' + String(e.message || e).replace(/[<>&]/g, '') + '</p>'; } return; }
     stamp = (state.projectName || 'SEMS project').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'SEMS-project';
     show();
@@ -64,6 +63,14 @@
   }
   function downloadOne() { if (!sheets.length) return note('Add at least one section first.'); const x = sheets[active]; save(stamp + '-' + x.id + '.svg', x.svg); note('Saved sheet ' + x.id + '.'); }
   function downloadAll() { if (!sheets.length) return note('Add at least one section first.'); sheets.forEach((x, i) => setTimeout(() => save(stamp + '-' + x.id + '.svg', x.svg), i * 250)); note('Saving ' + sheets.length + ' sheets. Your browser may ask to allow several downloads.'); }
+  /* The structural design as one data file, for the electrical design and permit set in Solar Mason. */
+  function handoff() {
+    if (!model || !window.SEMSHandoff) return note('Add at least one section first.');
+    const text = JSON.stringify(SEMSHandoff.build(model), null, 2);
+    const b = new Blob([text], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a');
+    a.href = u; a.download = stamp + '-structural-design.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(u), 1000);
+    note('Saved the design file for Solar Mason.');
+  }
   function print() {
     if (!sheets.length) return note('Add at least one section first.');
     css();
@@ -78,7 +85,7 @@
   }
   document.addEventListener('DOMContentLoaded', () => {
     const tabs = $('sheetTabs'); if (tabs) tabs.addEventListener('click', e => { const b = e.target.closest('.sh-tab'); if (!b) return; active = +b.dataset.i; show(); });
-    [['btnSheetPrint', print], ['btnSheetOne', downloadOne], ['btnSheetAll', downloadAll]].forEach(([id, fn]) => { const b = $(id); if (b) b.addEventListener('click', fn); });
+    [['btnSheetPrint', print], ['btnSheetOne', downloadOne], ['btnSheetAll', downloadAll], ['btnHandoff', handoff]].forEach(([id, fn]) => { const b = $(id); if (b) b.addEventListener('click', fn); });
   });
-  window.SEMSSheetsUI = { render: render, print: print, current: () => sheets, select: i => { active = i; show(); } };
+  window.SEMSSheetsUI = { render: render, print: print, current: () => sheets, select: i => { active = i; show(); }, handoff: handoff, model: () => model };
 })();

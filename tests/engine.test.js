@@ -6,7 +6,7 @@ const E = require('../site/js/sems-engine.js');
 const state = (o) => Object.assign({
   panelModel: 'canadian-430', panelWattage: 430, panelLength: 74.8, panelWidth: 41.3,
   rowSpacing: 6, sectionSpacing: 6, layoutRowGap: 120, tiltAngle: 25, groundClearance: 24,
-  inverterModel: 'auto', optimizerEnabled: true, wasteFactor: 0, extraHardware: false, miscAdders: false,
+  wasteFactor: 0, extraHardware: false, miscAdders: false,
   postType: 'w6x9', foundationType: 'driven-pile'
 }, o || {});
 const row = (n, type) => ({ rowId: 1, sections: Array.from({ length: n }, (_, i) => ({ id: 's' + i, type: type || '10' })) });
@@ -70,7 +70,7 @@ test('no invented part numbers: a line has a cut-sheet number or is marked pendi
   const s = state(), bom = E.generateBom(s, E.calculateProjectTotals(s, [row(4)]));
   const real = new Set(Object.values(E.BOM_ITEMS).map(i => i.sku).filter(Boolean));
   bom.forEach(l => {
-    if (l.key === 'modules' || l.key === 'inverter') return assert.ok(l.partNumber.length > 3);
+    if (l.key === 'modules') return assert.ok(l.partNumber.length > 3);
     assert.ok(l.skuPending ? l.partNumber === '\u2014' : real.has(l.partNumber), l.item + ' -> ' + l.partNumber);
   });
   assert.equal(line(bom, 'modules').partNumber, 'CS6R-430MS');
@@ -86,19 +86,6 @@ test('waste factor: 0 means 0, and only eligible lines grow', () => {
   assert.ok(line(b5, 'midClamp').finalQty > line(b5, 'midClamp').baseQty);
   assert.equal(line(b5, 'mainRail10').finalQty, line(b5, 'mainRail10').baseQty);
   assert.equal(line(b5, 'modules').finalQty, 100);
-});
-
-test('auto inverter sizing scales with the array', () => {
-  for (const kw of [8, 60, 254, 1000, 5000]) {
-    const p = E.pickInverter(kw);
-    assert.ok(p.count >= 1 && p.count <= 20, kw + ' kW -> ' + p.count + ' x ' + p.inverter.model);
-    assert.ok(p.count * p.inverter.dcMaxKw >= kw, 'covers the array');
-    if (kw >= 60) assert.ok(p.dcAcRatio >= 1.0 && p.dcAcRatio <= 1.5, 'ratio ' + p.dcAcRatio);
-  }
-  assert.ok(E.pickInverter(254).inverter.acKw >= 100, 'no home inverters on a 254 kW array');
-  const c = E.calculateProjectTotals(state({ inverterModel: 'se11400h' }), [row(10)]);
-  assert.equal(c.inverter.id, 'se11400h', 'an explicit choice is respected');
-  assert.equal(c.inverterAuto, false);
 });
 
 test('load per post uses real geometry', () => {
@@ -222,23 +209,6 @@ test('hardware kits follow posts and sections', () => {
   for (const k of ['rackAssyHardware', 'sideRailHardware', 'spacerKit', 'groundLug', 'wireMgmt']) assert.equal(line(bom, k).baseQty, 6, k);
 });
 
-test('inverter pick respects the electrical service', () => {
-  const single = E.pickInverter(87.75, 'single');
-  assert.deepEqual([single.count, single.inverter.model], [6, 'SE11400H-US']);
-  assert.ok(Math.abs(single.dcAcRatio - 1.283) < 0.01);
-  assert.equal(E.inverterService(single.inverter), 'single');
-  const three = E.pickInverter(87.75, 'three');
-  assert.equal(E.inverterService(three.inverter), 'three');
-  assert.equal(three.count, 1);
-  assert.equal(E.pickInverter(87.75).inverter.model, E.pickInverter(87.75, 'auto').inverter.model);
-  const st = state({ panelModel: 'mission-585', panelWattage: 585, panelLength: 89.7, panelWidth: 44.6, serviceType: 'single' });
-  const c = E.calculateProjectTotals(st, [row(8), row(7)]);
-  assert.equal(c.totalDcKw, 87.75);
-  assert.deepEqual([c.inverterCount, c.inverter.model], [6, 'SE11400H-US']);
-  // a hand-picked model is never overridden by the service filter
-  assert.equal(E.resolveInverter('se66k', 87.75, 'single').inverter.model, 'SE66.6K-USS');
-});
-
 /* ───────── structural package ───────── */
 const S = require('../site/js/sems-structural.js');
 const sbase = (o) => Object.assign({ panelLength: 89.7, panelWidth: 44.6, moduleLb: 71, tiltAngle: 30, groundClearance: 19, rowSpacing: 1, sectionType: '10',
@@ -353,60 +323,77 @@ test('structural: a heavier post section lowers bending use, and the list is lig
   assert.ok(S.design(sbase({ pierDepthFt: 8, pierProjectionIn: 18 })).pier.upliftResist > S.design(sbase({ pierDepthFt: 8, pierProjectionIn: 0 })).pier.upliftResist);
 });
 
-test('sheets: electrical summary matches hand calculation', () => {
-  const e = SH.electrical({ service: 'single', inverterNotes: 'HD-Wave single-phase residential', inverterAcKw: 11.4, inverterCount: 6, dcKw: 87.75, modules: 150, optimizers: 150 });
-  assert.equal(e.volts, 240); assert.equal(e.ampsEach, 47.5); assert.equal(e.ocpdEach, 60);        // 59.4 A continuous
-  assert.equal(e.ampsTotal, 285); assert.equal(e.ocpdMain, 400);                                    // 356.3 A continuous
-  assert.ok(Math.abs(e.dcAc - 1.2829) < 1e-3); assert.equal(e.modulesPerInverter, 25);
-  const t = SH.electrical({ service: 'three', inverterNotes: 'Synergy commercial, 480V', inverterAcKw: 66.6, inverterCount: 1, dcKw: 87.75, modules: 150 });
-  assert.ok(Math.abs(t.ampsEach - 66600 / (Math.sqrt(3) * 480)) < 1e-9); assert.equal(t.ocpdEach, 110); assert.equal(t.voltsAssumed, false);
-  assert.equal(SH.electrical({ service: 'three', inverterNotes: 'Three-phase commercial', inverterAcKw: 20, inverterCount: 2, dcKw: 50, modules: 100 }).voltsAssumed, true);
-  assert.equal(SH.electrical({ service: 'three', inverterNotes: 'Three-phase, 208V residential', inverterAcKw: 10, inverterCount: 1, dcKw: 12, modules: 20 }).volts, 208);
-  assert.equal(SH.ftin(248), "20'-8\""); assert.equal(SH.ftin(109.2), "9'-1¼\""); assert.equal(SH.ftin(0), "0'-0\"");
-  assert.equal(SH.nextOcpd(60), 60); assert.equal(SH.nextOcpd(60.1), 70);
-});
-
-test('sheets: five sheets are produced with the design numbers on them', () => {
+test('sheets: four structural sheets are produced with the design numbers on them', () => {
   const st = state({ panelWattage: 585, panelLength: 89.7, panelWidth: 44.6, tiltAngle: 30, groundClearance: 19, rowSpacing: 1, layoutRowGap: 180 });
   const layout = [row(8), row(7)], c = E.calculateProjectTotals(st, layout), plan = E.buildSitePlan(st, layout);
   const d = S.design(sbase({ isolatedPole: true }));
   const model = f => ({ project: { name: 'Test <job>' }, state: st, panel: { name: 'Module' }, plan: plan, struct: f || d, shade: E.calcShading({ latitude: 41.4, tiltAngle: 30, panelLength: 89.7, rowSpacing: 1, layoutRowGap: 180 }),
-    elec: SH.electrical({ service: 'single', inverterNotes: 'single-phase', inverterAcKw: 11.4, inverterCount: 6, dcKw: c.totalDcKw, modules: c.totalPanels }), inverterAcKw: 11.4, foundationText: S.foundationText(f || d), stockPostFt: 15,
-    calc: { modules: c.totalPanels, dcKw: c.totalDcKw, inverterCount: 6, inverterModel: 'SE11400H-US', optimizers: 0, count8: 0, count10: 15, rackLb: 0 } });
+    foundationText: S.foundationText(f || d), stockPostFt: 15,
+    calc: { modules: c.totalPanels, dcKw: c.totalDcKw, count8: 0, count10: 15, rackLb: 0 } });
   const out = SH.build(model());
-  assert.deepEqual(out.map(x => x.id), ['G-1', 'S-1', 'S-2', 'S-3', 'E-1']);
+  assert.deepEqual(out.map(x => x.id), ['G-1', 'S-1', 'S-2', 'S-3']);
   out.forEach(x => { assert.ok(x.svg.startsWith('<svg') && x.svg.endsWith('</svg>')); assert.ok(!/NaN|undefined|Infinity/.test(x.svg), x.id + ' has a bad number'); assert.match(x.svg, /PRELIMINARY/); assert.ok(!x.svg.includes('<job>'), 'text is escaped'); });
   assert.match(out[1].svg, /165'-4&quot; post to post/);          // 8 × 248 in
   assert.match(out[1].svg, /20'-8&quot;/);
   assert.match(out[2].svg, /9'-1¼&quot; top edge/);
   assert.match(out[2].svg, /36 in dia/);
-  assert.match(out[4].svg, /47\.5 A each/);
+  // structural only: nothing electrical is drawn or calculated
+  out.forEach(x => assert.ok(!/inverter|breaker|single-line|optimizer| A each/i.test(x.svg), x.id + ' mentions electrical equipment'));
+  assert.match(out[0].svg, /Solar Mason/);
+  assert.equal(SH.electrical, undefined);
   // every foundation type draws, and no plan means no sheets
   ['driven-pile', 'ground-screw', 'ballast'].forEach(f => SH.build(model(S.design(sbase({ foundationType: f })))).forEach(x => assert.ok(!/NaN|undefined|Infinity/.test(x.svg), f + ' ' + x.id)));
   assert.deepEqual(SH.build({ plan: { rows: [] } }), []);
-  const one = Object.assign(model(), { plan: E.buildSitePlan(st, [row(1)]), struct: null, shade: null, elec: null });
+  const one = Object.assign(model(), { plan: E.buildSitePlan(st, [row(1)]), struct: null, shade: null });
   SH.build(one).forEach(x => assert.ok(!/NaN|undefined|Infinity/.test(x.svg), 'bare model ' + x.id));
 });
 
-test('review fixes: inverter auto-pick, hand-picked inverter service, shading on a single row', () => {
-  // microinverters are never chosen automatically
-  [0.86, 3.44, 5.16, 6.88].forEach(kw => ['single', 'three', undefined].forEach(sv => assert.ok(E.pickInverter(kw, sv).inverter.acKw >= 1, kw + ' ' + sv)));
-  // a hand-picked inverter keeps its own phase and voltage on the sheets
-  const e = SH.electrical({ service: 'auto', inverterNotes: 'Synergy large commercial, 480V', inverterAcKw: 100, inverterCount: 1, dcKw: 120, modules: 240 });
-  assert.equal(e.volts, 480); assert.equal(e.phases, 3); assert.ok(Math.abs(e.ampsEach - 120.28) < 0.01); assert.equal(e.ocpdEach, 175);
-  const h = SH.electrical({ service: 'auto', inverterNotes: 'HD-Wave single-phase residential', inverterAcKw: 7.6, inverterCount: 1, dcKw: 9, modules: 20 });
-  assert.equal(h.phases, 1); assert.ok(Math.abs(h.ampsEach - 31.67) < 0.01); assert.equal(h.ocpdEach, 40);
+test('review fixes: shading on a single row, hemisphere, section gap', () => {
   // one row: no row-shading table; southern hemisphere: the section looks east
   const st = state({ layoutRowGap: 60 }), d = S.design(sbase());
   const mk = (layout, lat) => { const plan = E.buildSitePlan(st, layout), c = E.calculateProjectTotals(st, layout);
-    return SH.build({ project: {}, state: st, panel: { name: 'p' }, plan: plan, struct: d, shade: E.calcShading({ latitude: lat, tiltAngle: 25, panelLength: 74.8, rowSpacing: 6, layoutRowGap: 60, rearShare: E.rearRowShare(plan) }), elec: null, inverterAcKw: 0, foundationText: S.foundationText(d),
-      calc: { modules: c.totalPanels, dcKw: c.totalDcKw, inverterCount: 1, inverterModel: 'x', optimizers: 0, count8: 0, count10: c.count10, rackLb: 0 } }); };
+    return SH.build({ project: {}, state: st, panel: { name: 'p' }, plan: plan, struct: d, shade: E.calcShading({ latitude: lat, tiltAngle: 25, panelLength: 74.8, rowSpacing: 6, layoutRowGap: 60, rearShare: E.rearRowShare(plan) }), foundationText: S.foundationText(d),
+      calc: { modules: c.totalPanels, dcKw: c.totalDcKw, count8: 0, count10: c.count10, rackLb: 0 } }); };
   assert.ok(!/ROW SHADING/.test(mk([row(3)], 41.4)[0].svg));
   assert.ok(/ROW SHADING/.test(mk([row(3), row(3)], 41.4)[0].svg));
   assert.match(mk([row(3), row(3)], 41.4)[2].svg, /LOOKING WEST/);
   assert.match(mk([row(3), row(3)], -33)[2].svg, /LOOKING EAST/);
   // a section gap other than 6 in is called out on G-1
   const odd = state({ sectionSpacing: 12 }), plan = E.buildSitePlan(odd, [row(3)]);
-  const g1 = SH.build({ project: {}, state: odd, panel: { name: 'p' }, plan: plan, struct: d, shade: null, elec: null, inverterAcKw: 0, foundationText: '', calc: { modules: 30, dcKw: 12.9, inverterCount: 1, inverterModel: 'x', optimizers: 0, count8: 0, count10: 3, rackLb: 0 } })[0].svg;
+  const g1 = SH.build({ project: {}, state: odd, panel: { name: 'p' }, plan: plan, struct: d, shade: null, foundationText: '', calc: { modules: 30, dcKw: 12.9, count8: 0, count10: 3, rackLb: 0 } })[0].svg;
   assert.match(g1, /21'-2&quot; \(10\.0: 242 in rail \+ 12 in\)/); assert.match(g1, /ADEQUATE:/);
+});
+
+test('structural only: the engine holds no electrical equipment', () => {
+  assert.equal(E.INVERTERS, undefined); assert.equal(E.pickInverter, undefined);
+  const c = E.calculateProjectTotals(state(), [row(3)]);
+  ['inverter', 'inverterCount', 'dcAcRatio'].forEach(k => assert.ok(!(k in c), k));
+  assert.ok(!('optimizers' in c.totals));
+  const bom = E.generateBom(state(), c);
+  assert.ok(!bom.some(l => /inverter|optimizer/i.test(l.item + ' ' + l.category)));
+  assert.ok(!E.CATEGORY_ORDER.some(x => /inverter|MLPE/i.test(x)));
+});
+
+test('hand-off file: the structural design, no electrical', () => {
+  const H = require('../site/js/sems-handoff.js');
+  const st = state({ panelModel: 'mission-585', panelWattage: 585, panelLength: 89.7, panelWidth: 44.6, layoutRowGap: 300, projectName: 'Demo' });
+  const layout = [row(4), { rowId: 2, sections: [{ id: 'a', type: '10' }, { id: 'b', type: '10' }] }];
+  const c = E.calculateProjectTotals(st, layout), plan = E.buildSitePlan(Object.assign({}, st, { layout: layout }), layout);
+  const d = S.design(sbase());
+  const f = H.build({ project: { name: 'Demo' }, state: st, panel: { name: 'Mission 585' }, plan: plan, struct: d, shade: null, foundationText: S.foundationText(d), stockPostFt: 12,
+    calc: { modules: c.totalPanels, dcKw: c.totalDcKw, count8: c.count8, count10: c.count10 } });
+  assert.equal(f.format, 'sems-structural-design'); assert.equal(f.version, 1);
+  assert.equal(f.electrical, null); assert.match(f.scope.electrical, /Solar Mason/);
+  assert.ok(!/inverter|breaker|optimizer/i.test(JSON.stringify(f)));
+  assert.equal(f.array.modules, c.totalPanels); assert.equal(f.array.rows.length, plan.rows.length);
+  assert.equal(f.array.rows.reduce((a, r) => a + r.postsXIn.length, 0), c.totals.posts);
+  assert.equal(f.array.rows.reduce((a, r) => a + r.sections.reduce((b, s) => b + s.modules, 0), 0), c.totalPanels);
+  assert.deepEqual(f.array.rows[0].postsXIn.slice(0, 2).map(x => Math.round(x)), [0, Math.round(plan.rows[0].sections[0].widthIn + 6)]);
+  assert.equal(f.structural.loadsPerPost.windUpLb, Math.round(d.loads.windUp));
+  assert.equal(f.structural.designForcesPerPost.momentLbFt, Math.round(d.comb.moment));
+  assert.equal(f.structural.preliminary, true); assert.equal(f.status, 'preliminary');
+  assert.ok(f.module.weightLb > 20 && f.module.weightLb < 120, 'module weight is filled in');
+  assert.ok(f.structural.unverifiedReferences.length > 0 && f.structural.unverifiedReferences.every(x => typeof x === 'string'));
+  assert.equal(JSON.stringify(f), JSON.stringify(JSON.parse(JSON.stringify(f))), 'plain data');
+  assert.equal(H.build({}).array.rows.length, 0);
 });

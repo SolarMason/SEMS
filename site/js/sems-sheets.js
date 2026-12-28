@@ -1,8 +1,8 @@
 /* SEMS engineering sheets · a dimensioned drawing set generated from the design.
    build(model) is pure (no page access) and returns [{ id, title, svg }], one 17 x 11 in sheet each:
-     G-1 design data · S-1 array plan · S-2 section and foundation · S-3 calculations · E-1 single-line diagram
-   Every number on a sheet comes from the engine (geometry), the structural module (loads, foundation)
-   or electrical() below. Sheets are stamped PRELIMINARY while any code value used is unverified. */
+     G-1 design data · S-1 array plan · S-2 section and foundation · S-3 calculations
+   Structural only: electrical design is handed off to Solar Mason (see handoff/solar-mason in the repository).
+   Every number on a sheet comes from the engine (geometry) or the structural module (loads, foundation). Sheets are stamped PRELIMINARY while any code value used is unverified. */
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
   else root.SEMSSheets = factory();
@@ -74,22 +74,6 @@
       T(x, y + 20, 'Scale on a 17 × 11 in print: 1 in = ' + n(96 / pxPerIn / 12, 1) + ' ft', { size: 9, fill: SOFT });
   }
 
-  /* ───────── electrical summary (single-line diagram numbers) ───────── */
-  const STD_OCPD = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000, 1200, 1600, 2000, 2500, 3000, 4000, 5000, 6000];
-  const nextOcpd = a => STD_OCPD.find(x => x >= a - 1e-9) || null;
-  function electrical(e) {
-    const notes = String(e.inverterNotes || ''), single = e.service === 'single' || (e.service !== 'three' && /single-phase|Residential string|Microinverter/i.test(notes) && !/3-phase/i.test(notes));
-    let volts, assumed = false;
-    if (single) volts = 240; else if (/208/.test(notes)) volts = 208; else if (/480/.test(notes)) volts = 480; else { volts = 480; assumed = true; }
-    const each = e.inverterAcKw * 1000 / (single ? volts : Math.sqrt(3) * volts), cont = each * 1.25, count = e.inverterCount, total = each * count, totalCont = total * 1.25;
-    return {
-      phases: single ? 1 : 3, volts: volts, voltsAssumed: assumed, service: single ? '120/240 V single-phase' : volts + ' V three-phase',
-      ampsEach: each, contEach: cont, ocpdEach: nextOcpd(cont), ampsTotal: total, contTotal: totalCont, ocpdMain: nextOcpd(totalCont),
-      dcKw: e.dcKw, acKw: e.inverterAcKw * count, dcAc: e.inverterAcKw * count > 0 ? e.dcKw / (e.inverterAcKw * count) : 0,
-      modules: e.modules, modulesPerInverter: count > 0 ? e.modules / count : 0, count: count, optimizers: e.optimizers || 0
-    };
-  }
-
   /* ───────── sheet frame and title block ───────── */
   function frame(m, id, title, body, note) {
     const x = W - M - TB, p = m.project || {}, prelim = !m.struct || m.struct.preliminary;
@@ -116,13 +100,12 @@
 
   /* ───────── G-1 design data ───────── */
   function sheetData(m) {
-    const st = m.state, d = m.struct, c = m.calc, pl = m.plan, sh = m.shade, e = m.elec; let s = '';
+    const st = m.state, d = m.struct, c = m.calc, pl = m.plan, sh = m.shade; let s = '';
     const colW = Math.floor((AW - 28) / 3), xs = [AX, AX + colW + 14, AX + 2 * (colW + 14)], ys = [AY, AY, AY];
     const put = (col, title, rows, o) => { const t = table(xs[col], ys[col], [Math.round(colW * 0.46), colW - Math.round(colW * 0.46)], rows, Object.assign({ title: title, bold: [1] }, o || {})); s += t.svg; ys[col] += t.h + 12; };
     put(0, 'SYSTEM', [
       ['Modules', n(c.modules) + ' × ' + (m.panel.name || '') + ' (' + n(st.panelWattage) + ' W)'],
-      ['DC rating', n(c.dcKw, 2) + ' kW'], ['AC rating', e ? n(e.acKw, 1) + ' kW · DC/AC ' + n(e.dcAc, 2) : '—'],
-      ['Inverters', c.inverterCount + ' × ' + c.inverterModel], ['Optimizers', c.optimizers ? n(c.optimizers) : 'none'],
+      ['Array rating', n(c.dcKw, 2) + ' kW DC (module nameplate)'],
       ['Sections', n(pl.sectionCount) + ' (' + c.count8 + ' × 8.0, ' + c.count10 + ' × 10.0) in ' + pl.rows.length + ' row' + (pl.rows.length === 1 ? '' : 's')],
       ['Posts', n(pl.postCount)], ['Racking weight', c.rackLb ? n(c.rackLb) + ' lb' : '—']]);
     put(0, 'MODULE', [['Size', st.panelLength + ' × ' + st.panelWidth + ' in'], ['Area', n(st.panelLength * st.panelWidth / 144, 1) + ' sq ft'], ['Weight used', d && d.input.moduleLb ? d.input.moduleLb + ' lb' : '2.5 psf (estimate)'], ['Orientation on table', '2 high, portrait']]);
@@ -161,13 +144,13 @@
       ['Latitude', n(Math.abs(sh.latitude), 1) + '° ' + (sh.hemisphere === 'south' ? 'S' : 'N')], ['Noon sun, shortest day', n(sh.shortestDay.noonSunAltitudeDeg, 1) + '° above the horizon'],
       ['Rear row shaded at noon, shortest day', n(sh.shortestDay.noonShadedPct, 0) + '%'], ['Gap to stay clear 9 am to 3 pm', sh.minGapIn.nineToThree == null ? 'not reachable' : ftin(sh.minGapIn.nineToThree)],
       ['Gap as designed', ftin(sh.rowGapIn)], ['Yearly output lost to row shading', n(sh.arrayLossPct, 1) + '%']]);
-    if (e) put(2, 'ELECTRICAL', [['Service', e.service + (e.voltsAssumed ? ' (assumed)' : '')], ['Output current per inverter', n(e.ampsEach, 1) + ' A'], ['Total output current', n(e.ampsTotal, 1) + ' A'], ['Smallest breaker: inverter · combined', (e.ocpdEach || '—') + ' A · ' + (e.ocpdMain || '—') + ' A']]);
+    put(2, 'SCOPE', [['Structural', 'This set: racking layout, loads, foundation and post.'], ['Electrical', 'Not part of this set. Electrical design and the permit-ready plan set are by Solar Mason (solarmason.com).']]);
     put(2, 'SHEET INDEX', m.sheetList.map(x => [x.id, x.title]), { bold: [0] });
     put(2, 'NOTES', [
       ['1', 'Dimensions are to rail ends and post centres. Posts stand 3 in beyond the frame at each row end and midway in the 6 in gap between frames.'],
       ['2', 'Loads and foundation sizes are from the SEMS structural calculation, sheet S-3. Wind along the row, torsion, connections, corrosion, seismic and deflection are not checked.'],
       ['3', 'Soil values are presumptive unless a geotechnical report is on file. Confirm on site before construction.'],
-      ['4', 'Electrical values are a summary for coordination. Conductor, grounding and protection design is by the electrical engineer.'],
+      ['4', 'Electrical design is outside this set and is by Solar Mason. Module quantity and nameplate rating are shown for reference only.'],
       ['5', 'This set is produced by the SEMS Array Configurator as an aid to a licensed Professional Engineer and is not valid for permit without a seal.']], { bold: [] });
     return s;
   }
@@ -332,52 +315,16 @@
     return s;
   }
 
-  /* ───────── E-1 single-line diagram ───────── */
-  function sheetSld(m) {
-    const e = m.elec, c = m.calc; let s = T(AX, AY + 4, 'SINGLE-LINE DIAGRAM', { size: 15, weight: 800, fill: BLUE });
-    if (!e) return s + T(AX, AY + 40, 'Choose an inverter to draw the diagram.', { size: 12 });
-    const y = AY + 110, bw = 150, bh = 84, gap = (AW - 6 * bw) / 5, bx = i => AX + i * (bw + gap);
-    const box = (i, title, lines, fill) => { let b = R(bx(i), y, bw, bh, { fill: fill || '#f3f4f6', w: 1.4 }) + T(bx(i) + bw / 2, y + 20, title, { size: 11, weight: 700, anchor: 'middle' }); lines.forEach((t, k) => { b += T(bx(i) + bw / 2, y + 38 + k * 13, t, { size: 10, anchor: 'middle', fill: SOFT }); }); return b; };
-    const wire = (i, top, bottom) => L(bx(i) + bw, y + bh / 2, bx(i + 1), y + bh / 2, { w: 2 }) + T(bx(i) + bw + gap / 2, y + bh / 2 - 10, top, { size: 10, weight: 600, anchor: 'middle' }) + T(bx(i) + bw + gap / 2, y + bh / 2 + 18, bottom || '', { size: 9, anchor: 'middle', fill: SOFT });
-    const per = e.modulesPerInverter;
-    s += box(0, 'PV MODULES', [n(e.modules) + ' × ' + n(m.state.panelWattage) + ' W', n(e.dcKw, 2) + ' kW DC', (m.panel.name || '').slice(0, 24)], '#dbe7f5');
-    s += box(1, e.optimizers ? 'OPTIMIZERS' : 'STRINGS', e.optimizers ? [n(e.optimizers) + ' units', '1 per module'] : ['string layout by', 'electrical designer']);
-    s += box(2, 'INVERTER × ' + e.count, [String(c.inverterModel).slice(0, 24), n(m.inverterAcKw, 1) + ' kW AC each', n(per, 1) + ' modules each']);
-    s += box(3, e.count > 1 ? 'AC COMBINER PANEL' : 'AC DISCONNECT', e.count > 1 ? [e.count + ' × ' + (e.ocpdEach || '—') + ' A breakers', 'main ' + (e.ocpdMain || '—') + ' A min.'] : ['fused or breaker', (e.ocpdEach || '—') + ' A min.']);
-    s += box(4, 'DISCONNECT + METER', ['visible, lockable', 'production meter']);
-    s += box(5, 'UTILITY SERVICE', [e.service, e.voltsAssumed ? '(voltage assumed)' : 'point of interconnection'], '#fde8e8');
-    s += wire(0, 'DC', 'module leads') + wire(1, 'DC strings', n(per * m.state.panelWattage / 1000, 1) + ' kW each') + wire(2, n(e.ampsEach, 1) + ' A each', e.volts + ' V, ' + e.phases + '-phase') + wire(3, n(e.ampsTotal, 1) + ' A', n(e.acKw, 1) + ' kW AC') + wire(4, n(e.ampsTotal, 1) + ' A', e.volts + ' V');
-    s += L(bx(2) + bw / 2, y + bh, bx(2) + bw / 2, y + bh + 40, { w: 1.2 }) + L(bx(2) + bw / 2 - 16, y + bh + 40, bx(2) + bw / 2 + 16, y + bh + 40, { w: 1.6 }) + L(bx(2) + bw / 2 - 10, y + bh + 46, bx(2) + bw / 2 + 10, y + bh + 46, { w: 1.4 }) + L(bx(2) + bw / 2 - 4, y + bh + 52, bx(2) + bw / 2 + 4, y + bh + 52, { w: 1.2 }) + T(bx(2) + bw / 2 + 24, y + bh + 48, 'equipment ground', { size: 9, fill: SOFT });
-    const tw = Math.floor((AW - 16) / 2), a = Math.round(tw * 0.42), ph = e.phases === 1;
-    s += table(AX, y + 190, [a, Math.round(tw * 0.36), tw - a - Math.round(tw * 0.36)], [
-      ['Output current per inverter', ph ? 'I = P / V' : 'I = P / (√3 × V)', n(m.inverterAcKw * 1000) + (ph ? ' / ' + e.volts : ' / (1.732 × ' + e.volts + ')') + ' = ' + n(e.ampsEach, 1) + ' A'],
-      ['Continuous current per inverter', '1.25 × I', '1.25 × ' + n(e.ampsEach, 1) + ' = ' + n(e.contEach, 1) + ' A'],
-      ['Smallest inverter breaker', 'next standard size', (e.ocpdEach || '—') + ' A'],
-      ['Total output current', 'N × I', e.count + ' × ' + n(e.ampsEach, 1) + ' = ' + n(e.ampsTotal, 1) + ' A'],
-      ['Continuous total', '1.25 × total', n(e.contTotal, 1) + ' A'],
-      ['Smallest combined breaker', 'next standard size', (e.ocpdMain || '—') + ' A']], { title: 'AC SIDE', head: ['Quantity', 'Formula', 'Result'], bold: [2] }).svg;
-    s += table(AX + tw + 16, y + 190, [a, tw - a], [
-      ['DC rating', n(e.modules) + ' × ' + n(m.state.panelWattage) + ' W = ' + n(e.dcKw, 2) + ' kW'],
-      ['AC rating', e.count + ' × ' + n(m.inverterAcKw, 1) + ' kW = ' + n(e.acKw, 1) + ' kW'],
-      ['DC/AC ratio', n(e.dcKw, 2) + ' / ' + n(e.acKw, 1) + ' = ' + n(e.dcAc, 2)],
-      ['Modules per inverter', n(e.modules) + ' / ' + e.count + ' = ' + n(per, 1)],
-      ['Service', e.service + (e.voltsAssumed ? ' (assumed: confirm with the utility)' : '')]], { title: 'RATINGS', bold: [1] }).svg;
-    wrap('Coordination summary only. The 125% factor for continuous current and the standard breaker sizes follow the National Electrical Code (Articles 690, 705 and 240.6) and are not verified here against the adopted edition. String sizing against module voltage and site temperature, conductor sizes, grounding, rapid shutdown and the interconnection method are by the electrical engineer.', AW - 20, 10)
-      .forEach((t, i) => { s += T(AX, y + 420 + i * 14, t, { size: 10, fill: SOFT }); });
-    return s;
-  }
-
   const SHEETS = [
     { id: 'G-1', title: 'Design data', fn: sheetData },
     { id: 'S-1', title: 'Array plan', fn: sheetPlan, note: 'Posts shown red. Dashed outline is the rail frame; shaded area is the modules.' },
     { id: 'S-2', title: 'Section and foundation', fn: sheetSection, note: 'Drawn to scale from the design values. Red arrows are design forces on one interior post.' },
-    { id: 'S-3', title: 'Structural calculation', fn: sheetCalc },
-    { id: 'E-1', title: 'Single-line diagram', fn: sheetSld }
+    { id: 'S-3', title: 'Structural calculation', fn: sheetCalc }
   ];
   function build(model) {
     const m = Object.assign({}, model); m.sheetList = SHEETS.map(x => ({ id: x.id, title: x.title }));
     if (!m.plan || !m.plan.rows || !m.plan.rows.length) return [];
     return SHEETS.map((x, i) => { m._index = (i + 1) + ' of ' + SHEETS.length; return { id: x.id, title: x.title, svg: frame(m, x.id, x.title, x.fn(m), x.note) }; });
   }
-  return { build: build, electrical: electrical, ftin: ftin, nextOcpd: nextOcpd, SHEETS: SHEETS.map(x => ({ id: x.id, title: x.title })), W: W, H: H };
+  return { build: build, ftin: ftin, SHEETS: SHEETS.map(x => ({ id: x.id, title: x.title })), W: W, H: H };
 });

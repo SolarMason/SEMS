@@ -1,5 +1,21 @@
 # Changelog
 
+## Structural only: electrical removed and packaged for Solar Mason
+
+The tool now does the structure and nothing else. Electrical design, 3D modelling and the permit-ready
+plan set are handed to Solar Mason.
+
+- Removed from the configurator: inverter model, electrical service, optimizer switch, automatic inverter
+  sizing, DC/AC ratio, inverter and optimizer lines in the parts list, quote and spreadsheet, the yearly
+  energy card, the inverter and optimizer cost lines, and the wizard's inverter step.
+- Engineering sheets are now four structural sheets (G-1, S-1, S-2, S-3). The single-line diagram sheet
+  and the electrical table are gone; G-1 states the scope instead.
+- Plan Check no longer checks AC rating, DC/AC ratio, string schedule or optimizer count.
+- New: "Design file for Solar Mason" saves the whole structural design as one data file (layout, every
+  post position, loads, foundation, post).
+- New folder `handoff/solar-mason/` holds the removed electrical code, its tests and a guide. It is not
+  part of the published site.
+
 ## Fixes from a full re-check · 2026-12-27
 
 Found by an independent code review, a 4,000-design stress test and a hand re-derivation. The core structural calculation was confirmed correct; the problems were in what feeds it and what is printed.

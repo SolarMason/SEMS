@@ -3315,9 +3315,6 @@ body.nav-locked {
     </div>
     <hr class="fdiv">
     <div class="fg">
-      <div class="fi"><label for="inverterModel">Inverter Model</label><select id="inverterModel"></select></div>
-      <div class="fi"><label for="serviceType">Electrical Service</label><select id="serviceType"><option value="auto" selected>Any</option><option value="single">Single-phase 120/240 V</option><option value="three">Three-phase</option></select><span class="hint">Limits the automatic inverter choice to units that fit the service.</span></div>
-      <div class="fi toggle"><input type="checkbox" id="optimizerEnabled" checked><label for="optimizerEnabled">MLPE / Optimizers</label></div>
       <div class="fi"><label for="wasteFactor">Waste Factor (%)</label><input type="number" id="wasteFactor" value="3"></div>
       <div class="fi toggle"><input type="checkbox" id="extraHardware"><label for="extraHardware">Extra Hardware Allowance</label></div>
       <div class="fi toggle"><input type="checkbox" id="miscAdders"><label for="miscAdders">Miscellaneous Adders</label></div>
@@ -3556,13 +3553,14 @@ body.nav-locked {
     <span class="tag tag-amber">Preliminary &middot; for engineer review</span>
   </div>
   <div class="cfg-card-body">
-    <p class="hint" style="margin-top:0">A five-sheet drawing set built from this design: design data, dimensioned array plan, section and foundation, the step-by-step calculation, and a single-line diagram. Every number is recalculated when the design changes.</p>
+    <p class="hint" style="margin-top:0">A four-sheet structural drawing set built from this design: design data, dimensioned array plan, section and foundation, and the step-by-step calculation. Electrical design is by Solar Mason. Every number is recalculated when the design changes.</p>
     <div class="sh-tabs" id="sheetTabs" role="tablist" aria-label="Sheets"></div>
     <div class="sh-view" id="sheetView"></div>
     <div class="sh-actions no-print">
       <button type="button" class="btn btn-pri btn-sm" id="btnSheetPrint">Print or save PDF (all sheets, 17 &times; 11 in)</button>
       <button type="button" class="btn btn-out btn-sm" id="btnSheetOne">Download this sheet (SVG)</button>
       <button type="button" class="btn btn-out btn-sm" id="btnSheetAll">Download all sheets (SVG)</button>
+      <button type="button" class="btn btn-out btn-sm" id="btnHandoff" title="One data file with the layout, every post position, loads and foundation">Design file for Solar Mason</button>
       <span>SVG opens in CAD and drawing programs at full precision.</span>
     </div>
   </div>
@@ -3626,8 +3624,7 @@ body.nav-locked {
       <li><strong>Section width:</strong> A section is as wide as its main rail (198 in for 8.0, 242 in for 10.0). Section Spacing is the gap between the rail ends of two sections at their shared post, 6 in by default.</li>
       <li><strong>Clamps:</strong> Mid clamps between adjacent modules in a row. End clamps at outer edges.</li>
       <li><strong>Bonding and wire:</strong> 1 bonding clip per panel, 1 grounding lug and 1 wire clip pack per section. Sections do not use rail splices.</li>
-      <li><strong>Inverter:</strong> &ldquo;Auto&rdquo; picks the unit that covers the array with the fewest inverters at a DC/AC ratio between 1.0 and 1.5. Choosing a model by hand overrides it.</li>
-      <li><strong>Waste:</strong> Applied to structural categories (clamps, wire, fasteners, brackets, bonding). Not to modules, inverters, or optimizers.</li>
+      <li><strong>Waste:</strong> Applied to structural categories (clamps, wire, fasteners, brackets, bonding). Not to modules.</li>
     </ul>
   </div>
 </div>
@@ -3638,7 +3635,6 @@ body.nav-locked {
   <div class="coll-body" id="devBody">
     <ul>
       <li><strong>PANELS[]</strong> &mdash; Panel catalog: id, manufacturer, model, wattage, dimensions.</li>
-      <li><strong>INVERTERS[]</strong> &mdash; Inverter catalog: id, manufacturer, model, acKw, dcMaxKw.</li>
       <li><strong>SECTION_RULES{}</strong> &mdash; BOM rules per section type ("8"/"10").</li>
       <li><strong>BOM_ITEMS{}</strong> &mdash; Item master: name, category, unit, sku, wasteEligible.</li>
       <li><strong>APP_DEFAULTS{}</strong> &mdash; Default form values.</li>
@@ -4898,12 +4894,12 @@ if ('IntersectionObserver' in window) {
 })();
 </script>
 
-<script src="js/sems-engine.js?v=8"></script>
+<script src="js/sems-engine.js?v=9"></script>
 <script>
 /* ══════════ SEMS ARRAY CONFIGURATOR ENGINE ══════════ */
 const FOUNDATIONS=[{id:'ground-screw',name:'Ground Screw'},{id:'driven-pile',name:'Driven Pile (W-Beam)'},{id:'ballast',name:'Ballast Block'}];
 const STRUCTURAL_MEMBERS=[{id:'w-beam',name:'Avans Series W-Beam (W6x9)'},{id:'main-rail',name:'Avans Series Main Rails'},{id:'bearing-rail',name:'Avans Series Bearing Rail'}];
-const APP_DEFAULTS={projectName:'SEMS Demo Project',customerName:'',siteName:'',siteAddress:'',jobNumber:'',preparedBy:'',projectDate:new Date().toISOString().split('T')[0],projectNotes:'',panelModel:'canadian-430',panelWattage:430,panelLength:74.8,panelWidth:41.3,orientation:'portrait',/* locked — portrait only */tiltAngle:25,groundClearance:24,rowSpacing:6,sectionSpacing:6,layoutRowGap:300,foundationType:'driven-pile',postType:'w6x9',beamType:'w-beam',inverterModel:'auto',postLength:'series',optimizerEnabled:true,wasteFactor:3,extraHardware:false,miscAdders:false,engNotes:'',v:3};
+const APP_DEFAULTS={projectName:'SEMS Demo Project',customerName:'',siteName:'',siteAddress:'',jobNumber:'',preparedBy:'',projectDate:new Date().toISOString().split('T')[0],projectNotes:'',panelModel:'canadian-430',panelWattage:430,panelLength:74.8,panelWidth:41.3,orientation:'portrait',/* locked — portrait only */tiltAngle:25,groundClearance:24,rowSpacing:6,sectionSpacing:6,layoutRowGap:300,foundationType:'driven-pile',postType:'w6x9',beamType:'w-beam',postLength:'series',wasteFactor:3,extraHardware:false,miscAdders:false,engNotes:'',v:3};
 let layoutState=[];let _nextSectionId=1;let _nextRowId=1;
 function newSecId(){return 's'+(_nextSectionId++);}function newRowId(){return _nextRowId++;}
 const $=id=>document.getElementById(id);const qs=s=>document.querySelector(s);const qsa=s=>document.querySelectorAll(s);
@@ -4911,10 +4907,10 @@ const numVal=(id,fb)=>{const v=parseFloat($(id).value);return isNaN(v)?(fb||0):v
 const fmt=(n,d)=>{const v=Number(n);return isNaN(v)?'0':v.toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
 function toast(msg,dur){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),dur||2500);}
 const STORAGE_KEY='sems_array_builder_v2';
-function getFormState(){return{projectName:$('projectName').value,customerName:$('customerName').value,siteName:$('siteName').value,siteAddress:$('siteAddress').value,jobNumber:$('jobNumber').value,preparedBy:$('preparedBy').value,projectDate:$('projectDate').value,projectNotes:$('projectNotes').value,panelModel:$('panelModel').value,panelWattage:numVal('panelWattage',430),panelLength:numVal('panelLength',74.8),panelWidth:numVal('panelWidth',41.3),orientation:$('orientation').value,tiltAngle:numVal('tiltAngle',25),groundClearance:numVal('groundClearance',24),rowSpacing:numVal('rowSpacing',6),sectionSpacing:numVal('sectionSpacing',6),layoutRowGap:numVal('layoutRowGap',300),foundationType:$('foundationType').value,postType:$('postType').value,postLength:$('postLength').value,beamType:$('beamType').value,inverterModel:$('inverterModel').value,optimizerEnabled:$('optimizerEnabled').checked,wasteFactor:numVal('wasteFactor',3),extraHardware:$('extraHardware').checked,miscAdders:$('miscAdders').checked,engNotes:$('engNotes').value,site:getSiteFields(),v:3};}
-function setFormState(s){/* Saves from before auto-sizing carried the old silent default (a home inverter); move those to Auto. */if(s&&s.postLength===undefined&&s.inverterModel==='se11400h')s=Object.assign({},s,{inverterModel:'auto'});/* Before v3 a section was drawn only as wide as its modules and 60 in was the untouched default gap; a section is now as wide as its rail, with about a post width between rail ends. */if(s&&!(s.v>=3)&&Number(s.sectionSpacing)===60)s=Object.assign({},s,{sectionSpacing:6});$('projectName').value=s.projectName||'';$('customerName').value=s.customerName||'';$('siteName').value=s.siteName||'';$('siteAddress').value=s.siteAddress||'';$('jobNumber').value=s.jobNumber||'';$('preparedBy').value=s.preparedBy||'';$('projectDate').value=s.projectDate||'';$('projectNotes').value=s.projectNotes||'';$('panelModel').value=s.panelModel||PANELS[0].id;$('panelWattage').value=s.panelWattage||430;$('panelLength').value=s.panelLength||74.8;$('panelWidth').value=s.panelWidth||41.3;$('orientation').value=s.orientation||'portrait';$('tiltAngle').value=s.tiltAngle||25;$('groundClearance').value=s.groundClearance||24;$('rowSpacing').value=s.rowSpacing||6;$('sectionSpacing').value=(s.sectionSpacing===undefined||s.sectionSpacing===null||s.sectionSpacing==='')?6:s.sectionSpacing;$('layoutRowGap').value=s.layoutRowGap||300;$('foundationType').value=s.foundationType||'driven-pile';$('postType').value=s.postType||'w6x9';$('postLength').value=s.postLength||'series';$('beamType').value=s.beamType||'w-beam';$('inverterModel').value=s.inverterModel||'auto';if(!$('inverterModel').value)$('inverterModel').value='auto';$('optimizerEnabled').checked=s.optimizerEnabled!==false;$('wasteFactor').value=(s.wasteFactor===0||s.wasteFactor==='0')?0:(s.wasteFactor||3);$('extraHardware').checked=!!s.extraHardware;$('miscAdders').checked=!!s.miscAdders;$('engNotes').value=s.engNotes||'';if(s.site)setSiteFields(s.site);}
+function getFormState(){return{projectName:$('projectName').value,customerName:$('customerName').value,siteName:$('siteName').value,siteAddress:$('siteAddress').value,jobNumber:$('jobNumber').value,preparedBy:$('preparedBy').value,projectDate:$('projectDate').value,projectNotes:$('projectNotes').value,panelModel:$('panelModel').value,panelWattage:numVal('panelWattage',430),panelLength:numVal('panelLength',74.8),panelWidth:numVal('panelWidth',41.3),orientation:$('orientation').value,tiltAngle:numVal('tiltAngle',25),groundClearance:numVal('groundClearance',24),rowSpacing:numVal('rowSpacing',6),sectionSpacing:numVal('sectionSpacing',6),layoutRowGap:numVal('layoutRowGap',300),foundationType:$('foundationType').value,postType:$('postType').value,postLength:$('postLength').value,beamType:$('beamType').value,wasteFactor:numVal('wasteFactor',3),extraHardware:$('extraHardware').checked,miscAdders:$('miscAdders').checked,engNotes:$('engNotes').value,site:getSiteFields(),v:3};}
+function setFormState(s){/* Before v3 a section was drawn only as wide as its modules and 60 in was the untouched default gap; a section is now as wide as its rail, with about a post width between rail ends. */if(s&&!(s.v>=3)&&Number(s.sectionSpacing)===60)s=Object.assign({},s,{sectionSpacing:6});$('projectName').value=s.projectName||'';$('customerName').value=s.customerName||'';$('siteName').value=s.siteName||'';$('siteAddress').value=s.siteAddress||'';$('jobNumber').value=s.jobNumber||'';$('preparedBy').value=s.preparedBy||'';$('projectDate').value=s.projectDate||'';$('projectNotes').value=s.projectNotes||'';$('panelModel').value=s.panelModel||PANELS[0].id;$('panelWattage').value=s.panelWattage||430;$('panelLength').value=s.panelLength||74.8;$('panelWidth').value=s.panelWidth||41.3;$('orientation').value=s.orientation||'portrait';$('tiltAngle').value=s.tiltAngle||25;$('groundClearance').value=s.groundClearance||24;$('rowSpacing').value=s.rowSpacing||6;$('sectionSpacing').value=(s.sectionSpacing===undefined||s.sectionSpacing===null||s.sectionSpacing==='')?6:s.sectionSpacing;$('layoutRowGap').value=s.layoutRowGap||300;$('foundationType').value=s.foundationType||'driven-pile';$('postType').value=s.postType||'w6x9';$('postLength').value=s.postLength||'series';$('beamType').value=s.beamType||'w-beam';$('wasteFactor').value=(s.wasteFactor===0||s.wasteFactor==='0')?0:(s.wasteFactor||3);$('extraHardware').checked=!!s.extraHardware;$('miscAdders').checked=!!s.miscAdders;$('engNotes').value=s.engNotes||'';if(s.site)setSiteFields(s.site);}
 /* Site-condition inputs are part of the project: saved, restored, undone and shared with everything else. */
-const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check','siteLatitude','stormCat','pierDiameter','pierDepth','moduleWeight','isolatedPole','serviceType','pierProjection','concretePsi','geotechReport'];
+const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check','siteLatitude','stormCat','pierDiameter','pierDepth','moduleWeight','isolatedPole','pierProjection','concretePsi','geotechReport'];
 let SITE_DEFAULTS=null;
 function getSiteFields(){const o={};SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(el)o[id]=el.type==='checkbox'?el.checked:el.value;});return o;}
 function setSiteFields(o){if(!o&&!SITE_DEFAULTS)return;/* a save or template that lacks a field gets the default, not whatever the last project left behind */o=Object.assign({},SITE_DEFAULTS||{},o||{});SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(!el||o[id]===undefined)return;if(el.type==='checkbox')el.checked=!!o[id];else el.value=o[id];});}
@@ -4955,24 +4951,24 @@ function setupCanvasTouchDrag(){qsa('.sec-block').forEach(function(el){el.addEve
 /* Patch renderCanvas to also bind touch events */
 var _origRenderCanvas=renderCanvas;
 renderCanvas=function(){_origRenderCanvas();setupCanvasTouchDrag();};
-function populateDropdowns(){/* Panel dropdown with tier groups */const pTiers=[{label:'Residential / Small Commercial (400–470W)',test:p=>p.wattage<500},{label:'Commercial / Utility (580–600W)',test:p=>p.wattage>=500&&p.wattage<610},{label:'High-Wattage Utility (610W+)',test:p=>p.wattage>=610}];let ph='';pTiers.forEach(t=>{const grp=PANELS.filter(t.test);if(grp.length){ph+='<optgroup label="'+t.label+'">';grp.forEach(p=>{ph+='<option value="'+p.id+'">'+p.manufacturer+' '+p.model+' ('+p.wattage+'W)</option>';});ph+='</optgroup>';}});$('panelModel').innerHTML=ph;/* Inverter dropdown — group by brand then size */const iBrands=[{label:'Enphase Microinverters',test:i=>i.manufacturer==='Enphase'},{label:'SolarEdge — Residential (HD-Wave)',test:i=>i.manufacturer==='SolarEdge'&&i.acKw<=12},{label:'SolarEdge — Commercial (3-Phase)',test:i=>i.manufacturer==='SolarEdge'&&i.acKw>12&&i.acKw<=40},{label:'SolarEdge — Synergy (Large Commercial)',test:i=>i.manufacturer==='SolarEdge'&&i.acKw>40},{label:'Other — Residential (5–12 kW)',test:i=>i.manufacturer!=='Enphase'&&i.manufacturer!=='SolarEdge'&&i.acKw<=15},{label:'Other — Commercial (20–60 kW)',test:i=>i.manufacturer!=='Enphase'&&i.manufacturer!=='SolarEdge'&&i.acKw>15&&i.acKw<=60},{label:'Other — Utility-Scale (100+ kW)',test:i=>i.manufacturer!=='Enphase'&&i.manufacturer!=='SolarEdge'&&i.acKw>60}];let ih='';iBrands.forEach(t=>{const grp=INVERTERS.filter(t.test);if(grp.length){ih+='<optgroup label="'+t.label+'">';grp.forEach(i=>{const lbl=i.acKw<1?(i.acKw*1000)+' VA':i.acKw+' kW';ih+='<option value="'+i.id+'">'+i.manufacturer+' '+i.model+' ('+lbl+')</option>';});ih+='</optgroup>';}});$('inverterModel').innerHTML='<option value="auto">Auto \u2014 sized to the array</option>'+ih;}
+function populateDropdowns(){/* Panel dropdown with tier groups */const pTiers=[{label:'Residential / Small Commercial (400–470W)',test:p=>p.wattage<500},{label:'Commercial / Utility (580–600W)',test:p=>p.wattage>=500&&p.wattage<610},{label:'High-Wattage Utility (610W+)',test:p=>p.wattage>=610}];let ph='';pTiers.forEach(t=>{const grp=PANELS.filter(t.test);if(grp.length){ph+='<optgroup label="'+t.label+'">';grp.forEach(p=>{ph+='<option value="'+p.id+'">'+p.manufacturer+' '+p.model+' ('+p.wattage+'W)</option>';});ph+='</optgroup>';}});$('panelModel').innerHTML=ph;}
 function syncPanelFields(){const p=PANELS.find(p=>p.id===$('panelModel').value);if(p){$('panelWattage').value=p.wattage;$('panelLength').value=p.lengthIn;$('panelWidth').value=p.widthIn;}renderCanvas();}
 function renderCanvas(){const cv=$('canvas');if(layoutState.length===0)layoutState.push({rowId:newRowId(),sections:[]});const _pw=numVal('panelWidth',41.3);const totalSecs=getAllSections().length;const compact=totalSecs>20;let h='';layoutState.forEach((row,ri)=>{const sc=row.sections.length;let rp=0;row.sections.forEach(s=>{rp+=getSectionModuleCount(s.type,_pw).modules;});h+='<div class="row-lane" data-rowid="'+row.rowId+'"><div class="row-head"><span class="row-label">&#9656; Row '+(ri+1)+'</span><div class="row-stats"><span>'+sc+' section'+(sc!==1?'s':'')+'</span><span>'+rp+' panels</span></div><div class="row-actions no-print">';if(layoutState.length>1)h+='<button class="sb-btn del" title="Remove row" onclick="removeRow('+row.rowId+')">&#10005;</button>';h+='</div></div><div class="row-sections'+(sc===0?' empty':'')+'">'; if(sc===0){h+='<span class="row-empty-msg">Drag a section here to start building this row</span>';}else{row.sections.forEach(sec=>{const t=sec.type;const mc=getSectionModuleCount(t,_pw);const ppr=mc.panelsPerRow;const totalMods=mc.modules;const gc=ppr<=4?'g4':'g5';let gridHtml;if(compact){gridHtml='<div class="mini-grid-compact"><span class="mc-count">'+totalMods+'</span></div>';}else{const cells=Array(totalMods).fill(0).map(()=>'<div class="mini-cell"></div>').join('');gridHtml='<div class="mini-grid '+gc+'">'+cells+'</div>';}h+='<div class="sec-block s'+t+'" data-secid="'+sec.id+'" data-type="'+t+'" draggable="true"><div class="sb-actions"><button class="sb-btn" title="Duplicate" onclick="event.stopPropagation();duplicateSection(\''+sec.id+'\')">&#10697;</button><button class="sb-btn del" title="Remove" onclick="event.stopPropagation();removeSectionById(\''+sec.id+'\')">&#10005;</button></div><div class="sb-head"><span class="sb-num">#'+(sec._num||'')+'</span><span class="sb-type">'+t+'.0 Series</span></div>'+gridHtml+'<div class="sb-panels">'+totalMods+' panels &middot; 2&times;'+ppr+'</div></div>';});}h+='</div></div>';});cv.innerHTML=h;setupCanvasDrag();applyCanvasZoom();renderLayoutTotals();autoSave();}
 function applyCanvasZoom(){const cv=$('canvas');const vp=$('canvasViewport');const badge=$('zoomBadge');if(!cv||!vp)return;/* Hide canvas during measurement to prevent flash */cv.style.visibility='hidden';cv.style.transform='scale(1)';const naturalW=cv.scrollWidth;const naturalH=cv.scrollHeight;const vpW=vp.clientWidth;let scale=1;if(naturalW>vpW&&vpW>0){scale=vpW/naturalW;}scale=Math.max(0.18,Math.min(1,scale));cv.style.transform='scale('+scale+')';cv.style.visibility='';vp.style.height=Math.ceil(naturalH*scale)+20+'px';const pct=Math.round(scale*100);badge.textContent=pct+'%';badge.style.opacity=scale<0.99?'1':'0';}
 var _resizeRaf=null;window.addEventListener('resize',function(){if(_resizeRaf)cancelAnimationFrame(_resizeRaf);_resizeRaf=requestAnimationFrame(applyCanvasZoom);});
 function renderLayoutTotals(){const as=getAllSections();const ts=as.length;const c8=as.filter(s=>s.type==='8').length;const c10=as.filter(s=>s.type==='10').length;const _pw=numVal('panelWidth',41.3);const tp=as.reduce((a,s)=>a+getSectionModuleCount(s.type,_pw).modules,0);const w=numVal('panelWattage',430);const dk=(tp*w/1000).toFixed(2);const r=layoutState.filter(r=>r.sections.length>0).length;$('layoutTotals').innerHTML='<div class="lt-item">Rows: <strong>'+r+'</strong></div><div class="lt-item">Sections: <strong>'+ts+'</strong></div><div class="lt-item">8.0 Series: <strong>'+c8+'</strong></div><div class="lt-item">10.0 Series: <strong>'+c10+'</strong></div><div class="lt-item">Total Panels: <strong>'+tp+'</strong></div><div class="lt-item">DC Size: <strong>'+dk+' kW</strong></div>';}
-function renderSummary(state,calc){const panel=PANELS.find(p=>p.id===state.panelModel)||PANELS[0];const bl=generateBom(state,calc);const items=[{l:'Layout Rows',v:calc.layoutRows,u:'',c:''},{l:'Total Sections',v:calc.sectionCount,u:'',c:''},{l:'8.0 Series Sections',v:calc.count8,u:'',c:''},{l:'10.0 Series Sections',v:calc.count10,u:'',c:''},{l:'Total Panels',v:fmt(calc.totalPanels),u:'modules',c:'hi'},{l:'Total DC',v:fmt(calc.totalDcKw,2),u:'kW DC',c:'hi'},{l:'Total DC Watts',v:fmt(calc.totalDcWatts),u:'W',c:'ac'},{l:'Panel',v:panel.model,u:panel.manufacturer,c:''},{l:'Inverter',v:calc.inverter.model,u:calc.inverterCount+' unit(s)'+(calc.inverterAuto?' \u00b7 auto-sized':''),c:''},{l:'Optimizer',v:state.optimizerEnabled?'Enabled':'Off',u:state.optimizerEnabled?calc.totals.optimizers+' units':'\u2014',c:''},{l:'Array Width',v:fmt(calc.maxRowWidthFt,1),u:'ft (longest row)',c:''},{l:'Array Depth',v:fmt(calc.totalDepthFt,1),u:'ft (N-S)',c:''},{l:'Footprint',v:fmt(calc.footprintSqFt,0),u:'sq ft',c:'ac'},{l:'Posts (W-Beam)',v:fmt(calc.totals.posts),u:'shared between sections',c:''},{l:'Racking Weight',v:fmt(bomWeightLb(bl)),u:'lb (catalogued SEMS parts)',c:''},{l:'Est. Rails',v:fmt((calc.totals.bearingRails||0)+(calc.totals.mainRails||0)+(calc.totals.midRails||0)+(calc.totals.sideRails||0)),u:'total',c:''},{l:'Est. Clamps',v:fmt((calc.totals.midClamps||0)+(calc.totals.endClamps||0)),u:'mid+end',c:''},{l:'BOM Lines',v:bl.length,u:'unique',c:''}];$('summaryGrid').innerHTML=items.map(i=>'<div class="scard '+i.c+'"><span class="sl">'+i.l+'</span><span class="sv">'+i.v+'</span><span class="su">'+i.u+'</span></div>').join('');}
-function renderSectionCards(calc){const bds=calc.breakdowns;const el=$('sectionCards');if(!el)return;const mx=50;const show=bds.length<=mx?bds:bds.slice(0,6);let h='';show.forEach(b=>{h+='<div class="sbc"><div class="sbc-head"><span class="sn">Section '+b.sectionNumber+'</span><span class="tag '+(b.type==='8'?'tag-blue':'tag-purple')+'">'+b.type+'.0 Series</span></div><div class="sbc-body">';h+=dr('Modules',b.modules)+dr('Rows',b.rows)+dr('Panels/Row',b.panelsPerRow)+dr('Posts added',b.posts)+dr('Main Rails',b.mainRails)+dr('Mid Rails',b.midRails)+dr('Side Rails',b.sideRails)+dr('Bearing Rails',b.bearingRails)+dr('Diag Braces',b.diagBraces)+dr('Mid Clamps',b.midClamps)+dr('End Clamps',b.endClamps)+dr('Assembly Brackets',b.assemblyBrackets)+dr('Bonding Clips',b.bondingClips)+dr('Ground Lugs',b.groundLugs)+dr('Wire Mgmt',b.wireMgmtPacks);if(b.optimizers>0)h+=dr('Optimizers',b.optimizers);h+='</div></div>';});if(bds.length>mx)h+='<div class="sbc" style="display:flex;align-items:center;justify-content:center;min-height:100px;padding:16px;text-align:center"><div><strong>+ '+(bds.length-6)+' more sections</strong><br><span style="font-size:.76rem;color:var(--cfg-tsec)">All sections listed in BOM below</span></div></div>';el.innerHTML=h;}
+function renderSummary(state,calc){const panel=PANELS.find(p=>p.id===state.panelModel)||PANELS[0];const bl=generateBom(state,calc);const items=[{l:'Layout Rows',v:calc.layoutRows,u:'',c:''},{l:'Total Sections',v:calc.sectionCount,u:'',c:''},{l:'8.0 Series Sections',v:calc.count8,u:'',c:''},{l:'10.0 Series Sections',v:calc.count10,u:'',c:''},{l:'Total Panels',v:fmt(calc.totalPanels),u:'modules',c:'hi'},{l:'Total DC',v:fmt(calc.totalDcKw,2),u:'kW DC',c:'hi'},{l:'Total DC Watts',v:fmt(calc.totalDcWatts),u:'W',c:'ac'},{l:'Panel',v:panel.model,u:panel.manufacturer,c:''},{l:'Array Width',v:fmt(calc.maxRowWidthFt,1),u:'ft (longest row)',c:''},{l:'Array Depth',v:fmt(calc.totalDepthFt,1),u:'ft (N-S)',c:''},{l:'Footprint',v:fmt(calc.footprintSqFt,0),u:'sq ft',c:'ac'},{l:'Posts (W-Beam)',v:fmt(calc.totals.posts),u:'shared between sections',c:''},{l:'Racking Weight',v:fmt(bomWeightLb(bl)),u:'lb (catalogued SEMS parts)',c:''},{l:'Est. Rails',v:fmt((calc.totals.bearingRails||0)+(calc.totals.mainRails||0)+(calc.totals.midRails||0)+(calc.totals.sideRails||0)),u:'total',c:''},{l:'Est. Clamps',v:fmt((calc.totals.midClamps||0)+(calc.totals.endClamps||0)),u:'mid+end',c:''},{l:'BOM Lines',v:bl.length,u:'unique',c:''}];$('summaryGrid').innerHTML=items.map(i=>'<div class="scard '+i.c+'"><span class="sl">'+i.l+'</span><span class="sv">'+i.v+'</span><span class="su">'+i.u+'</span></div>').join('');}
+function renderSectionCards(calc){const bds=calc.breakdowns;const el=$('sectionCards');if(!el)return;const mx=50;const show=bds.length<=mx?bds:bds.slice(0,6);let h='';show.forEach(b=>{h+='<div class="sbc"><div class="sbc-head"><span class="sn">Section '+b.sectionNumber+'</span><span class="tag '+(b.type==='8'?'tag-blue':'tag-purple')+'">'+b.type+'.0 Series</span></div><div class="sbc-body">';h+=dr('Modules',b.modules)+dr('Rows',b.rows)+dr('Panels/Row',b.panelsPerRow)+dr('Posts added',b.posts)+dr('Main Rails',b.mainRails)+dr('Mid Rails',b.midRails)+dr('Side Rails',b.sideRails)+dr('Bearing Rails',b.bearingRails)+dr('Diag Braces',b.diagBraces)+dr('Mid Clamps',b.midClamps)+dr('End Clamps',b.endClamps)+dr('Assembly Brackets',b.assemblyBrackets)+dr('Bonding Clips',b.bondingClips)+dr('Ground Lugs',b.groundLugs)+dr('Wire Mgmt',b.wireMgmtPacks);h+='</div></div>';});if(bds.length>mx)h+='<div class="sbc" style="display:flex;align-items:center;justify-content:center;min-height:100px;padding:16px;text-align:center"><div><strong>+ '+(bds.length-6)+' more sections</strong><br><span style="font-size:.76rem;color:var(--cfg-tsec)">All sections listed in BOM below</span></div></div>';el.innerHTML=h;}
 function dr(l,v){return '<div class="dr"><span class="dl">'+l+'</span><span class="dv">'+v+'</span></div>';}
 function bomFlags(l){return (l.confirm?' <span class="bom-flag">'+(l.confirmLabel||'confirm')+'</span>':'')+(l.skuPending?' <span class="bom-flag bom-flag-sku">part # pending</span>':'');}
 function bomStatus(l){return [l.confirm?(l.confirmLabel||'confirm').toUpperCase():'',l.skuPending?'PART # PENDING':''].filter(Boolean).join(' / ');}
 function renderBomTable(state,calc){const bl=generateBom(state,calc);const groups=aggregateBomLines(bl);let h='',mh='',gt=0,ul=0;CATEGORY_ORDER.forEach(cat=>{const lines=groups[cat];if(!lines||!lines.length)return;h+='<tr class="cat-h"><td colspan="8">'+cat+'</td></tr>';mh+='<div class="bom-cat-header">'+cat+'</div>';let ct=0;lines.forEach(l=>{h+='<tr><td>'+l.category+'</td><td>'+l.item+'</td><td style="font-family:var(--mono);font-size:.72rem">'+l.partNumber+'</td><td>'+l.unit+'</td><td style="text-align:right;font-weight:600">'+fmt(l.baseQty)+'</td><td style="text-align:right">'+(l.wastePct>0?l.wastePct+'%':'\u2014')+'</td><td style="text-align:right;font-weight:700;color:var(--navy)">'+fmt(l.finalQty)+'</td><td style="font-size:.7rem;color:var(--cfg-tsec)">'+l.notes+bomFlags(l)+'</td></tr>';mh+='<div class="bom-mobile-card"><div class="bmc-item">'+l.item+'</div><div class="bmc-meta">'+(l.partNumber?'<span class="bmc-part">'+l.partNumber+'</span>':'')+'<span>'+l.unit+'</span><span>Base: '+fmt(l.baseQty)+'</span>'+(l.wastePct>0?'<span>Waste: '+l.wastePct+'%</span>':'')+'<span class="bmc-qty">Final: '+fmt(l.finalQty)+'</span>'+(l.notes?'<span>'+l.notes+'</span>':'')+bomFlags(l)+'</div></div>';ct+=l.finalQty;ul++;});h+='<tr class="sub"><td colspan="6" style="text-align:right">Subtotal \u2014 '+cat+'</td><td style="text-align:right">'+fmt(ct)+'</td><td></td></tr>';mh+='<div class="bom-mobile-sub">Subtotal: '+fmt(ct)+'</div>';gt+=ct;});$('bomBody').innerHTML=h;$('bomFoot').innerHTML='<tr><td colspan="4" style="text-align:right">Grand Total</td><td></td><td></td><td style="text-align:right;font-size:.92rem">'+fmt(gt)+' items</td><td>'+ul+' lines</td></tr>';mh+='<div class="bom-mobile-foot">Grand Total: '+fmt(gt)+' items &middot; '+ul+' lines</div>';var mel=$('bomMobile');if(mel)mel.innerHTML=mh;var nf=bl.filter(l=>l.confirm&&l.confirmLabel==='confirm qty').length,ns=bl.filter(l=>l.skuPending).length;var bn=$('bomNote');if(bn){bn.innerHTML=(nf||ns)?'<strong>Before ordering:</strong> '+(nf?nf+' line'+(nf===1?'':'s')+' use a quantity the cut sheets do not state (marked <span class="bom-flag">confirm qty</span>)':'')+(nf&&ns?'; ':'')+(ns?ns+' line'+(ns===1?' has':'s have')+' no published SEMS part number yet (marked <span class="bom-flag bom-flag-sku">part # pending</span>)':'')+'. SEMS confirms these on every quote.':'';bn.style.display=(nf||ns)?'block':'none';}window._bomLines=bl;window._calc=calc;window._state=state;}
-function recalcAll(){const valid=validate();const stale=$('staleNote');if(stale)stale.style.display=valid?'none':'block';if(!valid)return;const state=getFormState();state.serviceType=($('serviceType')||{}).value||'auto';const calc=calculateProjectTotals(state);let sp=null,wl=null,fd=null;try{sp=getSiteParams();sp.geometry=buildLoadGeometry(state,calc);wl=calcWindLoads(sp);fd=calcFoundation(wl,sp);calc.postReview=state.foundationType==='driven-pile'&&calc.sectionCount>0&&!fd.pile.fits;setPostReview(calc.postReview);}catch(e){console.warn("Foundation calc:",e);}renderSummary(state,calc);renderSectionCards(calc);renderBomTable(state,calc);if(wl&&fd){try{renderFoundationResults(wl,fd,sp);}catch(e){console.warn("Foundation render:",e);}}window._loads={wind:wl,fnd:fd,site:sp};if(window.SEMSSite){try{SEMSSite.render(state,calc);}catch(e){console.warn('Site plan:',e);}}if(window.SEMSMobile){try{SEMSMobile.render();}catch(e){console.warn('Row list:',e);}}if(window.SEMSStructUI&&sp){try{SEMSStructUI.render(state,calc,sp);}catch(e){console.warn('Structural:',e);}}if(window.SEMSSheetsUI){try{SEMSSheetsUI.render(state,calc);}catch(e){console.warn('Sheets:',e);}}autoSave();}
+function recalcAll(){const valid=validate();const stale=$('staleNote');if(stale)stale.style.display=valid?'none':'block';if(!valid)return;const state=getFormState();const calc=calculateProjectTotals(state);let sp=null,wl=null,fd=null;try{sp=getSiteParams();sp.geometry=buildLoadGeometry(state,calc);wl=calcWindLoads(sp);fd=calcFoundation(wl,sp);calc.postReview=state.foundationType==='driven-pile'&&calc.sectionCount>0&&!fd.pile.fits;setPostReview(calc.postReview);}catch(e){console.warn("Foundation calc:",e);}renderSummary(state,calc);renderSectionCards(calc);renderBomTable(state,calc);if(wl&&fd){try{renderFoundationResults(wl,fd,sp);}catch(e){console.warn("Foundation render:",e);}}window._loads={wind:wl,fnd:fd,site:sp};if(window.SEMSSite){try{SEMSSite.render(state,calc);}catch(e){console.warn('Site plan:',e);}}if(window.SEMSMobile){try{SEMSMobile.render();}catch(e){console.warn('Row list:',e);}}if(window.SEMSStructUI&&sp){try{SEMSStructUI.render(state,calc,sp);}catch(e){console.warn('Structural:',e);}}if(window.SEMSSheetsUI){try{SEMSSheetsUI.render(state,calc);}catch(e){console.warn('Sheets:',e);}}autoSave();}
 function validate(){let ok=true;[{id:'panelWattage',min:100,max:800},{id:'panelLength',min:20,max:120},{id:'panelWidth',min:20,max:60},{id:'tiltAngle',min:5,max:60},{id:'groundClearance',min:6,max:96},{id:'rowSpacing',min:1,max:120},{id:'sectionSpacing',min:0,max:360},{id:'layoutRowGap',min:12,max:600},{id:'wasteFactor',min:0,max:25}].forEach(f=>{const el=$(f.id),fg=el.closest('.fi'),v=parseFloat(el.value);if(isNaN(v)||v<f.min||v>f.max){fg.classList.add('error');let e=fg.querySelector('.errmsg');if(!e){e=document.createElement('span');e.className='errmsg';fg.appendChild(e);}e.textContent=f.min+'\u2013'+f.max;ok=false;}else{fg.classList.remove('error');}});return ok;}
 function csvEsc(v){const s=String(v==null?'':v);return s.includes(',')||s.includes('"')||s.includes('\n')?'"'+s.replace(/"/g,'""')+'"':s;}
 function dlCsv(name,csv){const b=new Blob([csv],{type:'text/csv;charset=utf-8;'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);}
 function exportBomCsv(){if(!window._bomLines){toast('No BOM');return;}let csv='Category,Item,Part #,Unit,Base Qty,Waste %,Final Qty,Notes,Status\n';window._bomLines.forEach(l=>{csv+=[l.category,l.item,l.partNumber,l.unit,l.baseQty,l.wastePct>0?l.wastePct+'%':'',l.finalQty,l.notes,bomStatus(l)].map(csvEsc).join(',')+'\n';});dlCsv(($('jobNumber').value||'SM')+'_BOM_'+new Date().toISOString().split('T')[0]+'.csv',csv);toast('BOM CSV exported');}
-function exportSummaryCsv(){if(!window._calc||!window._state){toast('No data');return;}const s=window._state,c=window._calc;const panel=PANELS.find(p=>p.id===s.panelModel)||PANELS[0];const rows=[['Project',s.projectName],['Customer',s.customerName],['Site',s.siteName],['Address',s.siteAddress],['Job #',s.jobNumber],['Date',s.projectDate],['Prepared By',s.preparedBy],['',''],['--- System Configuration ---',''],['Panel Manufacturer',panel.manufacturer],['Panel Model',panel.model],['Panel Wattage (W)',panel.wattage],['Panel Dimensions (in)',panel.lengthIn+' x '+panel.widthIn],['Inverter',c.inverter.manufacturer+' '+c.inverter.model],['Inverter Count',c.inverterCount],['DC/AC Ratio',c.dcAcRatio?c.dcAcRatio.toFixed(2):''],['Optimizer',s.optimizerEnabled?'Yes ('+c.totals.optimizers+' units)':'No'],['Tilt Angle',s.tiltAngle+'\u00b0'],['Ground Clearance',s.groundClearance+'"'],['Waste Factor',s.wasteFactor+'%'],['',''],['--- Layout ---',''],['Layout Rows',c.layoutRows],['Total Sections',c.sectionCount],['8.0 Series Sections',c.count8],['10.0 Series Sections',c.count10],['Total Panels',c.totalPanels],['Total DC (kW)',c.totalDcKw.toFixed(2)],['Total DC (W)',c.totalDcWatts],['',''],['--- Footprint ---',''],['Array Width (ft)',c.maxRowWidthFt.toFixed(1)],['Array Depth (ft)',c.totalDepthFt.toFixed(1)],['Footprint (sq ft)',c.footprintSqFt.toFixed(0)],['Section Depth (ft)',c.secDepthFt.toFixed(1)],['',''],['--- Key Totals ---',''],['Posts (W-Beam)',c.totals.posts],['Main Rails',c.totals.mainRails],['Mid Rails',c.totals.midRails],['Side Rails',c.totals.sideRails],['Bearing Rails',c.totals.bearingRails],['Mid Clamps',c.totals.midClamps],['End Clamps',c.totals.endClamps],['Ground Lugs',c.totals.groundLugs]];let csv='Field,Value\n';rows.forEach(r=>{csv+=r.map(csvEsc).join(',')+'\n';});dlCsv(($('jobNumber').value||'SM')+'_Summary_'+new Date().toISOString().split('T')[0]+'.csv',csv);toast('Summary exported');}
+function exportSummaryCsv(){if(!window._calc||!window._state){toast('No data');return;}const s=window._state,c=window._calc;const panel=PANELS.find(p=>p.id===s.panelModel)||PANELS[0];const rows=[['Project',s.projectName],['Customer',s.customerName],['Site',s.siteName],['Address',s.siteAddress],['Job #',s.jobNumber],['Date',s.projectDate],['Prepared By',s.preparedBy],['',''],['--- System Configuration ---',''],['Panel Manufacturer',panel.manufacturer],['Panel Model',panel.model],['Panel Wattage (W)',panel.wattage],['Panel Dimensions (in)',panel.lengthIn+' x '+panel.widthIn],['Tilt Angle',s.tiltAngle+'\u00b0'],['Ground Clearance',s.groundClearance+'"'],['Waste Factor',s.wasteFactor+'%'],['',''],['--- Layout ---',''],['Layout Rows',c.layoutRows],['Total Sections',c.sectionCount],['8.0 Series Sections',c.count8],['10.0 Series Sections',c.count10],['Total Panels',c.totalPanels],['Total DC (kW)',c.totalDcKw.toFixed(2)],['Total DC (W)',c.totalDcWatts],['',''],['--- Footprint ---',''],['Array Width (ft)',c.maxRowWidthFt.toFixed(1)],['Array Depth (ft)',c.totalDepthFt.toFixed(1)],['Footprint (sq ft)',c.footprintSqFt.toFixed(0)],['Section Depth (ft)',c.secDepthFt.toFixed(1)],['',''],['--- Key Totals ---',''],['Posts (W-Beam)',c.totals.posts],['Main Rails',c.totals.mainRails],['Mid Rails',c.totals.midRails],['Side Rails',c.totals.sideRails],['Bearing Rails',c.totals.bearingRails],['Mid Clamps',c.totals.midClamps],['End Clamps',c.totals.endClamps],['Ground Lugs',c.totals.groundLugs]];let csv='Field,Value\n';rows.forEach(r=>{csv+=r.map(csvEsc).join(',')+'\n';});dlCsv(($('jobNumber').value||'SM')+'_Summary_'+new Date().toISOString().split('T')[0]+'.csv',csv);toast('Summary exported');}
 function copyBom(){if(!window._bomLines){toast('No BOM');return;}let t='Category\tItem\tPart #\tUnit\tBase Qty\tWaste %\tFinal Qty\tNotes\tStatus\n';window._bomLines.forEach(l=>{t+=[l.category,l.item,l.partNumber,l.unit,l.baseQty,l.wastePct>0?l.wastePct+'%':'',l.finalQty,l.notes,bomStatus(l)].join('\t')+'\n';});navigator.clipboard.writeText(t).then(()=>toast('BOM copied')).catch(()=>toast('Copy failed'));}
 function printFull(){qsa('.coll-body').forEach(el=>el.classList.add('open'));window.print();}
 function printBom(){const s=document.createElement('style');s.id='bp';s.textContent='@media print{.cfg-card:not(#card-bom):not(#card-project):not(#card-summary){display:none!important}.nav,.footer,.page-hero-config{display:none!important}}';document.head.appendChild(s);window.print();setTimeout(()=>{const e=document.getElementById('bp');if(e)e.remove();},1e3);}
@@ -5248,7 +5244,7 @@ function syncSoilDefaults() {
 
   COMPATIBILITY
     Reads:   layoutState, getFormState(), setFormState(), APP_DEFAULTS,
-             PANELS, INVERTERS, _nextSectionId, _nextRowId, toast()
+             PANELS, _nextSectionId, _nextRowId, toast()
     Wraps:   addRow, addSectionToRow, removeSectionById, duplicateSection,
              quickAdd, clearLayout, autoBalance, convertAll, generateSystem,
              setFormState (for undo capture)
@@ -6391,7 +6387,7 @@ body.saas-on { padding-left: 64px; }
     sections: [
       { id: 'card-project',   label: 'Project',    icon: '◫',  required: ['projectName'] },
       { id: 'card-builder',   label: 'Builder',    icon: '▦',  required: ['_layout'] },
-      { id: 'card-config',    label: 'Config',     icon: '⚙',  required: ['panelModel','inverterModel'] },
+      { id: 'card-config',    label: 'Config',     icon: '⚙',  required: ['panelModel'] },
       { id: 'card-site',      label: 'Site',       icon: '⏚',  required: ['windSpeed','soilClass'] },
       { id: 'card-foundation',label: 'Foundation', icon: '⚓',  required: [] },
       { id: 'card-summary',   label: 'Summary',    icon: '⚡',  required: [] },
@@ -7263,7 +7259,7 @@ body.saas-on { padding-left: 64px; }
       projectName: '', customerName: '', siteAddress: '',
       kw: 250,
       terrain: 'B', soil: 'SM', special: 'none',
-      panelModel: '', inverterModel: ''
+      panelModel: ''
     };
 
     function renderStepper() {
@@ -7426,12 +7422,10 @@ body.saas-on { padding-left: 64px; }
 
       if (step === 3) {
         const panels = window.PANELS || [];
-        const inverters = window.INVERTERS || [];
         if (!draft.panelModel && panels.length) draft.panelModel = panels[0].id;
-        if (!draft.inverterModel && inverters.length) draft.inverterModel = inverters[0].id;
         body.innerHTML = `
           <div class="saas-wizard-eyebrow">Step 4 of 5</div>
-          <h1 class="saas-wizard-h1">Pick your equipment.</h1>
+          <h1 class="saas-wizard-h1">Pick your module.</h1>
           <p class="saas-wizard-lead">From your catalog. Add or change models later in Pro mode.</p>
           <div class="saas-wizard-card">
             <div style="font-size:13px;font-weight:800;color:var(--gray-700);margin-bottom:8px">Panel model</div>
@@ -7440,17 +7434,6 @@ body.saas-on { padding-left: 64px; }
                 <button class="saas-wizard-pick ${draft.panelModel===p.id?'selected':''}" data-val="${p.id}">
                   <div class="saas-wizard-pick-title">${escapeHtml(p.manufacturer || '')}</div>
                   <div class="saas-wizard-pick-sub">${escapeHtml(p.model || p.id)} · ${p.wattage || '—'} W</div>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-          <div class="saas-wizard-card">
-            <div style="font-size:13px;font-weight:800;color:var(--gray-700);margin-bottom:8px">Inverter</div>
-            <div class="saas-wizard-pickgrid" data-pick="inverterModel">
-              ${inverters.slice(0, 6).map(p => `
-                <button class="saas-wizard-pick ${draft.inverterModel===p.id?'selected':''}" data-val="${p.id}">
-                  <div class="saas-wizard-pick-title">${escapeHtml(p.manufacturer || '')}</div>
-                  <div class="saas-wizard-pick-sub">${escapeHtml(p.model || p.id)} · ${p.acKw || '—'} kW AC</div>
                 </button>
               `).join('')}
             </div>
@@ -7522,7 +7505,6 @@ body.saas-on { padding-left: 64px; }
       setVal('siteAddress', draft.siteAddress);
       // Equipment
       if (draft.panelModel) setVal('panelModel', draft.panelModel);
-      if (draft.inverterModel) setVal('inverterModel', draft.inverterModel);
       // Site
       setVal('exposureCat', draft.terrain || 'B');
       setVal('soilClass', draft.soil === 'unknown' ? 'SM' : (draft.soil || 'SM'));
@@ -7941,8 +7923,7 @@ body.saas-on { padding-left: 64px; }
   10. ZIP code defaults · type a ZIP, auto-suggest 8 ASCE 7-22 inputs
   11. Engineering console · live "why?" explanations under wind/snow/seismic
       values, with the actual ASCE formula and intermediate steps
-  12. Live PV production · year-1 kWh + capacity factor + revenue estimate
-      using a simplified PVWatts model with region-aware irradiance
+  12. (removed) energy production: electrical results are modelled in Solar Mason
   13. Cost roll-up · per-line BOM costing with $/W toggle and category breakdown
 
   © 2014–2026 Sustainable Energy Management Systems LLC
@@ -8304,58 +8285,58 @@ body.saas-on { padding-left: 64px; }
 
   // Climate defaults per state · ASCE 7-22 design values (typical, not absolute)
   const STATE_CLIMATE = {
-    AK: { wind: 130, exp: 'C', snow: 60, frost: 60, sds: 0.50, seismic: 'C', irr: 3.8, descr: 'Alaska — heavy snow, high seismic in southern coast, extreme cold' },
-    AL: { wind: 135, exp: 'C', snow: 5,  frost: 12, sds: 0.20, seismic: 'B', irr: 4.7, descr: 'Alabama — Gulf hurricane risk, mild winters' },
-    AR: { wind: 115, exp: 'C', snow: 8,  frost: 24, sds: 0.40, seismic: 'C', irr: 4.6, descr: 'Arkansas — New Madrid seismic zone, tornado-prone' },
-    AZ: { wind: 110, exp: 'C', snow: 5,  frost: 12, sds: 0.20, seismic: 'B', irr: 6.0, descr: 'Arizona — high irradiance, desert, low snow' },
-    CA: { wind: 110, exp: 'C', snow: 5,  frost: 6,  sds: 0.85, seismic: 'D', irr: 5.5, descr: 'California — high seismic statewide, mild winters' },
-    CO: { wind: 115, exp: 'C', snow: 30, frost: 36, sds: 0.30, seismic: 'B', irr: 5.4, descr: 'Colorado — variable snow by elevation' },
-    CT: { wind: 115, exp: 'B', snow: 35, frost: 42, sds: 0.20, seismic: 'B', irr: 4.3, descr: 'Connecticut — moderate snow, low seismic' },
-    DC: { wind: 110, exp: 'B', snow: 25, frost: 30, sds: 0.18, seismic: 'B', irr: 4.5, descr: 'D.C. — moderate snow, low wind' },
-    DE: { wind: 115, exp: 'B', snow: 20, frost: 30, sds: 0.18, seismic: 'B', irr: 4.5, descr: 'Delaware — coastal moderate winds' },
-    FL: { wind: 150, exp: 'C', snow: 0,  frost: 0,  sds: 0.10, seismic: 'A', irr: 5.2, descr: 'Florida — hurricane zone, near-zero snow' },
-    GA: { wind: 120, exp: 'C', snow: 5,  frost: 12, sds: 0.20, seismic: 'B', irr: 4.7, descr: 'Georgia — coastal hurricane risk near Atlantic' },
-    HI: { wind: 130, exp: 'D', snow: 0,  frost: 0,  sds: 0.50, seismic: 'C', irr: 5.5, descr: 'Hawaii — trade winds, volcanic / seismic' },
-    IA: { wind: 110, exp: 'C', snow: 30, frost: 42, sds: 0.20, seismic: 'B', irr: 4.5, descr: 'Iowa — heavy snow, derecho exposure' },
-    ID: { wind: 110, exp: 'C', snow: 35, frost: 36, sds: 0.30, seismic: 'C', irr: 4.7, descr: 'Idaho — mountain snow, moderate seismic' },
-    IL: { wind: 110, exp: 'C', snow: 25, frost: 36, sds: 0.30, seismic: 'B', irr: 4.4, descr: 'Illinois — New Madrid in south' },
-    IN: { wind: 110, exp: 'C', snow: 25, frost: 36, sds: 0.20, seismic: 'B', irr: 4.3, descr: 'Indiana — moderate climate' },
-    KS: { wind: 115, exp: 'C', snow: 18, frost: 36, sds: 0.20, seismic: 'B', irr: 4.8, descr: 'Kansas — tornado alley, low snow south' },
-    KY: { wind: 110, exp: 'C', snow: 18, frost: 24, sds: 0.30, seismic: 'C', irr: 4.4, descr: 'Kentucky — New Madrid seismic risk west' },
-    LA: { wind: 150, exp: 'C', snow: 0,  frost: 0,  sds: 0.20, seismic: 'B', irr: 4.7, descr: 'Louisiana — Gulf hurricanes, no snow' },
-    MA: { wind: 130, exp: 'B', snow: 50, frost: 48, sds: 0.20, seismic: 'B', irr: 4.2, descr: 'Massachusetts — heavy snow, coastal nor\'easters' },
-    MD: { wind: 115, exp: 'B', snow: 25, frost: 30, sds: 0.18, seismic: 'B', irr: 4.5, descr: 'Maryland — moderate everything' },
-    ME: { wind: 130, exp: 'B', snow: 60, frost: 60, sds: 0.20, seismic: 'B', irr: 4.1, descr: 'Maine — heavy snow, coastal exposure' },
-    MI: { wind: 105, exp: 'C', snow: 40, frost: 42, sds: 0.18, seismic: 'A', irr: 3.9, descr: 'Michigan — lake-effect snow' },
-    MN: { wind: 110, exp: 'C', snow: 50, frost: 60, sds: 0.18, seismic: 'A', irr: 4.2, descr: 'Minnesota — heavy snow, deep frost' },
-    MO: { wind: 115, exp: 'C', snow: 18, frost: 30, sds: 0.50, seismic: 'D', irr: 4.6, descr: 'Missouri — New Madrid seismic in southeast' },
-    MS: { wind: 140, exp: 'C', snow: 2,  frost: 6,  sds: 0.20, seismic: 'B', irr: 4.7, descr: 'Mississippi — Gulf hurricane risk' },
-    MT: { wind: 120, exp: 'C', snow: 40, frost: 60, sds: 0.30, seismic: 'C', irr: 4.7, descr: 'Montana — variable, mountain snow' },
-    NC: { wind: 130, exp: 'C', snow: 12, frost: 18, sds: 0.20, seismic: 'B', irr: 4.7, descr: 'North Carolina — coastal hurricane risk' },
-    ND: { wind: 115, exp: 'C', snow: 50, frost: 72, sds: 0.18, seismic: 'A', irr: 4.4, descr: 'North Dakota — extreme winters, deep frost' },
-    NE: { wind: 115, exp: 'C', snow: 25, frost: 42, sds: 0.18, seismic: 'A', irr: 4.7, descr: 'Nebraska — derecho and tornado exposure' },
-    NH: { wind: 120, exp: 'B', snow: 60, frost: 54, sds: 0.20, seismic: 'B', irr: 4.2, descr: 'New Hampshire — heavy snow' },
-    NJ: { wind: 130, exp: 'B', snow: 25, frost: 36, sds: 0.20, seismic: 'B', irr: 4.4, descr: 'New Jersey — coastal exposure' },
-    NM: { wind: 110, exp: 'C', snow: 12, frost: 18, sds: 0.20, seismic: 'B', irr: 5.6, descr: 'New Mexico — high irradiance' },
-    NV: { wind: 110, exp: 'C', snow: 8,  frost: 12, sds: 0.50, seismic: 'D', irr: 5.7, descr: 'Nevada — high seismic, high irradiance' },
-    NY: { wind: 115, exp: 'B', snow: 35, frost: 42, sds: 0.20, seismic: 'B', irr: 4.0, descr: 'New York — variable, lake-effect upstate' },
-    OH: { wind: 105, exp: 'C', snow: 25, frost: 36, sds: 0.18, seismic: 'B', irr: 4.0, descr: 'Ohio — moderate climate' },
-    OK: { wind: 120, exp: 'C', snow: 10, frost: 18, sds: 0.30, seismic: 'B', irr: 4.9, descr: 'Oklahoma — tornado alley, induced seismicity' },
-    OR: { wind: 110, exp: 'C', snow: 20, frost: 18, sds: 0.50, seismic: 'D', irr: 4.0, descr: 'Oregon — Cascadia seismic, mild coast' },
-    PA: { wind: 110, exp: 'B', snow: 30, frost: 36, sds: 0.15, seismic: 'B', irr: 4.2, descr: 'Pennsylvania — moderate snow, low seismic' },
-    PR: { wind: 165, exp: 'D', snow: 0,  frost: 0,  sds: 0.85, seismic: 'D', irr: 5.5, descr: 'Puerto Rico — Cat 5 hurricane + high seismic' },
-    RI: { wind: 130, exp: 'B', snow: 40, frost: 42, sds: 0.20, seismic: 'B', irr: 4.3, descr: 'Rhode Island — coastal nor\'easters' },
-    SC: { wind: 130, exp: 'C', snow: 5,  frost: 12, sds: 0.20, seismic: 'B', irr: 4.8, descr: 'South Carolina — coastal hurricane risk' },
-    SD: { wind: 115, exp: 'C', snow: 35, frost: 60, sds: 0.18, seismic: 'A', irr: 4.6, descr: 'South Dakota — heavy snow, deep frost' },
-    TN: { wind: 115, exp: 'C', snow: 12, frost: 24, sds: 0.40, seismic: 'C', irr: 4.4, descr: 'Tennessee — New Madrid seismic west' },
-    TX: { wind: 130, exp: 'C', snow: 5,  frost: 12, sds: 0.20, seismic: 'B', irr: 5.2, descr: 'Texas — coastal hurricane / inland tornado' },
-    UT: { wind: 110, exp: 'C', snow: 30, frost: 30, sds: 0.50, seismic: 'D', irr: 5.3, descr: 'Utah — Wasatch fault, variable snow' },
-    VA: { wind: 115, exp: 'C', snow: 18, frost: 24, sds: 0.20, seismic: 'B', irr: 4.5, descr: 'Virginia — coastal exposure east' },
-    VT: { wind: 110, exp: 'B', snow: 60, frost: 54, sds: 0.18, seismic: 'B', irr: 4.0, descr: 'Vermont — heavy snow' },
-    WA: { wind: 110, exp: 'C', snow: 25, frost: 18, sds: 0.50, seismic: 'D', irr: 3.7, descr: 'Washington — Cascadia seismic, wet coast' },
-    WI: { wind: 105, exp: 'C', snow: 40, frost: 48, sds: 0.18, seismic: 'A', irr: 4.1, descr: 'Wisconsin — heavy snow, low wind' },
-    WV: { wind: 110, exp: 'B', snow: 25, frost: 30, sds: 0.20, seismic: 'B', irr: 4.0, descr: 'West Virginia — moderate' },
-    WY: { wind: 115, exp: 'C', snow: 35, frost: 48, sds: 0.30, seismic: 'C', irr: 5.0, descr: 'Wyoming — high winds, mountain snow' }
+    AK: { wind: 130, exp: 'C', snow: 60, frost: 60, sds: 0.50, seismic: 'C', descr: 'Alaska — heavy snow, high seismic in southern coast, extreme cold' },
+    AL: { wind: 135, exp: 'C', snow: 5,  frost: 12, sds: 0.20, seismic: 'B', descr: 'Alabama — Gulf hurricane risk, mild winters' },
+    AR: { wind: 115, exp: 'C', snow: 8,  frost: 24, sds: 0.40, seismic: 'C', descr: 'Arkansas — New Madrid seismic zone, tornado-prone' },
+    AZ: { wind: 110, exp: 'C', snow: 5,  frost: 12, sds: 0.20, seismic: 'B', descr: 'Arizona — desert, low snow' },
+    CA: { wind: 110, exp: 'C', snow: 5,  frost: 6,  sds: 0.85, seismic: 'D', descr: 'California — high seismic statewide, mild winters' },
+    CO: { wind: 115, exp: 'C', snow: 30, frost: 36, sds: 0.30, seismic: 'B', descr: 'Colorado — variable snow by elevation' },
+    CT: { wind: 115, exp: 'B', snow: 35, frost: 42, sds: 0.20, seismic: 'B', descr: 'Connecticut — moderate snow, low seismic' },
+    DC: { wind: 110, exp: 'B', snow: 25, frost: 30, sds: 0.18, seismic: 'B', descr: 'D.C. — moderate snow, low wind' },
+    DE: { wind: 115, exp: 'B', snow: 20, frost: 30, sds: 0.18, seismic: 'B', descr: 'Delaware — coastal moderate winds' },
+    FL: { wind: 150, exp: 'C', snow: 0,  frost: 0,  sds: 0.10, seismic: 'A', descr: 'Florida — hurricane zone, near-zero snow' },
+    GA: { wind: 120, exp: 'C', snow: 5,  frost: 12, sds: 0.20, seismic: 'B', descr: 'Georgia — coastal hurricane risk near Atlantic' },
+    HI: { wind: 130, exp: 'D', snow: 0,  frost: 0,  sds: 0.50, seismic: 'C', descr: 'Hawaii — trade winds, volcanic / seismic' },
+    IA: { wind: 110, exp: 'C', snow: 30, frost: 42, sds: 0.20, seismic: 'B', descr: 'Iowa — heavy snow, derecho exposure' },
+    ID: { wind: 110, exp: 'C', snow: 35, frost: 36, sds: 0.30, seismic: 'C', descr: 'Idaho — mountain snow, moderate seismic' },
+    IL: { wind: 110, exp: 'C', snow: 25, frost: 36, sds: 0.30, seismic: 'B', descr: 'Illinois — New Madrid in south' },
+    IN: { wind: 110, exp: 'C', snow: 25, frost: 36, sds: 0.20, seismic: 'B', descr: 'Indiana — moderate climate' },
+    KS: { wind: 115, exp: 'C', snow: 18, frost: 36, sds: 0.20, seismic: 'B', descr: 'Kansas — tornado alley, low snow south' },
+    KY: { wind: 110, exp: 'C', snow: 18, frost: 24, sds: 0.30, seismic: 'C', descr: 'Kentucky — New Madrid seismic risk west' },
+    LA: { wind: 150, exp: 'C', snow: 0,  frost: 0,  sds: 0.20, seismic: 'B', descr: 'Louisiana — Gulf hurricanes, no snow' },
+    MA: { wind: 130, exp: 'B', snow: 50, frost: 48, sds: 0.20, seismic: 'B', descr: 'Massachusetts — heavy snow, coastal nor\'easters' },
+    MD: { wind: 115, exp: 'B', snow: 25, frost: 30, sds: 0.18, seismic: 'B', descr: 'Maryland — moderate everything' },
+    ME: { wind: 130, exp: 'B', snow: 60, frost: 60, sds: 0.20, seismic: 'B', descr: 'Maine — heavy snow, coastal exposure' },
+    MI: { wind: 105, exp: 'C', snow: 40, frost: 42, sds: 0.18, seismic: 'A', descr: 'Michigan — lake-effect snow' },
+    MN: { wind: 110, exp: 'C', snow: 50, frost: 60, sds: 0.18, seismic: 'A', descr: 'Minnesota — heavy snow, deep frost' },
+    MO: { wind: 115, exp: 'C', snow: 18, frost: 30, sds: 0.50, seismic: 'D', descr: 'Missouri — New Madrid seismic in southeast' },
+    MS: { wind: 140, exp: 'C', snow: 2,  frost: 6,  sds: 0.20, seismic: 'B', descr: 'Mississippi — Gulf hurricane risk' },
+    MT: { wind: 120, exp: 'C', snow: 40, frost: 60, sds: 0.30, seismic: 'C', descr: 'Montana — variable, mountain snow' },
+    NC: { wind: 130, exp: 'C', snow: 12, frost: 18, sds: 0.20, seismic: 'B', descr: 'North Carolina — coastal hurricane risk' },
+    ND: { wind: 115, exp: 'C', snow: 50, frost: 72, sds: 0.18, seismic: 'A', descr: 'North Dakota — extreme winters, deep frost' },
+    NE: { wind: 115, exp: 'C', snow: 25, frost: 42, sds: 0.18, seismic: 'A', descr: 'Nebraska — derecho and tornado exposure' },
+    NH: { wind: 120, exp: 'B', snow: 60, frost: 54, sds: 0.20, seismic: 'B', descr: 'New Hampshire — heavy snow' },
+    NJ: { wind: 130, exp: 'B', snow: 25, frost: 36, sds: 0.20, seismic: 'B', descr: 'New Jersey — coastal exposure' },
+    NM: { wind: 110, exp: 'C', snow: 12, frost: 18, sds: 0.20, seismic: 'B', descr: 'New Mexico — high desert' },
+    NV: { wind: 110, exp: 'C', snow: 8,  frost: 12, sds: 0.50, seismic: 'D', descr: 'Nevada — high seismic' },
+    NY: { wind: 115, exp: 'B', snow: 35, frost: 42, sds: 0.20, seismic: 'B', descr: 'New York — variable, lake-effect upstate' },
+    OH: { wind: 105, exp: 'C', snow: 25, frost: 36, sds: 0.18, seismic: 'B', descr: 'Ohio — moderate climate' },
+    OK: { wind: 120, exp: 'C', snow: 10, frost: 18, sds: 0.30, seismic: 'B', descr: 'Oklahoma — tornado alley, induced seismicity' },
+    OR: { wind: 110, exp: 'C', snow: 20, frost: 18, sds: 0.50, seismic: 'D', descr: 'Oregon — Cascadia seismic, mild coast' },
+    PA: { wind: 110, exp: 'B', snow: 30, frost: 36, sds: 0.15, seismic: 'B', descr: 'Pennsylvania — moderate snow, low seismic' },
+    PR: { wind: 165, exp: 'D', snow: 0,  frost: 0,  sds: 0.85, seismic: 'D', descr: 'Puerto Rico — Cat 5 hurricane + high seismic' },
+    RI: { wind: 130, exp: 'B', snow: 40, frost: 42, sds: 0.20, seismic: 'B', descr: 'Rhode Island — coastal nor\'easters' },
+    SC: { wind: 130, exp: 'C', snow: 5,  frost: 12, sds: 0.20, seismic: 'B', descr: 'South Carolina — coastal hurricane risk' },
+    SD: { wind: 115, exp: 'C', snow: 35, frost: 60, sds: 0.18, seismic: 'A', descr: 'South Dakota — heavy snow, deep frost' },
+    TN: { wind: 115, exp: 'C', snow: 12, frost: 24, sds: 0.40, seismic: 'C', descr: 'Tennessee — New Madrid seismic west' },
+    TX: { wind: 130, exp: 'C', snow: 5,  frost: 12, sds: 0.20, seismic: 'B', descr: 'Texas — coastal hurricane / inland tornado' },
+    UT: { wind: 110, exp: 'C', snow: 30, frost: 30, sds: 0.50, seismic: 'D', descr: 'Utah — Wasatch fault, variable snow' },
+    VA: { wind: 115, exp: 'C', snow: 18, frost: 24, sds: 0.20, seismic: 'B', descr: 'Virginia — coastal exposure east' },
+    VT: { wind: 110, exp: 'B', snow: 60, frost: 54, sds: 0.18, seismic: 'B', descr: 'Vermont — heavy snow' },
+    WA: { wind: 110, exp: 'C', snow: 25, frost: 18, sds: 0.50, seismic: 'D', descr: 'Washington — Cascadia seismic, wet coast' },
+    WI: { wind: 105, exp: 'C', snow: 40, frost: 48, sds: 0.18, seismic: 'A', descr: 'Wisconsin — heavy snow, low wind' },
+    WV: { wind: 110, exp: 'B', snow: 25, frost: 30, sds: 0.20, seismic: 'B', descr: 'West Virginia — moderate' },
+    WY: { wind: 115, exp: 'C', snow: 35, frost: 48, sds: 0.30, seismic: 'C', descr: 'Wyoming — high winds, mountain snow' }
   };
 
   // ZIP prefix (3-digit) overlays for special hazard zones
@@ -8406,7 +8387,6 @@ body.saas-on { padding-left: 64px; }
       frost:   overlay.frost   ?? base.frost,
       sds:     overlay.sds     ?? base.sds,
       seismic: overlay.seismic ?? base.seismic,
-      irr:     overlay.irr     ?? base.irr,
       descr:   overlay.descr   ?? base.descr
     };
   }
@@ -8477,7 +8457,7 @@ body.saas-on { padding-left: 64px; }
   }
 
   /* ────────────────────────────────────────────────────────────────────────
-     PV PRODUCTION · simplified PVWatts model
+     ARRAY SIZE · module count and nameplate (energy production is modelled in Solar Mason)
      ──────────────────────────────────────────────────────────────────────── */
   function computeProduction() {
     const layout = host_layout();
@@ -8492,37 +8472,10 @@ body.saas-on { padding-left: 64px; }
     }));
     const kwDC = (modules * panelWatt) / 1000;
 
-    // Determine site irradiance from ZIP / state.
     const addr = s('siteAddress', '') + ' ' + s('siteName', '');
     const zip = findZipInString(addr);
-    const z = zip ? lookupZip(zip) : null;
-    const stateCode = z?.state;
-    const irr = z?.irr || (stateCode && STATE_CLIMATE[stateCode]?.irr) || 4.5; // default kWh/m²/day
-
-    // PVWatts-style derate
-    const losses = {
-      soiling: 0.02,
-      shading: 0.03,
-      snow: 0.00,
-      mismatch: 0.02,
-      wiring: 0.02,
-      connections: 0.005,
-      lightInducedDeg: 0.015,
-      nameplate: 0.01,
-      age: 0.015
-    };
-    const totalLoss = Object.values(losses).reduce((a, b) => a + b, 0);
-    const dcAcRatio = 1.20;
-    const inverterEff = 0.96;
-    const tempCoeff = 0.85;     // typical year-round derate for fixed tilt
-
-    // Annual energy: kWh/year ≈ kW_DC × irradiance × 365 × tempCoeff × (1 - losses) × inverterEff
-    const kwhYear = kwDC * irr * 365 * tempCoeff * (1 - totalLoss) * inverterEff;
-    const cf = kwDC > 0 ? (kwhYear / (kwDC * 8760)) : 0;
-    const valuePerKwh = 0.10; // default $/kWh
-    const valueYr = kwhYear * valuePerKwh;
-
-    return { kwDC, modules, irr, kwhYear, cf, valueYr, losses, totalLoss, dcAcRatio, inverterEff, tempCoeff, zip };
+    /* Array size only. Energy production is an electrical result and is modelled in Solar Mason. */
+    return { kwDC, modules, zip };
   }
 
   /* ────────────────────────────────────────────────────────────────────────
@@ -8532,11 +8485,8 @@ body.saas-on { padding-left: 64px; }
   // 2025 estimates for utility-scale ground-mount; intentionally rough.
   const COST_TABLE = {
     modules: 0.28,            // $/W
-    inverter: 0.06,           // $/W
-    optimizer: 0.05,          // $/W (when optimizers enabled)
     racking: 0.13,            // $/W (Avans series racking)
     foundation: 0.08,         // $/W (driven pile)
-    bos: 0.07,                // $/W (wire, conduit, MLPE allowance)
     labor: 0.20,              // $/W (turnkey labor)
     overhead: 0.05,           // $/W (project mgmt, permits, design)
     contingency: 0.04         // $/W (5% bucket)
@@ -8546,15 +8496,11 @@ body.saas-on { padding-left: 64px; }
     const prod = computeProduction();
     const kwDC = prod.kwDC;
     const watts = kwDC * 1000;
-    const optEnabled = document.getElementById('optimizerEnabled')?.checked;
 
     const lines = [
       { key: 'modules',     label: 'Modules',                 perW: COST_TABLE.modules,     color: '#2660A4' },
-      { key: 'inverter',    label: 'Inverters',               perW: COST_TABLE.inverter,    color: '#3B8FDB' },
-      ...(optEnabled ? [{ key: 'optimizer', label: 'DC optimizers', perW: COST_TABLE.optimizer, color: '#5BBCE4' }] : []),
       { key: 'racking',     label: 'Avans racking',           perW: COST_TABLE.racking,     color: '#1B3A5C' },
       { key: 'foundation',  label: 'Foundations',             perW: COST_TABLE.foundation,  color: '#0e7490' },
-      { key: 'bos',         label: 'Balance of system',       perW: COST_TABLE.bos,         color: '#15803d' },
       { key: 'labor',       label: 'Labor',                   perW: COST_TABLE.labor,       color: '#b45309' },
       { key: 'overhead',    label: 'Permitting / overhead',   perW: COST_TABLE.overhead,    color: '#7c3aed' },
       { key: 'contingency', label: 'Contingency',             perW: COST_TABLE.contingency, color: '#475569' }
@@ -8712,43 +8658,14 @@ ps = <em>Cs</em> × pf
         <div class="saas-eng-cite">ASCE 7-22 §13.3.1 (nonstructural components)</div>
       </div>
 
-      <div class="saas-eng-block">
-        <div class="saas-eng-block-head">
-          <div class="saas-eng-block-title">Year-1 production</div>
-          <div class="saas-eng-block-result">${kwhFmt(prod.kwhYear)}</div>
-        </div>
-        <div class="saas-eng-formula">E = kW_DC × <em>I</em> × 365 × <em>η_temp</em> × (1 - <em>L</em>) × <em>η_inv</em>
-  = ${prod.kwDC.toFixed(1)} × ${prod.irr} × 365 × ${prod.tempCoeff} × (1 - ${prod.totalLoss.toFixed(3)}) × ${prod.inverterEff}
-  = <b>${kwhFmt(prod.kwhYear)}/yr</b></div>
-        <div class="saas-eng-step">
-          <span class="saas-eng-step-label">Site irradiance I</span>
-          <span class="saas-eng-step-val">${prod.irr} kWh/m²/day</span>
-        </div>
-        <div class="saas-eng-step">
-          <span class="saas-eng-step-label">Capacity factor</span>
-          <span class="saas-eng-step-val">${(prod.cf * 100).toFixed(1)}%</span>
-        </div>
-        <div class="saas-eng-step">
-          <span class="saas-eng-step-label">Total system losses</span>
-          <span class="saas-eng-step-val">${(prod.totalLoss * 100).toFixed(1)}%</span>
-        </div>
-        ${prod.zip ? `<div class="saas-eng-step"><span class="saas-eng-step-label">ZIP detected</span><span class="saas-eng-step-val">${prod.zip}</span></div>` : ''}
-        <div class="saas-eng-cite">PVWatts-style model (NREL TMY3 statewide averages)</div>
-      </div>
 
       ${tiltTolFlag}
     `;
   }
 
-  function kwhFmt(v) {
-    if (v >= 1e9) return (v / 1e9).toFixed(2) + ' TWh';
-    if (v >= 1e6) return (v / 1e6).toFixed(2) + ' GWh';
-    if (v >= 1e3) return Math.round(v / 1e3).toLocaleString() + ' MWh';
-    return Math.round(v).toLocaleString() + ' kWh';
-  }
 
   /* ────────────────────────────────────────────────────────────────────────
-     PRODUCTION + COST CARDS · injected after card-summary
+     COST CARD · injected after card-summary
      ──────────────────────────────────────────────────────────────────────── */
   function buildIntelCards() {
     const summary = document.getElementById('card-summary');
@@ -8759,14 +8676,8 @@ ps = <em>Cs</em> × pf
     grid.id = 'saas-intel-grid';
     grid.className = 'saas-intel-grid';
     grid.innerHTML = `
-      <div class="saas-intel-card" id="saas-intel-prod">
-        <div class="saas-intel-eyebrow">Year-1 production</div>
-        <div class="saas-intel-big" id="saas-intel-prod-big">—</div>
-        <div class="saas-intel-sub" id="saas-intel-prod-sub">awaiting layout</div>
-        <div style="margin-top:14px" id="saas-intel-prod-rows"></div>
-      </div>
       <div class="saas-intel-card" id="saas-intel-cost">
-        <div class="saas-intel-eyebrow">Project cost (rough)</div>
+        <div class="saas-intel-eyebrow">Structural cost</div>
         <div class="saas-intel-toggle">
           <button data-mode="total" class="active">Total</button>
           <button data-mode="perW">$/W</button>
@@ -8793,33 +8704,9 @@ ps = <em>Cs</em> × pf
 
     SAAS.intel = {
       refresh() {
-        renderProd();
         renderCost(costMode);
       }
     };
-  }
-
-  function renderProd() {
-    const big = document.getElementById('saas-intel-prod-big');
-    const sub = document.getElementById('saas-intel-prod-sub');
-    const rows = document.getElementById('saas-intel-prod-rows');
-    if (!big) return;
-    const p = computeProduction();
-    if (p.kwDC <= 0) {
-      big.textContent = '—';
-      sub.textContent = 'add sections to see production';
-      rows.innerHTML = '';
-      return;
-    }
-    big.textContent = kwhFmt(p.kwhYear) + '/yr';
-    sub.textContent = `${p.kwDC.toFixed(1)} kW DC · capacity factor ${(p.cf * 100).toFixed(1)}%`;
-    const valueFmt = '$' + Math.round(p.valueYr).toLocaleString();
-    rows.innerHTML = `
-      <div class="saas-intel-row"><span class="saas-intel-row-label">Site irradiance</span><span class="saas-intel-row-val">${p.irr} kWh/m²/day</span></div>
-      <div class="saas-intel-row"><span class="saas-intel-row-label">DC/AC ratio</span><span class="saas-intel-row-val">${p.dcAcRatio.toFixed(2)}</span></div>
-      <div class="saas-intel-row"><span class="saas-intel-row-label">System losses</span><span class="saas-intel-row-val">${(p.totalLoss * 100).toFixed(1)}%</span></div>
-      <div class="saas-intel-row"><span class="saas-intel-row-label">Year-1 revenue @ $0.10</span><span class="saas-intel-row-val">${valueFmt}</span></div>
-    `;
   }
 
   function renderCost(mode) {
@@ -8838,13 +8725,13 @@ ps = <em>Cs</em> × pf
     }
     if (mode === 'perW') {
       big.textContent = '$' + c.totalPerW.toFixed(2) + '/W';
-      sub.textContent = 'turnkey installed · USD';
+      sub.textContent = 'rough · no electrical · USD';
     } else {
       const tot = c.total >= 1e6
         ? '$' + (c.total / 1e6).toFixed(2) + 'M'
         : '$' + Math.round(c.total).toLocaleString();
       big.textContent = tot;
-      sub.textContent = '$' + c.totalPerW.toFixed(2) + '/W · ' + c.kwDC.toFixed(1) + ' kW DC';
+      sub.textContent = '$' + c.totalPerW.toFixed(2) + '/W · ' + c.kwDC.toFixed(1) + ' kW DC · rough, no electrical';
     }
     // Bar
     bar.innerHTML = c.lines.map(l => {
@@ -8914,7 +8801,6 @@ ps = <em>Cs</em> × pf
         <div class="saas-zip-item"><span class="saas-zip-item-key">Frost depth</span><span class="saas-zip-item-val">${data.frost}"</span></div>
         <div class="saas-zip-item"><span class="saas-zip-item-key">SDS</span><span class="saas-zip-item-val">${data.sds.toFixed(2)} g</span></div>
         <div class="saas-zip-item"><span class="saas-zip-item-key">Seismic Cat</span><span class="saas-zip-item-val">${data.seismic}</span></div>
-        <div class="saas-zip-item"><span class="saas-zip-item-key">Avg irradiance</span><span class="saas-zip-item-val">${data.irr} kWh/m²/day</span></div>
       </div>
       <div style="display:flex;gap:8px;margin-top:14px">
         <button class="saas-btn saas-btn-ghost" id="saas-zip-cancel">Cancel</button>
@@ -10579,9 +10465,10 @@ ps = <em>Cs</em> × pf
 <script src="js/sems-siteplan.js?v=2"></script>
 <script src="js/sems-structural.js?v=3"></script>
 <script src="js/sems-structural-ui.js?v=3"></script>
-<script src="js/sems-sheets.js?v=2"></script>
-<script src="js/sems-sheets-ui.js?v=2"></script>
+<script src="js/sems-sheets.js?v=3"></script>
+<script src="js/sems-handoff.js?v=1"></script>
+<script src="js/sems-sheets-ui.js?v=3"></script>
 <script src="js/sems-mobile.js?v=2"></script>
-<script src="js/sems-quote.js?v=3"></script>
+<script src="js/sems-quote.js?v=4"></script>
 </body>
 </html>

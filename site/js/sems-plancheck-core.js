@@ -40,7 +40,7 @@
 
   /* ───────── what the plan SAYS ───────── */
   function parseFacts(pages) {
-    const f = { dims: [], strings: [], notes: [] };
+    const f = { dims: [], notes: [] };
     const put = (key, value, t, page) => { if (f[key] == null) f[key] = { value: value, page: page, x: t.cx != null ? t.cx : t.x, y: t.cy != null ? t.cy : t.y, text: t.s }; };
     pages.forEach(pg => {
       (pg.texts || []).forEach(t => {
@@ -49,13 +49,7 @@
         if (d != null && d > 0) f.dims.push({ inches: d, text: s, page: page, x: t.cx != null ? t.cx : t.x, y: t.cy != null ? t.cy : t.y });
         if ((m = /^\(?(\d{1,6})\)?\s*MODULES\b/i.exec(s))) put('modules', +m[1], t, page);
         if ((m = /(\d[\d,]*(?:\.\d+)?)\s*Watts?\s*DC/i.exec(s))) put('dcW', +m[1].replace(/,/g, ''), t, page);
-        if ((m = /(\d[\d,]*(?:\.\d+)?)\s*Watts?\s*AC/i.exec(s))) put('acW', +m[1].replace(/,/g, ''), t, page);
         if (f.dcW == null && (m = /(\d+(?:\.\d+)?)\s*-?\s*kW\s*DC/i.exec(s))) f.dcKwTitle = { value: +m[1], page: page, x: t.x, y: t.y, text: s };
-        /* the whole-array schedule: lines that are nothing but "12 STRINGS OF 8", taken from the first sheet that has them */
-        if ((m = /^(\d{1,3})\s*STRINGS?\s*OF\s*(\d{1,3})$/i.exec(s)) && (!f.strings.length || f.strings[0].page === page) && !f.strings.some(q => q.text === s))
-          f.strings.push({ count: +m[1], size: +m[2], text: s, page: page, x: t.cx != null ? t.cx : t.x, y: t.cy != null ? t.cy : t.y });
-        if ((m = /^\((\d{1,4})\)\s*(.*\b(SE\d[\w.-]*|SUNNY\s*\w+|IQ\d\w*|INVERTERS?)\b.*)$/i.exec(s)) && !/OPTIMI/i.test(s)) put('inverters', +m[1], t, page), f.inverterText = f.inverterText || m[2].trim();
-        if ((m = /^\((\d{1,6})\)\s*.*OPTIMI[SZ]ERS?/i.exec(s))) put('optimizers', +m[1], t, page);
         if ((m = /(\d{1,2}(?:\.\d+)?)\s*°\s*TILT|TILTED\s*@?\s*(\d{1,2}(?:\.\d+)?)\s*°/i.exec(s))) put('tilt', +(m[1] || m[2]), t, page);
         if ((m = /^(\d{2,3})\s*MPH$/i.exec(s))) put('wind', +m[1], t, page);
         if ((m = /AVANS\s*(8|10)(?:\.0)?\b/i.exec(s))) { put('series', m[1], t, page); (f.seriesAll = f.seriesAll || []).push({ value: m[1], page: page, x: t.cx != null ? t.cx : t.x, y: t.cy != null ? t.cy : t.y, text: s }); }
@@ -66,7 +60,6 @@
         if (!f.panelWatt && (m = /\b(\d{3})\s*[wW]\s*MODULES?\b/.exec(s))) f.panelWatt = { value: +m[1], page: page, x: t.x, y: t.y, text: s };
       });
     });
-    if (f.inverterText) { const m = /SE(\d+(?:\.\d+)?)(K?)/i.exec(f.inverterText); if (m) f.inverterKw = m[2] ? +m[1] : +m[1] / 1000; }
     return f;
   }
 
@@ -218,19 +211,6 @@
       if (Math.abs(calc - facts.dcW.value) <= 0.005 * calc) add('ok', 'System', 'DC rating matches the module count', facts.modules.value + ' modules × ' + watt + ' W = ' + calc.toLocaleString() + ' W.', facts.dcW);
       else add('error', 'System', 'DC rating does not match the module count', facts.modules.value + ' modules × ' + watt + ' W = ' + calc.toLocaleString() + ' W, but the plan states ' + facts.dcW.value.toLocaleString() + ' W.', facts.dcW, 'Correct the module count or the DC rating.');
     }
-    if (facts.strings.length && facts.modules) {
-      const n = facts.strings.reduce((a, s) => a + s.count * s.size, 0), txt = facts.strings.map(s => s.count + ' × ' + s.size).join(' + ');
-      if (n === facts.modules.value) add('ok', 'System', 'String schedule adds up', txt + ' = ' + n + ' modules.', facts.strings[0]);
-      else add('error', 'System', 'String schedule does not add up to the module count', txt + ' = ' + n + ', but the plan states ' + facts.modules.value + ' modules.', facts.strings[0], 'Correct the string schedule.');
-    }
-    if (facts.inverters && facts.inverterKw && facts.acW) {
-      const ac = facts.inverters.value * facts.inverterKw * 1000;
-      if (Math.abs(ac - facts.acW.value) <= 0.005 * ac) add('ok', 'System', 'AC rating matches the inverters', facts.inverters.value + ' × ' + facts.inverterKw + ' kW = ' + ac.toLocaleString() + ' W.', facts.acW);
-      else add('error', 'System', 'AC rating does not match the inverters', facts.inverters.value + ' × ' + facts.inverterKw + ' kW = ' + ac.toLocaleString() + ' W, but the plan states ' + facts.acW.value.toLocaleString() + ' W.', facts.acW, 'Correct the inverter count or the AC rating.');
-      if (facts.dcW) { const r = facts.dcW.value / ac; if (r < 1.0 || r > 1.5) add('warn', 'System', 'DC to AC ratio is ' + r.toFixed(2), 'The usual design range is 1.0 to 1.5.', facts.acW); }
-    }
-    if (facts.optimizers && facts.modules && facts.optimizers.value !== facts.modules.value)
-      add('warn', 'System', 'Optimizer count differs from the module count', facts.optimizers.value + ' optimizers for ' + facts.modules.value + ' modules.', facts.optimizers);
 
     if (!panel) {
       add('info', 'Racking', 'Module size not known', 'Choose the module in the panel on the right so the racking and spacing can be checked.', null);
