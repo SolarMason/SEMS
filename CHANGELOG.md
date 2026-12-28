@@ -6,8 +6,9 @@
   every part and for the six lines of the rough cost card. Recent changes are listed.
 - The configurator reads the price list: unit price and line total in the parts list, a total, prices in the
   spreadsheet export, the copied parts list and the quote. Items with no price show "on request".
-- No database. Prices are one public file in a small separate repository; how it works and the one-time
-  setup are in `docs/PRICES.md`. Until that repository exists the site shows no prices, as before.
+- Password only. A small price service (`worker/prices-worker.mjs`) checks the admin password and keeps the
+  price list; the access-token setup is gone. See `docs/PRICES.md`. Until the service address is set in
+  `site/js/sems-prices-config.js` the site shows no prices, as before.
 
 ## Structural only: electrical removed and packaged for Solar Mason
 

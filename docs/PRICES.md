@@ -1,44 +1,30 @@
 # SEMS prices
 
-The admin sets prices at **semsus.com/prices** with one password. There is no database.
+The admin sets prices at **semsus.com/prices** with one password. Nothing else is asked for.
 
 ## How it works
 
-- Prices are one small file, `prices.json`, in its own public GitHub repository (`SolarMason/sems-prices`).
-  Every page of the website reads that file. A change shows for visitors within about five minutes.
-- The admin page saves the file through GitHub. To be allowed to, it uses an access token that can write to
-  that one repository and nothing else. The token is sealed with the admin password and stored beside the
-  prices as `admin.json`. The password itself is stored nowhere.
-- Unlocking: the page opens the seal with the typed password, in the browser. A wrong password opens nothing.
-- The page forgets the token when it is locked, closed or reloaded.
+- semsus.com is a static site, so it cannot check a password or keep a shared price list by itself. A very small
+  service does both: `worker/prices-worker.mjs`, about 80 lines, run on Cloudflare's free tier.
+- **Visitors** read the price list from the service. The configurator shows it in the parts list, exports and quote.
+- **The admin** types the password on `/prices`. The password goes with each change and the service checks it.
+  The password is not stored anywhere: the service keeps only a salted, stretched hash of it.
+- Eight wrong passwords from one address within 15 minutes and that address has to wait.
+- Changes are accepted only from pages on semsus.com.
+- The service can change the price list and the admin password. It can reach nothing else.
 
-## What the password protects, plainly
+## Publish the service (once, and again after changing its code)
 
-The sealed token is in a public file, so someone could try passwords against it offline, as fast as their
-computer allows, with no lock-out. If they find it they can change `prices.json` and `admin.json`. They cannot
-touch the website's code, the configurator or anything else, because the token only reaches the price
-repository. Every change is a recorded commit and can be undone. A long password (four random words) makes
-guessing impractical; a short or common one does not.
-
-## One-time setup
-
-1. Create the public repository `SolarMason/sems-prices` (empty, with a README so it has a `main` branch).
-2. On GitHub: *Settings → Developer settings → Fine-grained tokens → Generate new token*.
-   Repository access: *Only select repositories* → `sems-prices`. Permissions: *Contents → Read and write*.
-   Choose an expiry you are comfortable with; when it expires, step 3 is repeated with a new token.
-3. Open semsus.com/prices. It shows the setup form: paste the token, choose the admin password, save.
-
-After that the page asks only for the password.
+1. `npx wrangler login` (opens Cloudflare in the browser; press Allow).
+2. `SEMS_ADMIN_PASSWORD='the password' sh worker/deploy.sh` (prints the service address).
+3. Put that address in `site/js/sems-prices-config.js` as `endpoint`, and publish the site.
 
 ## Everyday
 
 - **Change a price:** unlock, type, *Save prices*. Empty means "on request" on the website.
 - **Change the password:** unlock, *Change password*.
-- **Forgot the password, or the token expired:** on the password screen choose *Forgot the password…*,
-  and repeat steps 2 and 3. Whoever holds a valid token for the repository can always reset the password.
-- **Undo a bad change:** type the old price back (the *Recent changes* list shows it), or revert the commit
-  in the `sems-prices` repository.
-- **Lock everyone out at once:** delete the token on GitHub.
+- **Forgot the password:** run step 2 again with a new password.
+- **Undo a bad change:** type the old price back; *Recent changes* shows what it was.
 
 Price keys are the parts-list keys in `site/js/sems-engine.js` (`BOM_ITEMS`) plus six `cost.*` lines for the
 rough cost card (dollars per watt). The module is priced per watt, so one price covers every module model.
