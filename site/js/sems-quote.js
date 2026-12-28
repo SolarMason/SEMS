@@ -143,7 +143,6 @@ const SEMS_QUOTE = {
     return [
       ['System size', num(c.totalDcKw, 1) + ' kW DC'],
       ['Modules', num(c.totalPanels) + ' \u00d7 ' + x.panel.manufacturer + ' ' + x.panel.model + ' (' + st.panelWattage + ' W)'],
-      ['Inverters', c.inverterCount + ' \u00d7 ' + c.inverter.manufacturer + ' ' + c.inverter.model + (c.inverterAuto ? ' (auto-sized)' : '')],
       ['Racking', (c.count8 ? c.count8 + ' \u00d7 Avans 8.0' : '') + (c.count8 && c.count10 ? ', ' : '') + (c.count10 ? c.count10 + ' \u00d7 Avans 10.0' : '') + ' sections in ' + c.layoutRows + ' row' + (c.layoutRows === 1 ? '' : 's')],
       ['Posts', num(c.totals.posts) + ' W-Beam posts (shared between sections)'],
       ['Tilt / clearance', st.tiltAngle + '\u00b0 / ' + st.groundClearance + ' in'],
@@ -232,7 +231,6 @@ const SEMS_QUOTE = {
       name: contact.name, company: contact.company, email: contact.email, phone: contact.phone, timeline: contact.timeline, message: contact.message,
       project: x.st.projectName, customer: x.st.customerName, site_address: x.st.siteAddress, job_number: x.st.jobNumber,
       system_kw_dc: +x.c.totalDcKw.toFixed(2), modules: x.c.totalPanels, sections: x.c.sectionCount, rows: x.c.layoutRows, posts: x.c.totals.posts,
-      inverter: x.c.inverterCount + ' x ' + x.c.inverter.model,
       screening: x.fnd ? x.fnd.screen.status : '', design_link: url,
       summary: requestText(x, contact, url),
       bom: x.bom.map(l => ({ item: l.item, part_number: l.partNumber, qty: l.finalQty, unit: l.unit, status: (typeof bomStatus === 'function') ? bomStatus(l) : '' }))

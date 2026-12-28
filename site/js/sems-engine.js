@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════
    SEMS ARRAY CONFIGURATOR — CALCULATION ENGINE
    Single source of truth for: equipment catalog, parts master, per-section
-   rules, project totals, bill of materials, inverter sizing and the
+   rules, project totals, bill of materials and the
    preliminary wind / foundation screening.
    No DOM access in this file — it is loaded by site/configurator.html and
    by tests/engine.test.js (node --test).
@@ -35,75 +35,6 @@ const PANELS=[
 {id:'znshine-630',manufacturer:'ZNShine Solar',model:'ZXM7-UH156-630',wattage:630,lengthIn:93.9,widthIn:44.7,cellType:'Mono TOPCon',notes:'N-type bifacial utility'},
 {id:'trina-720',manufacturer:'Trina Solar',model:'TSM-NEG21C.20-720',wattage:720,lengthIn:94.0,widthIn:44.8,cellType:'Mono TOPCon',notes:'Vertex N 720 bifacial dual-glass'},
 ];
-const INVERTERS=[
-/* ════════════════════════════════════════════════════════════
-   ENPHASE MICROINVERTERS — Complete IQ7 + IQ8 Lineup
-   ════════════════════════════════════════════════════════════ */
-/* ── IQ7 Series (legacy, widely deployed) ── */
-{id:'enphase-iq7',manufacturer:'Enphase',model:'IQ7-60-2-US',acKw:0.25,dcMaxKw:0.36,notes:'Microinverter, 60-cell panels up to 400W'},
-{id:'enphase-iq7p',manufacturer:'Enphase',model:'IQ7PLUS-72-2-US',acKw:0.295,dcMaxKw:0.44,notes:'Microinverter, 60/72-cell panels up to 460W'},
-{id:'enphase-iq7x',manufacturer:'Enphase',model:'IQ7X-96-2-US',acKw:0.32,dcMaxKw:0.48,notes:'Microinverter, 96-cell / high-voltage panels'},
-{id:'enphase-iq7a',manufacturer:'Enphase',model:'IQ7A-72-2-US',acKw:0.366,dcMaxKw:0.55,notes:'Microinverter, high-power 72-cell panels'},
-/* ── IQ8 Series (current generation) ── */
-{id:'enphase-iq8',manufacturer:'Enphase',model:'IQ8-60-2-US',acKw:0.245,dcMaxKw:0.37,notes:'Microinverter, 60-cell panels, Burst Mode'},
-{id:'enphase-iq8p',manufacturer:'Enphase',model:'IQ8PLUS-72-2-US',acKw:0.3,dcMaxKw:0.44,notes:'Microinverter, 60/72-cell up to 460W, Burst Mode'},
-{id:'enphase-iq8m',manufacturer:'Enphase',model:'IQ8M-72-2-US',acKw:0.33,dcMaxKw:0.48,notes:'Microinverter, 72-cell panels up to 500W'},
-{id:'enphase-iq8a',manufacturer:'Enphase',model:'IQ8A-72-2-US',acKw:0.366,dcMaxKw:0.55,notes:'Microinverter, high-power 72-cell up to 530W'},
-{id:'enphase-iq8h',manufacturer:'Enphase',model:'IQ8H-240-72-2-US',acKw:0.384,dcMaxKw:0.58,notes:'Microinverter, high-output 240V residential'},
-{id:'enphase-iq8hc',manufacturer:'Enphase',model:'IQ8HC-240-72-2-US',acKw:0.384,dcMaxKw:0.58,notes:'Microinverter, high-capacity variant'},
-{id:'enphase-iq8p-3p',manufacturer:'Enphase',model:'IQ8P-3P-72-2-US',acKw:0.48,dcMaxKw:0.72,notes:'Microinverter, commercial 3-phase, 72+ cell panels'},
-/* ════════════════════════════════════════════════════════════
-   SOLAREDGE — Complete Residential + Commercial + Synergy
-   ════════════════════════════════════════════════════════════ */
-/* ── Single-Phase Residential (HD-Wave / Home Hub) ── */
-{id:'se3000h',manufacturer:'SolarEdge',model:'SE3000H-US',acKw:3.0,dcMaxKw:5.0,notes:'HD-Wave single-phase residential'},
-{id:'se3800h',manufacturer:'SolarEdge',model:'SE3800H-US',acKw:3.8,dcMaxKw:6.0,notes:'HD-Wave single-phase residential'},
-{id:'se5000h',manufacturer:'SolarEdge',model:'SE5000H-US',acKw:5.0,dcMaxKw:7.5,notes:'HD-Wave single-phase residential'},
-{id:'se6000h',manufacturer:'SolarEdge',model:'SE6000H-US',acKw:6.0,dcMaxKw:9.0,notes:'HD-Wave single-phase residential'},
-{id:'se7600h',manufacturer:'SolarEdge',model:'SE7600H-US',acKw:7.6,dcMaxKw:11.4,notes:'HD-Wave single-phase residential'},
-{id:'se10000h',manufacturer:'SolarEdge',model:'SE10000H-US',acKw:10.0,dcMaxKw:15.0,notes:'HD-Wave single-phase residential'},
-{id:'se11400h',manufacturer:'SolarEdge',model:'SE11400H-US',acKw:11.4,dcMaxKw:17.1,notes:'HD-Wave single-phase residential'},
-/* ── Three-Phase Residential/Small Commercial ── */
-{id:'se9k',manufacturer:'SolarEdge',model:'SE9K-USR',acKw:9.0,dcMaxKw:13.5,notes:'Three-phase, 208V residential'},
-{id:'se10k',manufacturer:'SolarEdge',model:'SE10K-USR',acKw:10.0,dcMaxKw:13.5,notes:'Three-phase, 208V residential'},
-/* ── Three-Phase Commercial ── */
-{id:'se14k',manufacturer:'SolarEdge',model:'SE14.4K-USR',acKw:14.4,dcMaxKw:21.6,notes:'Three-phase commercial'},
-{id:'se17k',manufacturer:'SolarEdge',model:'SE17.3K-USR',acKw:17.3,dcMaxKw:26.0,notes:'Three-phase commercial'},
-{id:'se20k',manufacturer:'SolarEdge',model:'SE20K-USR',acKw:20.0,dcMaxKw:27.0,notes:'Three-phase commercial'},
-{id:'se25k',manufacturer:'SolarEdge',model:'SE25K-USR',acKw:25.0,dcMaxKw:33.8,notes:'Three-phase commercial'},
-{id:'se27k',manufacturer:'SolarEdge',model:'SE27.6K-USR',acKw:27.6,dcMaxKw:41.4,notes:'Three-phase commercial'},
-{id:'se33k',manufacturer:'SolarEdge',model:'SE33.3K-USR',acKw:33.3,dcMaxKw:45.0,notes:'Three-phase commercial'},
-/* ── Synergy Manager + Commercial (480V, large-scale) ── */
-{id:'se40k',manufacturer:'SolarEdge',model:'SE40K-USS',acKw:40.0,dcMaxKw:54.0,notes:'Synergy commercial, 480V'},
-{id:'se50k',manufacturer:'SolarEdge',model:'SE50K-USS',acKw:50.0,dcMaxKw:67.5,notes:'Synergy commercial, 480V'},
-{id:'se55k',manufacturer:'SolarEdge',model:'SE55K-USS',acKw:55.0,dcMaxKw:74.3,notes:'Synergy commercial, 480V'},
-{id:'se66k',manufacturer:'SolarEdge',model:'SE66.6K-USS',acKw:66.6,dcMaxKw:90.0,notes:'Synergy commercial, 480V'},
-{id:'se80k',manufacturer:'SolarEdge',model:'SE80K-USS',acKw:80.0,dcMaxKw:108.0,notes:'Synergy large commercial, 480V'},
-{id:'se100k',manufacturer:'SolarEdge',model:'SE100K-USS',acKw:100.0,dcMaxKw:135.0,notes:'Synergy large commercial, 480V'},
-{id:'se120k',manufacturer:'SolarEdge',model:'SE120K-USS',acKw:120.0,dcMaxKw:162.0,notes:'Synergy large commercial, 480V'},
-/* ════════════════════════════════════════════════════════════
-   OTHER BRANDS — Residential, Commercial, Utility
-   ════════════════════════════════════════════════════════════ */
-/* ── Residential string ── */
-{id:'sma77',manufacturer:'SMA',model:'Sunny Boy 7.7-US',acKw:7.7,dcMaxKw:11.55,notes:'Residential string'},
-{id:'abb86',manufacturer:'ABB',model:'UNO-8.6-TL-OUTD-S-US',acKw:8.6,dcMaxKw:12.9,notes:'Residential string, dual MPPT'},
-{id:'solis10',manufacturer:'Ginlong Solis',model:'S6-GR1P10K-US',acKw:10.0,dcMaxKw:15.0,notes:'Residential string, 4 MPPT'},
-/* ── Commercial three-phase string ── */
-{id:'sma20',manufacturer:'SMA',model:'Sunny Tripower X 20-US',acKw:20.0,dcMaxKw:30.0,notes:'Three-phase commercial string'},
-{id:'fronius25',manufacturer:'Fronius',model:'Symo GEN24 25.0',acKw:25.0,dcMaxKw:37.8,notes:'Three-phase commercial string'},
-{id:'fronius27',manufacturer:'Fronius',model:'Symo GEN24 27.0',acKw:27.0,dcMaxKw:40.5,notes:'Three-phase commercial string'},
-{id:'sungrow33',manufacturer:'Sungrow',model:'SG33CX-P2',acKw:33.0,dcMaxKw:49.5,notes:'Three-phase commercial string'},
-{id:'goodwe50',manufacturer:'GoodWe',model:'GW50K-ET',acKw:50.0,dcMaxKw:75.0,notes:'Three-phase commercial hybrid'},
-{id:'huawei50',manufacturer:'Huawei',model:'SUN2000-50KTL-M3',acKw:50.0,dcMaxKw:75.0,notes:'Three-phase commercial string'},
-{id:'chint50',manufacturer:'Chint Power',model:'SCA50KTL-DO/US',acKw:50.0,dcMaxKw:90.0,notes:'Three-phase commercial string'},
-/* ── Utility-scale ── */
-{id:'huawei100',manufacturer:'Huawei',model:'SUN2000-100KTL-M2',acKw:100.0,dcMaxKw:150.0,notes:'Three-phase utility string'},
-{id:'pe120',manufacturer:'Power Electronics',model:'Aurora PVS-120-TL',acKw:120.0,dcMaxKw:180.0,notes:'Three-phase utility string'},
-{id:'sma150',manufacturer:'SMA',model:'Sunny Highpower PEAK3 150',acKw:150.0,dcMaxKw:225.0,notes:'Utility-scale central inverter'},
-{id:'tmeic250',manufacturer:'TMEIC',model:'Solar Ware 250',acKw:250.0,dcMaxKw:375.0,notes:'Utility-scale central inverter'},
-{id:'sungrow350',manufacturer:'Sungrow',model:'SG350HX-US',acKw:350.0,dcMaxKw:525.0,notes:'Utility-scale string inverter'},
-];
-
 /* ══════════ RACK GEOMETRY (from SEMS cut sheets, inches) ══════════ */
 const RAIL_SPECS = {
   '8':  { mainRailLengthIn: 198, midRailLengthIn: 194, sideRailLengthIn: 144, bearingRailLengthIn: 48 },
@@ -137,8 +68,6 @@ function getSectionModuleCount(sectionType, panelWidthIn) {
      assumed — the cut sheet says TBD or gives no per-section count; needs SEMS confirmation */
 const BOM_ITEMS = {
   modules:          { name: 'Solar Module',                         category: 'Modules',              unit: 'ea',  sku: null,          qty: 'layout',  wasteEligible: false },
-  inverter:         { name: 'Inverter',                             category: 'Inverters / MLPE',     unit: 'ea',  sku: null,          qty: 'layout',  wasteEligible: false },
-  optimizer:        { name: 'DC Optimizer (MLPE)',                  category: 'Inverters / MLPE',     unit: 'ea',  sku: null,          qty: 'layout',  wasteEligible: false },
   post125:          { name: 'Avans W-Beam Post, W6x9 x 12.5 ft',    category: 'Posts / Foundations',  unit: 'ea',  sku: 'WB102022125', qty: 'layout',  wasteEligible: false, lb: 112.5 },
   post150:          { name: 'Avans W-Beam Post, W6x9 x 15 ft',      category: 'Posts / Foundations',  unit: 'ea',  sku: 'WB10202215',  qty: 'layout',  wasteEligible: false, lb: 135 },
   postCustom:       { name: 'Post (length / profile by engineering)', category: 'Posts / Foundations', unit: 'ea', sku: null,          qty: 'layout',  wasteEligible: false },
@@ -165,7 +94,7 @@ const BOM_ITEMS = {
   strutMtgKit:      { name: 'Strut Mounting Kit',                   category: 'Fasteners / Hardware', unit: 'kit', sku: 'STR072023',   qty: 'layout' , wasteEligible: true },
   miscAllowance:    { name: 'Misc Hardware Allowance',              category: 'Miscellaneous / Allowances', unit: 'kit', sku: null,    qty: 'layout',  wasteEligible: false }
 };
-const CATEGORY_ORDER = ['Modules', 'Inverters / MLPE', 'Posts / Foundations', 'Structural', 'Rails', 'Clamps', 'Bonding / Grounding', 'Wire Management', 'Fasteners / Hardware', 'Miscellaneous / Allowances'];
+const CATEGORY_ORDER = ['Modules', 'Posts / Foundations', 'Structural', 'Rails', 'Clamps', 'Bonding / Grounding', 'Wire Management', 'Fasteners / Hardware', 'Miscellaneous / Allowances'];
 const CALC_CONSTANTS = { extraClampPct: .03, extraWireMgmtPct: .05, miscAdderQty: 1 };
 
 /* ══════════ PER-SECTION RULES ══════════
@@ -209,46 +138,8 @@ function calculateSectionBreakdown(sec, state, posInRow) {
     midClamps: midClamps, endClamps: endClamps,
     bondingClips: mc.modules, groundLugs: rules.groundLugs, wireMgmtPacks: wm,
     rackAssyHardware: rules.rackAssyHardware, sideRailHardware: rules.sideRailHardware,
-    spacerKits: rules.spacerKits,
-    optimizers: state.optimizerEnabled ? mc.modules : 0
+    spacerKits: rules.spacerKits
   };
-}
-
-/* ══════════ INVERTER SIZING ══════════
-   'auto' picks the unit that covers the array with the fewest inverters while
-   keeping the DC/AC ratio between 1.0 and 1.5 (closest to 1.25 wins a tie). */
-/* Which electrical service an inverter connects to: 'single' (120/240 V single-phase) or 'three' (three-phase). */
-function inverterService(inv) {
-  return /single-phase|Residential string|Microinverter/i.test(inv.notes || '') && !/3-phase/i.test(inv.notes || '') ? 'single' : 'three';
-}
-function pickInverter(totalDcKw, service) {
-  const INVERTERS_ALL = INVERTERS;
-  return _pickFrom(service === 'single' || service === 'three' ? INVERTERS_ALL.filter(i => inverterService(i) === service) : INVERTERS_ALL, totalDcKw);
-}
-function _pickFrom(ALL, totalDcKw) {
-  /* Microinverters are one per module, not sized by array power, so they are only ever chosen by hand. */
-  const INVERTERS = ALL.filter(i => i.acKw >= 1).length ? ALL.filter(i => i.acKw >= 1) : ALL;
-  if (!(totalDcKw > 0)) return { inverter: INVERTERS[INVERTERS.length - 1], count: 0, dcAcRatio: 0 };
-  let best = null;
-  INVERTERS.forEach(inv => {
-    const count = Math.max(1, Math.ceil(totalDcKw / inv.dcMaxKw));
-    const ratio = totalDcKw / (count * inv.acKw);
-    if (ratio < 1.0 || ratio > 1.5) return;
-    const better = !best || count < best.count ||
-      (count === best.count && Math.abs(ratio - 1.25) < Math.abs(best.dcAcRatio - 1.25));
-    if (better) best = { inverter: inv, count: count, dcAcRatio: ratio };
-  });
-  if (best) return best;
-  /* Array smaller than every inverter's sweet spot: smallest unit that can take it. */
-  const fits = INVERTERS.filter(i => i.dcMaxKw >= totalDcKw).sort((a, b) => a.acKw - b.acKw)[0] || INVERTERS[INVERTERS.length - 1];
-  const count = Math.max(1, Math.ceil(totalDcKw / fits.dcMaxKw));
-  return { inverter: fits, count: count, dcAcRatio: totalDcKw / (count * fits.acKw) };
-}
-function resolveInverter(modelId, totalDcKw, service) {
-  const chosen = modelId && modelId !== 'auto' ? INVERTERS.find(i => i.id === modelId) : null;
-  if (!chosen) { const p = pickInverter(totalDcKw, service); p.auto = true; return p; }
-  const count = totalDcKw > 0 ? Math.max(1, Math.ceil(totalDcKw / (chosen.dcMaxKw || 1))) : 0;
-  return { inverter: chosen, count: count, dcAcRatio: count ? totalDcKw / (count * chosen.acKw) : 0, auto: false };
 }
 
 /* ══════════ PROJECT TOTALS ══════════ */
@@ -268,7 +159,7 @@ function calculateProjectTotals(state, layout) {
       if (s.type === '8') count8++; else count10++;
     });
   });
-  const t = { modules: 0, posts: 0, wBeams: 0, bearingRails: 0, mainRails: 0, midRails: 0, sideRails: 0, diagBraces: 0, diagBraceMounts: 0, journals: 0, assemblyBrackets: 0, midClamps: 0, endClamps: 0, bondingClips: 0, groundLugs: 0, wireMgmtPacks: 0, rackMtgHardware: 0, rackAssyHardware: 0, sideRailHardware: 0, spacerKits: 0, strutMtgKit: 0, optimizers: 0 };
+  const t = { modules: 0, posts: 0, wBeams: 0, bearingRails: 0, mainRails: 0, midRails: 0, sideRails: 0, diagBraces: 0, diagBraceMounts: 0, journals: 0, assemblyBrackets: 0, midClamps: 0, endClamps: 0, bondingClips: 0, groundLugs: 0, wireMgmtPacks: 0, rackMtgHardware: 0, rackAssyHardware: 0, sideRailHardware: 0, spacerKits: 0, strutMtgKit: 0 };
   bds.forEach(b => { Object.keys(t).forEach(k => { t[k] += b[k]; }); });
   t.mainRails8 = count8 * SECTION_RULES['8'].mainRails;   t.mainRails10 = count10 * SECTION_RULES['10'].mainRails;
   t.midRails8 = count8 * SECTION_RULES['8'].midRails;     t.midRails10 = count10 * SECTION_RULES['10'].midRails;
@@ -276,7 +167,6 @@ function calculateProjectTotals(state, layout) {
   t.posts125 = posts125; t.posts150 = posts150;
 
   const tp = t.modules, tw = tp * state.panelWattage, tk = tw / 1000;
-  const inv = resolveInverter(state.inverterModel, tk, state.serviceType);
 
   /* Footprint, in plan view. Portrait: module width runs E-W along the rail, module length runs
      up the slope, so a table's ground depth is its slope length times cos(tilt). */
@@ -295,7 +185,6 @@ function calculateProjectTotals(state, layout) {
   const td = layoutRows * sd + Math.max(0, layoutRows - 1) * state.layoutRowGap;
   return {
     breakdowns: bds, totals: t, totalPanels: tp, totalDcWatts: tw, totalDcKw: tk,
-    inverterCount: inv.count, inverter: inv.inverter, inverterAuto: !!inv.auto, dcAcRatio: inv.dcAcRatio,
     count8: count8, count10: count10, sectionCount: bds.length, layoutRows: layoutRows, hasSharedPost: hasSharedPost,
     maxRowWidthFt: mxW / 12, totalDepthFt: td / 12, footprintSqFt: (mxW / 12) * (td / 12), secDepthFt: sd / 12
   };
@@ -338,8 +227,6 @@ function generateBom(state, calc) {
   const T = calc.totals;
   const panel = PANELS.find(p => p.id === state.panelModel) || PANELS[0];
   add('modules', calc.totalPanels, panel.manufacturer + ' \u00b7 ' + state.panelWattage + ' W', { sku: panel.model });
-  add('inverter', calc.inverterCount, calc.inverter.manufacturer + (calc.inverterAuto ? ' \u00b7 auto-sized, DC/AC ' + calc.dcAcRatio.toFixed(2) : ' \u00b7 DC/AC ' + calc.dcAcRatio.toFixed(2)), { sku: calc.inverter.model });
-  if (state.optimizerEnabled) add('optimizer', T.optimizers, '1 per module');
 
   /* Posts: the W-Beam IS the post. One per section boundary, shared between neighbours. */
   const postNote = calc.sectionCount + ' sections + ' + calc.layoutRows + ' row' + (calc.layoutRows === 1 ? '' : 's') + ' (neighbours share a post)';
@@ -712,7 +599,7 @@ const SHADE_ASSUMPTIONS = [
   'Rows are treated as long, straight, level and facing due south (due north in the southern hemisphere). Sloping ground changes the answer.',
   'Times are solar time: the sun is highest at 12:00. Clock time differs by up to about an hour depending on longitude and daylight saving.',
   'Yearly loss is weighed with a clear-sky model and assumes 65% of yearly energy arrives as direct sun. Cloudy sites lose less, very clear sites more.',
-  'Loss is counted in proportion to the shaded area. Modules wired in strings without optimizers can lose more than their shaded area.',
+  'Loss is counted in proportion to the shaded area. The electrical layout can make the real loss larger; that is part of the electrical design.',
   'Only the rows behind another row are shaded. The front row, trees, buildings and terrain are not modelled.'
 ];
 const SHADE_BEAM_SHARE = 0.65;
@@ -832,9 +719,9 @@ function rearRowShare(plan) {
 /* Node (tests) */
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    PANELS, INVERTERS, RAIL_SPECS, POST_GAP_IN, END_POST_OFFSET_IN, CLAMP_DIMS, inverterService, BOM_ITEMS, SECTION_RULES, CATEGORY_ORDER, ENGINEERING_ASSUMPTIONS, SOIL_DATA, SOLAR_GCp,
+    PANELS, RAIL_SPECS, POST_GAP_IN, END_POST_OFFSET_IN, CLAMP_DIMS, BOM_ITEMS, SECTION_RULES, CATEGORY_ORDER, ENGINEERING_ASSUMPTIONS, SOIL_DATA, SOLAR_GCp,
     calcPanelsPerRow, getSectionModuleCount, calculateSectionBreakdown, calculateProjectTotals,
-    pickInverter, resolveInverter, generateBom, aggregateBomLines, bomWeightLb, setPostReview, postLengthFor,
+    generateBom, aggregateBomLines, bomWeightLb, setPostReview, postLengthFor,
     buildLoadGeometry, calcWindLoads, calcFoundation, getHurricaneCategory,
     tableGeometry, sectionWidthIn, buildSitePlan, calcShading, rearRowShare, sunVector, shadeFraction, SHADE_ASSUMPTIONS
   };

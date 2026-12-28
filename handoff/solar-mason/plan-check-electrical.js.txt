@@ -1,0 +1,32 @@
+/* Electrical checks removed from the SEMS Plan Check (site/js/sems-plancheck-core.js) on 2026-12-27.
+   They read an engineer's plan set and check: AC rating = inverter count x inverter size, DC/AC ratio in 1.0 to 1.5,
+   string schedule adds up to the module count, optimizer count = module count.
+   The first five snippets belong in parseFacts(), the last three in runChecks(). Kept as text for the Solar Mason plan checker. */
+
+        if ((m = /(\d[\d,]*(?:\.\d+)?)\s*Watts?\s*AC/i.exec(s))) put('acW', +m[1].replace(/,/g, ''), t, page);
+
+        /* the whole-array schedule: lines that are nothing but "12 STRINGS OF 8", taken from the first sheet that has them */
+        if ((m = /^(\d{1,3})\s*STRINGS?\s*OF\s*(\d{1,3})$/i.exec(s)) && (!f.strings.length || f.strings[0].page === page) && !f.strings.some(q => q.text === s))
+          f.strings.push({ count: +m[1], size: +m[2], text: s, page: page, x: t.cx != null ? t.cx : t.x, y: t.cy != null ? t.cy : t.y });
+
+        if ((m = /^\((\d{1,4})\)\s*(.*\b(SE\d[\w.-]*|SUNNY\s*\w+|IQ\d\w*|INVERTERS?)\b.*)$/i.exec(s)) && !/OPTIMI/i.test(s)) put('inverters', +m[1], t, page), f.inverterText = f.inverterText || m[2].trim();
+
+        if ((m = /^\((\d{1,6})\)\s*.*OPTIMI[SZ]ERS?/i.exec(s))) put('optimizers', +m[1], t, page);
+
+    if (f.inverterText) { const m = /SE(\d+(?:\.\d+)?)(K?)/i.exec(f.inverterText); if (m) f.inverterKw = m[2] ? +m[1] : +m[1] / 1000; }
+
+    if (facts.strings.length && facts.modules) {
+      const n = facts.strings.reduce((a, s) => a + s.count * s.size, 0), txt = facts.strings.map(s => s.count + ' × ' + s.size).join(' + ');
+      if (n === facts.modules.value) add('ok', 'System', 'String schedule adds up', txt + ' = ' + n + ' modules.', facts.strings[0]);
+      else add('error', 'System', 'String schedule does not add up to the module count', txt + ' = ' + n + ', but the plan states ' + facts.modules.value + ' modules.', facts.strings[0], 'Correct the string schedule.');
+    }
+
+    if (facts.inverters && facts.inverterKw && facts.acW) {
+      const ac = facts.inverters.value * facts.inverterKw * 1000;
+      if (Math.abs(ac - facts.acW.value) <= 0.005 * ac) add('ok', 'System', 'AC rating matches the inverters', facts.inverters.value + ' × ' + facts.inverterKw + ' kW = ' + ac.toLocaleString() + ' W.', facts.acW);
+      else add('error', 'System', 'AC rating does not match the inverters', facts.inverters.value + ' × ' + facts.inverterKw + ' kW = ' + ac.toLocaleString() + ' W, but the plan states ' + facts.acW.value.toLocaleString() + ' W.', facts.acW, 'Correct the inverter count or the AC rating.');
+      if (facts.dcW) { const r = facts.dcW.value / ac; if (r < 1.0 || r > 1.5) add('warn', 'System', 'DC to AC ratio is ' + r.toFixed(2), 'The usual design range is 1.0 to 1.5.', facts.acW); }
+    }
+
+    if (facts.optimizers && facts.modules && facts.optimizers.value !== facts.modules.value)
+      add('warn', 'System', 'Optimizer count differs from the module count', facts.optimizers.value + ' optimizers for ' + facts.modules.value + ' modules.', facts.optimizers);

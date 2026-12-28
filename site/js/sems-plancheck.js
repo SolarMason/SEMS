@@ -311,9 +311,7 @@
       '<div class="fld"><label for="inLat">Site latitude</label><input id="inLat" type="number" min="-65" max="65" step="0.1"><small>For the row shading note</small></div></div>' +
       '<button class="btn primary" id="rerun" style="width:100%;margin-bottom:14px">Run the checks again</button>';
     h += '<div class="tag">Read from the sheets</div><table class="read">' +
-      '<tr><td>Modules</td><td>' + v(f.modules) + '</td></tr><tr><td>DC rating</td><td>' + v(f.dcW, x => x.toLocaleString() + ' W') + '</td></tr><tr><td>AC rating</td><td>' + v(f.acW, x => x.toLocaleString() + ' W') + '</td></tr>' +
-      '<tr><td>Inverters</td><td>' + (f.inverters ? f.inverters.value + ' × ' + esc(f.inverterText || '') : '<span class="tag">not found</span>') + '</td></tr>' +
-      '<tr><td>Strings</td><td>' + (f.strings.length ? f.strings.map(s => s.count + ' of ' + s.size).join(', ') : '<span class="tag">not found</span>') + '</td></tr>' +
+      '<tr><td>Modules</td><td>' + v(f.modules) + '</td></tr><tr><td>DC rating</td><td>' + v(f.dcW, x => x.toLocaleString() + ' W') + '</td></tr>' +
       '<tr><td>Series title</td><td>' + v(f.series, x => 'Avans ' + x + '.0') + '</td></tr><tr><td>Tilt</td><td>' + v(f.tilt, x => x + '°') + '</td></tr><tr><td>Azimuth</td><td>' + v(f.azimuth, x => x + '°') + '</td></tr>' +
       '<tr><td>Wind speed</td><td>' + v(f.wind, x => x + ' mph') + '</td></tr><tr><td>Foundation</td><td>' + v(f.pier, x => x.dia + ' in dia × ' + x.deep + ' in deep') + '</td></tr>' +
       '<tr><td>Labelled dimensions</td><td>' + f.dims.length + '</td></tr></table>';

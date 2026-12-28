@@ -65,19 +65,18 @@ test('a post spacing labelled as the bare rail length is flagged', () => {
   assert.ok(has(r, 'error', /20'-2" is the bare rail length/), titles(r).join('\n'));
 });
 
-test('wrong series title, wrong ratings and a bad string schedule are flagged', () => {
+test('wrong series title and a wrong array rating are flagged', () => {
   const segs = drawPlan({ rows: [4, 4], across: 5, pitchIn: 248 });
-  const r = C.runChecks([sheet(1, segs, ['80 MODULES', 'MISSION SOLAR MSI10-585HN4G', '50,000 Watts DC - STC', '(4) SOLAREDGE SE11400H-US', '40,000 Watts AC - STC', '5 STRINGS OF 8', '4 STRINGS OF 9', 'AVANS 8.0 FRONT SECTION'])]);
+  const r = C.runChecks([sheet(1, segs, ['80 MODULES', 'MISSION SOLAR MSI10-585HN4G', '50,000 Watts DC - STC', 'AVANS 8.0 FRONT SECTION'])]);
   assert.ok(has(r, 'error', /Series title says Avans 8\.0, the drawing needs Avans 10\.0/), titles(r).join('\n'));
   assert.ok(has(r, 'error', /DC rating does not match/));
-  assert.ok(has(r, 'error', /AC rating does not match/));
-  assert.ok(has(r, 'error', /String schedule does not add up/));
 });
 
-test('per-inverter string notes on later sheets are not added to the schedule', () => {
+test('structural only: electrical notes on a plan are read past, never checked', () => {
   const segs = drawPlan({ rows: [4], across: 5, pitchIn: 248 });
-  const r = C.runChecks([sheet(1, segs, ['40 MODULES', 'MISSION SOLAR MSI10-585HN4G', '5 STRINGS OF 8']), sheet(2, [], ['2 STRINGS OF 8, 1 STRING OF 9', '3 STRINGS OF 8'])]);
-  assert.ok(has(r, 'ok', /String schedule adds up/), titles(r).join('\n'));
+  const r = C.runChecks([sheet(1, segs, ['40 MODULES', 'MISSION SOLAR MSI10-585HN4G', '(4) SOLAREDGE SE11400H-US', '40,000 Watts AC - STC', '5 STRINGS OF 9', '(12) OPTIMIZERS'])]);
+  assert.ok(!titles(r).some(t => /inverter|string|optimizer|AC rating|DC to AC/i.test(t)), titles(r).join('\n'));
+  ['acW', 'inverters', 'optimizers', 'strings'].forEach(k => assert.ok(!(k in r.facts), k));
 });
 
 test('two views with different row pitch are flagged', () => {

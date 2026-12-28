@@ -153,7 +153,7 @@ table.read td:first-child{color:var(--gray-500);width:44%}
   </div>
   <div id="startMsg" role="status" aria-live="polite"></div>
   <div class="how">
-    <div><b>1 · Reads the sheets</b><span>Module count, ratings, strings, tilt, series title and every labelled dimension.</span></div>
+    <div><b>1 · Reads the sheets</b><span>Module count, array rating, tilt, series title and every labelled dimension. Structural and layout only: electrical is not checked.</span></div>
     <div><b>2 · Measures the drawing</b><span>Finds the module layout and measures post spacing, gaps, row length and row pitch to scale.</span></div>
     <div><b>3 · Compares with the hardware</b><span>Rail lengths, the 6 in needed at each shared post, table geometry and heights.</span></div>
     <div><b>4 · Redline and send back</b><span>Mark issues on the sheets, add notes, and save a marked-up PDF for your engineer.</span></div>
@@ -214,14 +214,14 @@ table.read td:first-child{color:var(--gray-500);width:44%}
 <div id="busy"><div id="busyMsg">Reading the plan set…</div></div>
 <div id="printRoot"></div>
 
-<script src="js/sems-engine.js?v=8"></script>
-<script src="js/sems-plancheck-core.js?v=2"></script>
+<script src="js/sems-engine.js?v=9"></script>
+<script src="js/sems-plancheck-core.js?v=3"></script>
 <script type="module">
   import * as pdfjsLib from './vendor/pdfjs/pdf.min.js';
   pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.js';
   window.pdfjsLib = pdfjsLib;
   window.dispatchEvent(new Event('pdfjs-ready'));
 </script>
-<script src="js/sems-plancheck.js?v=1"></script>
+<script src="js/sems-plancheck.js?v=2"></script>
 </body>
 </html>
