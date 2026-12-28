@@ -4900,8 +4900,8 @@ if ('IntersectionObserver' in window) {
 </script>
 
 <script src="js/sems-engine.js?v=9"></script>
-<script src="js/sems-prices-config.js?v=1"></script>
-<script src="js/sems-prices.js?v=1"></script>
+<script src="js/sems-prices-config.js?v=3"></script>
+<script src="js/sems-prices.js?v=2"></script>
 <script>
 /* ══════════ SEMS ARRAY CONFIGURATOR ENGINE ══════════ */
 const FOUNDATIONS=[{id:'ground-screw',name:'Ground Screw'},{id:'driven-pile',name:'Driven Pile (W-Beam)'},{id:'ballast',name:'Ballast Block'}];
@@ -10467,7 +10467,7 @@ ps = <em>Cs</em> × pf
 <script src="js/sems-mobile.js?v=2"></script>
 <script src="js/sems-quote.js?v=5"></script>
 <script>
-/* Prices come from the price file after the page is up; redraw the parts list and cost card when they arrive. */
+/* Prices come from the price service after the page is up; redraw the parts list and cost card when they arrive. */
 (function () {
   window.addEventListener('sems-prices', function () {
     try { if (typeof recalcAll === 'function') recalcAll(); } catch (e) { console.warn('Prices:', e); }

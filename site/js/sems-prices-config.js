@@ -1,7 +1,5 @@
-/* Where the SEMS price list is kept: one small public GitHub repository that holds only prices.json and
-   the admin lock. No database. Visitors read the file; the admin page (prices.html) writes it.
-   If the repository does not exist yet, the site simply shows no prices. Setup: docs/PRICES.md */
+/* Where the SEMS price service lives (worker/prices-worker.mjs). Visitors read prices from it; the admin page
+   (prices.html) sends the password with each change and the service checks it. Leave empty to show no prices. */
 window.SEMS_PRICES = {
-  repo: 'SolarMason/sems-prices',
-  branch: 'main'
+  endpoint: 'https://sems-prices.noel-segui.workers.dev'
 };
