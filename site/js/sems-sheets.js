@@ -132,7 +132,9 @@
         ['Soil unit weight · friction angle', n(d.soil.unitWeightPcf) + ' pcf · ' + n(d.soil.frictionDeg) + '°']]);
       const f = d.foundation, rows = [['Type', f.label], ['As designed', m.foundationText]];
       if (d.pier) rows.push(['Result', d.pier.ok ? 'Adequate; governed by ' + d.pier.governs : 'NOT ADEQUATE (' + d.pier.governs + ')'], ['Use of capacity', 'lateral ' + pct(d.pier.uLateral) + ' · uplift ' + pct(d.pier.uUplift) + ' · bearing ' + pct(d.pier.uBearing)]);
-      if (f.type === 'concrete-pier') rows.push(['Concrete', n(f.concretePsi) + ' psi at 28 days · ' + n(d.pier.cuYd, 2) + ' cu yd per pier · ' + n(d.pier.cuYd * pl.postCount, 1) + ' cu yd total'], ['Top of pier above grade', ftin(f.projectionIn)]);
+      if (d.block) rows.push(['Result', d.block.ok ? 'Adequate; governed by ' + d.block.governs : 'NOT ADEQUATE (' + d.block.governs + ')'], ['Use of capacity', 'uplift ' + pct(d.block.uUplift) + ' · sliding ' + pct(d.block.uSliding) + ' · overturning ' + pct(d.block.uOverturn) + ' · soil ' + pct(d.block.uBearing)],
+        ['Concrete', n(f.concretePsi) + ' psi · ' + n(f.concretePcf) + ' pcf · ' + n(d.block.cuYd, 2) + ' cu yd per block · ' + n(d.block.cuYd * pl.postCount, 1) + ' cu yd total'], ['Block weight · total', n(d.block.weightLb) + ' lb · ' + n(d.block.weightLb * pl.postCount) + ' lb']);
+      if (f.type === 'concrete-pier') rows.push(['Concrete', n(f.concretePsi) + ' psi at 28 days · ' + n(f.concretePcf) + ' pcf · ' + n(d.pier.cuYd, 2) + ' cu yd per pier · ' + n(d.pier.cuYd * pl.postCount, 1) + ' cu yd total'], ['Top of pier above grade', ftin(f.projectionIn)]);
       rows.push(['Post', d.post.name + ' · bending ' + pct(d.post.u) + (d.post.ok ? '' : ' overstressed')]);
       if (d.postLengthFt != null) rows.push(['Post length needed', n(d.postLengthFt, 1) + ' ft' + (m.stockPostFt ? ' (stock post ' + m.stockPostFt + ' ft' + (d.postLengthFt > m.stockPostFt ? ': NOT ADEQUATE' : '') + ')' : '')]);
       put(1, 'FOUNDATION', rows);
@@ -205,15 +207,22 @@
   function sheetSection(m) {
     const st = m.state, pl = m.plan, d = m.struct; let s = '';
     const tilt = st.tiltAngle * Math.PI / 180, slope = pl.tableSlopeIn, clr = +st.groundClearance, top = clr + pl.tableRiseIn, piv = clr + pl.tableRiseIn / 2, depthOnGround = pl.tableDepthIn;
-    const calc = d && d.pier, isPier = d && d.foundation.type === 'concrete-pier', embed = calc ? d.pier.depthFt * 12 : 48, wIn = calc ? d.pier.widthFt * 12 : 30, proj = d ? d.foundation.projectionIn : 0;
-    const dw = 740, dh = (m.shade && pl.rows.length > 1 ? AH - 420 : AH - 200), sc = Math.min(dw / (depthOnGround + 150), dh / (top + embed + 40));
+    const calc = d && d.pier, blk = d && d.block, isPier = d && d.foundation.type === 'concrete-pier', embed = calc ? d.pier.depthFt * 12 : (blk ? 30 : 48), wIn = calc ? d.pier.widthFt * 12 : 30, proj = d ? d.foundation.projectionIn : 0;
+    const dw = 740, dh = (m.shade && pl.rows.length > 1 ? AH - 420 : AH - 200), sc = Math.min(dw / (Math.max(depthOnGround, blk ? blk.lengthIn : 0) + 150), dh / (top + embed + 40));
     const gx = AX + 150, gy = AY + 60 + top * sc + 20;                  /* ground line; x of the low edge */
     const X = v => gx + v * sc, Y = v => gy - v * sc, px = depthOnGround / 2;
     s += T(AX, AY + 4, 'SECTION THROUGH A TABLE, LOOKING ' + (m.shade && m.shade.hemisphere === 'south' ? 'EAST' : 'WEST'), { size: 15, weight: 800, fill: BLUE });
     s += L(AX + 30, gy, AX + dw + 60, gy, { w: 1.4 });
     for (let k = 0; k < 28; k++) { const hx = AX + 36 + k * (dw + 20) / 28; s += L(hx, gy, hx - 8, gy + 8, { w: 0.5, stroke: SOFT }); }
     /* foundation */
-    if (d && d.foundation.type === 'ballast') s += R(X(px) - 30 * sc, Y(18), 60 * sc, 18 * sc, { fill: '#e5e7eb', w: 1 }) + T(X(px) + 34 * sc + 6, Y(6), 'ballast block, ' + n(d.required.ballastLb) + ' lb min.', { size: 10 });
+    if (blk) {
+      /* the block sits on grade, centred under the post; its length runs up the slope */
+      const bl = blk.lengthIn, bh = Math.min(blk.heightIn, Math.max(6, clr + pl.tableRiseIn / 2 - 6));
+      s += R(X(px - bl / 2), Y(bh), bl * sc, bh * sc, { fill: '#e5e7eb', w: 1 });
+      s += dimH(X(px - bl / 2), X(px + bl / 2), gy + 30, ftin(bl) + ' block length', { from: gy, size: 10 });
+      s += T(X(px + bl / 2) + 8, Y(bh / 2) + 4, ftin(blk.heightIn) + ' high × ' + ftin(blk.widthIn) + ' wide (along the row)', { size: 10 });
+      s += T(X(px - bl / 2), gy + 62, 'CONCRETE BLOCK ON GRADE: ' + n(blk.weightLb) + ' lb each, ' + n(blk.pcf) + ' pcf', { size: 10, weight: 700 });
+    }
     else if (isPier) s += R(X(px) - wIn / 2 * sc, Y(proj), wIn * sc, (embed + proj) * sc, { fill: '#e5e7eb', w: 1 });
     else if (d && d.foundation.type === 'ground-screw') s += L(X(px), gy, X(px), Y(-embed), { w: 3, stroke: SOFT }) + T(X(px) + 10, Y(-embed / 2), 'ground screw, rated product', { size: 10 });
     /* post */
@@ -286,7 +295,14 @@
         ['Down: load / resistance', n(d.comb.down + d.pier.netConcreteLb) + ' / ' + n(d.pier.downResist) + ' lb = ' + pct(d.pier.uBearing)],
         ['Frost: depth needed / provided', n((d.input.frostDepth || 0) / 12, 1) + ' / ' + d.pier.depthFt + ' ft'],
         ['Result', d.pier.ok ? 'Adequate, governed by ' + d.pier.governs : 'NOT ADEQUATE (' + d.pier.governs + ')']], { bold: [1] });
+      else if (d.block) put('BLOCK CHECKS: ' + m.foundationText.toUpperCase(), [a, tw - a], [
+        ['Uplift: 0.6 wind / 0.6 (dead + block)', n(d.block.liftLb) + ' / ' + n(d.block.holdLb) + ' lb' + (d.block.FS > 1 ? ' × ' + d.block.FS : '') + ' = ' + pct(d.block.uUplift)],
+        ['Sliding: lateral / friction (μ = ' + d.block.mu + ')', n(d.comb.lateral) + ' / ' + n(d.block.slideResistLb) + ' lb' + (d.block.FS > 1 ? ' × ' + d.block.FS : '') + ' = ' + pct(d.block.uSliding)],
+        ['Overturning: moment / resisting', n(d.block.overturnLbFt) + ' / ' + n(d.block.resistLbFt) + ' lb-ft' + (d.block.FS > 1 ? ' × ' + d.block.FS : '') + ' = ' + pct(d.block.uOverturn)],
+        ['Soil pressure: largest / allowable', (d.block.qMax != null ? n(d.block.qMax) : 'off the block') + ' / ' + n(d.soil.bearingPsf) + ' psf = ' + pct(d.block.uBearing)],
+        ['Result', d.block.ok ? 'Adequate, governed by ' + d.block.governs : 'NOT ADEQUATE (' + d.block.governs + ')']], { bold: [1] });
       else put('FOUNDATION: ' + d.foundation.label.toUpperCase(), [a, tw - a], [['Each foundation must resist', m.foundationText], ['Moment at grade', n(d.comb.moment) + ' lb-ft']], { bold: [1] });
+      if (d.block && d.blockOptions.length) put('BLOCKS ' + d.block.widthIn + ' IN WIDE THAT PASS', [Math.round(tw * 0.22), Math.round(tw * 0.2), Math.round(tw * 0.3), tw - Math.round(tw * 0.22) - Math.round(tw * 0.2) - Math.round(tw * 0.3)], d.blockOptions.map(o => [o.lengthIn + ' in', o.heightIn + ' in', n(o.weightLb) + ' lb · ' + n(o.cuYd, 2) + ' cu yd', o.governs]), { head: ['Length', 'Height', 'Weight · volume', 'Governed by'] });
       if (d.pierOptions.length) put('PIER SIZES THAT PASS', [Math.round(tw * 0.22), Math.round(tw * 0.2), Math.round(tw * 0.26), tw - Math.round(tw * 0.22) - Math.round(tw * 0.2) - Math.round(tw * 0.26)], d.pierOptions.map(o => [o.diaIn + ' in', o.depthFt + ' ft', n(o.cuYd, 2) + ' cu yd', o.governs]), { head: ['Diameter', 'Depth', 'Concrete each', 'Governed by'] });
       put('POST SECTIONS IN BENDING', [Math.round(tw * 0.34), Math.round(tw * 0.26), tw - Math.round(tw * 0.34) - Math.round(tw * 0.26)], d.postOptions.map(o => [o.name + (o.name === d.post.name ? ' (selected)' : ''), o.wt + ' lb/ft', pct(o.u) + (o.u > 1 ? ' overstressed' : '')]), { head: ['Section', 'Weight', 'Use of capacity'] });
     }

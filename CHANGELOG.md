@@ -1,5 +1,15 @@
 # Changelog
 
+## Concrete blocks and piers: adjustable size and weight
+
+- Ballast is now a designed concrete block, not just a required weight. Length, width and height are
+  adjustable; an empty length finds the shortest block that passes.
+- The block is checked for uplift, sliding, overturning and soil pressure under 0.6D + 0.6W, with an optional
+  extra safety factor. Sliding friction comes from the soil class or can be entered.
+- Concrete weight per cubic foot is adjustable and now drives both the block and the concrete pier.
+- The block is drawn to size on sheet S-2 with its checks, listed on G-1 with volume and total weight, written
+  line by line in the calculation package, and included in the Solar Mason design file.
+
 ## Admin price list
 
 - New page `prices.html` (semsus.com/prices): the admin unlocks it with one password and sets a price for

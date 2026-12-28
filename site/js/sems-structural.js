@@ -52,6 +52,9 @@
       data: { GW: [3000, 200], GP: [3000, 200], SW: [2000, 150], SP: [2000, 150], SM: [2000, 150], SC: [2000, 150], GM: [2000, 150], GC: [2000, 150], CL: [1500, 100], ML: [1500, 100], MH: [1500, 100], CH: [1500, 100] } },
     'ibc-pole2x': { cite: 'IBC 2021 Section 1806.3.4', title: 'Isolated poles', text: 'Lateral bearing may be taken as twice the tabulated value for isolated poles that are not adversely affected by ½ in of movement at the ground surface', data: 2, status: 'unverified' },
     'ibc-uplift': { cite: 'IBC 2021 Section 1810.3.3.1.5', title: 'Allowable uplift without a load test', text: 'Allowable uplift = ultimate uplift resistance divided by a safety factor of 3', data: 3, status: 'unverified' },
+    'ibc-sliding': { cite: 'IBC 2021 Table 1806.2 (lateral sliding resistance)', title: 'Sliding friction under a footing', text: 'Coefficient of friction: 0.35 for sandy gravel and gravel; 0.25 for sand, silty sand, clayey sand, silty gravel and clayey gravel. Clay and silt use a cohesion value instead.', data: { GW: 0.35, GP: 0.35, GM: 0.25, GC: 0.25, SW: 0.25, SP: 0.25, SM: 0.25, SC: 0.25 }, status: 'unverified' },
+    'stab-0.6d': { cite: 'ASCE 7-16 Section 2.4.1, combination 0.6D + 0.6W (IBC 2021 Section 1605)', title: 'Stability of a gravity foundation', text: 'Uplift, sliding and overturning are checked with only 0.6 of the dead load resisting 0.6 of the wind. A further safety factor can be applied on top.', status: 'unverified' },
+    'mech-bearing': { cite: 'Statics of a rigid footing on soil (linear pressure)', title: 'Soil pressure under a block with moment', text: 'e = M/P. If e ≤ L/6: q = P/(L B) × (1 + 6e/L). If e > L/6: q = 2P / (3 B (L/2 − e)). The block overturns when e reaches L/2.', status: 'unverified' },
     'ibc-frost': { cite: 'IBC 2021 Section 1809.5', title: 'Frost protection', text: 'Foundations extend below the frost line of the locality', status: 'unverified' },
     'aisc-flex': { cite: 'AISC 360-16 Section F2 (allowable stress design, Ω = 1.67)', title: 'Post bending', text: 'Allowable bending stress taken as 0.6 Fy on the elastic section modulus (conservative for a compact W shape)', status: 'unverified' },
     'aisc-shapes': { cite: 'AISC Steel Construction Manual, 15th ed., Table 1-1', title: 'Post section properties', text: 'Depth, flange width, elastic section modulus Sx and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi', status: 'unverified' },
@@ -70,7 +73,7 @@
     'concrete-pier': { label: 'Concrete pier, post cast in', calc: true },
     'driven-pile':   { label: 'Driven post (direct embedment)', calc: true },
     'ground-screw':  { label: 'Ground screw (rated product)', calc: false },
-    'ballast':       { label: 'Ballast block (above grade)', calc: false }
+    'ballast':       { label: 'Concrete ballast block (on grade)', calc: false, block: true }
   };
 
   const interp = (table, x) => {
@@ -192,6 +195,7 @@
     const hEff = comb.lateral > 0 ? comb.moment / comb.lateral : pivotFt, frostFt = (+input.frostDepth || 0) / 12;
     const projFt = ftype === 'concrete-pier' ? (input.pierProjectionIn == null || input.pierProjectionIn === '' ? 6 : +input.pierProjectionIn) / 12 : 0;
     const fc = +input.concretePsi || 3000;
+    const PCF = +input.concretePcf >= 90 && +input.concretePcf <= 200 ? +input.concretePcf : CONCRETE_PCF;
     /* The shape in the ground: a round concrete pier, or the steel post itself driven in (its bounding box). */
     function shape(diaIn) {
       if (ftype === 'driven-pile') {
@@ -199,7 +203,7 @@
         return { b: Math.sqrt(dp * dp + bf * bf), A: dp * bf, perim: 2 * (dp + bf), self: d => POST.wt * d, net: d => POST.wt * d, diaIn: null, vol: () => 0 };
       }
       const b = diaIn / 12, A = Math.PI * b * b / 4;
-      return { b: b, A: A, perim: Math.PI * b, self: d => A * (d + projFt) * CONCRETE_PCF, net: d => A * (d * (CONCRETE_PCF - gamma) + projFt * CONCRETE_PCF), diaIn: diaIn, vol: d => A * (d + projFt) / 27 };
+      return { b: b, A: A, perim: Math.PI * b, self: d => A * (d + projFt) * PCF, net: d => A * (d * (PCF - gamma) + projFt * PCF), diaIn: diaIn, vol: d => A * (d + projFt) / 27 };
     }
     function pierCheck(diaIn, d) {
       const g = shape(diaIn), Wc = g.self(d), Wnet = g.net(d);
@@ -214,7 +218,7 @@
     const GOV = { uLateral: 'lateral load', uUplift: 'uplift', uBearing: 'bearing', uFrost: 'frost depth' };
     const govOf = c => GOV[Object.keys(GOV).reduce((a, k) => (c[k] > c[a] ? k : a), 'uLateral')];
     const dia = +input.pierDiameterIn || 24, fixed = +input.pierDepthFt > 0;
-    let pier = null, options = [], required = null, postLenFt = null;
+    let pier = null, options = [], required = null, postLenFt = null, block = null, blockOptions = [];
     step('Foundation', 'Foundation type', '', '', F.label, '', '');
     if (F.calc) {
       pier = fixed ? pierCheck(dia, +input.pierDepthFt) : (sizePier(dia) || pierCheck(dia, 20));
@@ -224,7 +228,7 @@
       if (ftype === 'driven-pile') step('Foundation', 'Width resisting lateral load, b', 'diagonal of the post section', '√(' + POST.d + '² + ' + POST.bf + '²) in', r(pier.widthFt * 12, 2), 'in', 'ibc-lateral');
       step('Foundation', 'Lateral bearing at one-third depth, S1', 'lateral value × ' + (mult > 1 ? '2 (isolated pole) × ' : '') + 'd/3', latPer + (mult > 1 ? ' × 2' : '') + ' × ' + Math.min(pier.depthFt, 12) + '/3', r(pier.S1, 0), 'psf', mult > 1 ? 'ibc-pole2x' : 'ibc-soil');
       step('Foundation', 'Depth needed for lateral load', 'd = 0.5A{1 + [1 + 4.36h/A]^½}, A = 2.34P/(S1 b)', 'P = ' + r(comb.lateral, 0) + ' lb, h = ' + r(hEff) + ' ft, b = ' + r(pier.widthFt) + ' ft', r(pier.dReqLateral), 'ft', 'ibc-lateral');
-      step('Foundation', 'Uplift resistance', '0.6 × ' + (ftype === 'driven-pile' ? 'steel' : 'concrete') + ' weight + skin friction / ' + FSu, '0.6 × ' + r(pier.concreteLb, 0) + ' + ' + r(pier.friction, 0) + ' / ' + FSu, r(pier.upliftResist, 0), 'lb', 'ibc-uplift');
+      step('Foundation', 'Uplift resistance', '0.6 × ' + (ftype === 'driven-pile' ? 'steel' : 'concrete (' + PCF + ' pcf)') + ' weight + skin friction / ' + FSu, '0.6 × ' + r(pier.concreteLb, 0) + ' + ' + r(pier.friction, 0) + ' / ' + FSu, r(pier.upliftResist, 0), 'lb', 'ibc-uplift');
       step('Foundation', 'Downward load on the soil', ftype === 'driven-pile' ? 'downward load + post weight' : 'downward load + concrete heavier than the soil it replaces', r(comb.down, 0) + ' + ' + r(pier.netConcreteLb, 0), r(comb.down + pier.netConcreteLb, 0), 'lb', 'asce7-combos');
       step('Foundation', 'Downward resistance', 'bearing × base area + skin friction / ' + FSu, qa + ' × ' + r(pier.areaSf) + ' + ' + r(pier.friction, 0) + ' / ' + FSu, r(pier.downResist, 0), 'lb', 'ibc-soil');
       if (frostFt > 0) step('Foundation', 'Frost depth', 'depth ≥ frost depth', pier.depthFt + ' ≥ ' + r(frostFt), pier.depthFt >= frostFt ? 'OK' : 'NOT ADEQUATE', '', 'ibc-frost');
@@ -237,11 +241,52 @@
       /* Proprietary or gravity foundations: this file states what the foundation must resist; the product rating or block size is chosen against it. */
       required = { upliftLb: comb.uplift, downLb: comb.down, lateralLb: comb.lateral, momentLbFt: comb.moment };
       if (ftype === 'ballast') {
-        required.ballastLb = comb.uplift / 0.6;
-        required.ballastCuYd = required.ballastLb / CONCRETE_PCF / 27;
-        step('Foundation', 'Ballast weight needed to hold down the post', 'net uplift / 0.6', r(comb.uplift, 0) + ' / 0.6', r(required.ballastLb, 0), 'lb', 'asce7-combos');
-        step('Foundation', 'Concrete volume for that weight', 'weight / 150 pcf', r(required.ballastLb, 0) + ' / 150 / 27', r(required.ballastCuYd, 2), 'cu yd', 'asce7-combos');
-        warn.push('Ballast is sized for uplift only. Sliding, overturning and bearing under the block are not checked, and the block must be proportioned to carry the moment at grade (' + r(comb.moment, 0) + ' lb-ft).');
+        /* A concrete block on grade under each post. Its own weight is what holds the post down, so the block is
+           checked for uplift, sliding, overturning and soil pressure. Length runs up the slope (the direction the
+           wind moment acts), width runs along the row. All four checks use 0.6D + 0.6W, with an extra factor on top. */
+        const FSs = +input.stabilityFS >= 1 && +input.stabilityFS <= 3 ? +input.stabilityFS : 1;
+        const muTab = CODE_REGISTER['ibc-sliding'].data[input.soilClass], muIn = +input.frictionCoeff;
+        const mu = muIn > 0 && muIn <= 1 ? muIn : (muTab || 0.25);
+        const cap = u => (isFinite(u) ? Math.min(u, 99) : 99);
+        const qOf = (P, M, L, B) => { if (!(P > 0)) return Infinity; const e = M / P; return e <= L / 6 ? P / (L * B) * (1 + 6 * e / L) : (e < L / 2 ? 2 * P / (3 * B * (L / 2 - e)) : Infinity); };
+        const blockCheck = (Lin, Bin, Hin) => {
+          const L = Lin / 12, B = Bin / 12, H0 = Hin / 12, Wb = L * B * H0 * PCF;
+          const hold = 0.6 * (D + Wb), lift = 0.6 * Wup, Nmin = hold - lift;
+          const Mot = comb.moment + lift * L / 2, Mres = hold * L / 2;
+          const cases = [['D + 0.6W (wind down)', D + Wb + 0.6 * Wdown, comb.moment], ['D + S', D + Wb + Snow, 0], ['D + 0.75(0.6W) + 0.75S', D + Wb + 0.45 * Wdown + 0.75 * Snow, 0.75 * comb.moment]];
+          if (Nmin > 0) cases.push(['0.6D + 0.6W (wind up)', Nmin, comb.moment]);
+          const qs = cases.map(c => ({ name: c[0], P: c[1], M: c[2], e: c[1] > 0 ? c[2] / c[1] : Infinity, q: qOf(c[1], c[2], L, B) })), worst = qs.reduce((a, b2) => (b2.q > a.q ? b2 : a));
+          const o = { lengthIn: Lin, widthIn: Bin, heightIn: Hin, weightLb: Wb, cuYd: L * B * H0 / 27, mu: mu, FS: FSs, holdLb: hold, liftLb: lift, netDownLb: Nmin,
+            slideResistLb: Math.max(0, mu * Nmin), overturnLbFt: Mot, resistLbFt: Mres, qMax: isFinite(worst.q) ? worst.q : null, qCase: worst.name, eccFt: isFinite(worst.e) ? worst.e : null, kernFt: L / 6,
+            uUplift: cap(lift > 0 ? FSs * lift / hold : 0), uSliding: cap(comb.lateral > 0 ? (Nmin > 0 ? FSs * comb.lateral / (mu * Nmin) : Infinity) : 0),
+            uOverturn: cap(Mres > 0 ? FSs * Mot / Mres : Infinity), uBearing: cap(worst.q / qa) };
+          o.ok = o.uUplift <= 1 && o.uSliding <= 1 && o.uOverturn <= 1 && o.uBearing <= 1;
+          return o;
+        };
+        const BG = { uUplift: 'uplift', uSliding: 'sliding', uOverturn: 'overturning', uBearing: 'soil pressure' };
+        const bGov = c => BG[Object.keys(BG).reduce((a, k) => (c[k] > c[a] ? k : a), 'uUplift')];
+        const sizeBlock = (Bin, Hin) => { for (let L = 24; L <= 360; L += 6) { const c = blockCheck(L, Bin, Hin); if (c.ok) return c; } return null; };
+        const Bin = +input.blockWidthIn >= 12 && +input.blockWidthIn <= 240 ? +input.blockWidthIn : 48, Hin = +input.blockHeightIn >= 6 && +input.blockHeightIn <= 96 ? +input.blockHeightIn : 24;
+        const fixedL = +input.blockLengthIn >= 12 && +input.blockLengthIn <= 480;
+        block = fixedL ? blockCheck(+input.blockLengthIn, Bin, Hin) : (sizeBlock(Bin, Hin) || blockCheck(360, Bin, Hin));
+        block.fixed = fixedL; block.governs = bGov(block); block.pcf = PCF;
+        blockOptions = [12, 18, 24, 30, 36, 48].map(h => sizeBlock(Bin, h)).filter(Boolean); blockOptions.forEach(o => { o.governs = bGov(o); });
+        required.ballastLb = block.weightLb; required.ballastCuYd = block.cuYd;
+        const L = block.lengthIn / 12, B = block.widthIn / 12;
+        step('Foundation', 'Block ' + block.lengthIn + ' in long × ' + block.widthIn + ' in wide × ' + block.heightIn + ' in high' + (fixedL ? ' (as entered)' : ' (length sized)'), '', '', block.ok ? 'OK' : 'NOT ADEQUATE', '', '');
+        step('Foundation', 'Block weight', 'length × width × height × concrete density', r(L) + ' × ' + r(B) + ' × ' + r(block.heightIn / 12) + ' × ' + PCF + ' pcf', r(block.weightLb, 0), 'lb', 'stab-0.6d');
+        step('Foundation', 'Weight holding the post down', '0.6 × (dead load + block)', '0.6 × (' + r(D, 0) + ' + ' + r(block.weightLb, 0) + ')', r(block.holdLb, 0), 'lb', 'stab-0.6d');
+        step('Foundation', 'Uplift check', (FSs > 1 ? FSs + ' × ' : '') + '0.6 × wind uplift ≤ weight holding down', (FSs > 1 ? FSs + ' × ' : '') + r(block.liftLb, 0) + ' ≤ ' + r(block.holdLb, 0), r(block.uUplift * 100, 0) + '%', '', 'stab-0.6d');
+        step('Foundation', 'Sliding check', (FSs > 1 ? FSs + ' × ' : '') + '0.6 H ≤ μ × (weight holding down − 0.6 uplift)', (FSs > 1 ? FSs + ' × ' : '') + r(comb.lateral, 0) + ' ≤ ' + mu + ' × ' + r(block.netDownLb, 0) + ' = ' + r(block.slideResistLb, 0), r(block.uSliding * 100, 0) + '%', '', 'ibc-sliding');
+        step('Foundation', 'Overturning about the block edge', (FSs > 1 ? FSs + ' × ' : '') + '(moment at grade + 0.6 uplift × L/2) ≤ weight holding down × L/2', (FSs > 1 ? FSs + ' × ' : '') + '(' + r(comb.moment, 0) + ' + ' + r(block.liftLb, 0) + ' × ' + r(L / 2) + ') = ' + r(FSs * block.overturnLbFt, 0) + ' ≤ ' + r(block.resistLbFt, 0), r(block.uOverturn * 100, 0) + '%', '', 'stab-0.6d');
+        step('Foundation', 'Largest soil pressure under the block', 'case ' + block.qCase + ': e = M/P = ' + (block.eccFt != null && block.qMax != null ? r(block.eccFt) : 'over the edge') + ' ft, L/6 = ' + r(block.kernFt) + ' ft', block.qMax != null ? r(block.qMax, 0) + ' ≤ ' + r(qa, 0) + ' psf' : 'the load falls outside the block', r(block.uBearing * 100, 0) + '%', '', 'mech-bearing');
+        if (block.ok && block.lengthIn > 144 && block.governs === 'sliding') warn.push('Sliding sets the size of this block (' + r(block.weightLb, 0) + ' lb). A taller or wider block gives the same weight in less length; a block keyed into the ground or a pier resists sliding far more efficiently.');
+        if (!block.ok && !fixedL) warn.push('No block up to 30 ft long passes at this width and height. Make the block wider or taller, or use a pier.');
+        if (block.widthIn / 12 > spacingFt) warn.push('The block is wider (' + block.widthIn + ' in) than the post spacing (' + r(spacingFt * 12, 0) + ' in), so neighbouring blocks would overlap. Reduce the width or pour one continuous strip.');
+        if (!muTab && !(muIn > 0)) warn.push('The building code gives no sliding friction coefficient for this soil class (clay and silt resist sliding by cohesion). 0.25 was assumed; enter the value from a geotechnical report.');
+        if (frostFt > 0) warn.push('A block on grade is not founded below the ' + r(frostFt * 12, 0) + ' in frost depth. Confirm with the building department that a surface block is accepted, or use a pier.');
+        warn.push('The concrete block itself is not designed here: reinforcing, and how the post is anchored or cast into the block to carry ' + r(comb.moment, 0) + ' lb-ft, are by the engineer.');
+        warn.push('The block is assumed to sit on level, firm, undisturbed or compacted ground with its full underside in contact.');
       } else {
         step('Foundation', 'Capacity each ground screw must provide', 'allowable: uplift / compression / lateral', '', r(comb.uplift, 0) + ' / ' + r(comb.down, 0) + ' / ' + r(comb.lateral, 0), 'lb', 'asce7-combos');
         warn.push('Ground screws are proprietary. Pick a screw whose allowable capacities from the manufacturer or from site load tests meet the values above, including the moment at grade (' + r(comb.moment, 0) + ' lb-ft).');
@@ -262,10 +307,10 @@
     return {
       input: input, V: V, Vahj: Vahj, stormFloor: floor, qh: qh, cases: cases, geometry: { spacingFt: spacingFt, slopeFt: slopeFt, pivotFt: pivotFt, topFt: topFt, areaSf: area },
       loads: { D: D, snow: Snow, snowPsf: pf, windUp: Wup, windDown: Wdown, H: H, Mbase: Mbase }, comb: comb,
-      foundation: { type: ftype, label: F.label, calculated: F.calc, concretePsi: ftype === 'concrete-pier' ? fc : null, projectionIn: projFt * 12 }, required: required,
+      foundation: { type: ftype, label: F.label, calculated: F.calc || !!block, concretePsi: ftype === 'concrete-pier' || block ? fc : null, concretePcf: ftype === 'concrete-pier' || block ? PCF : null, projectionIn: projFt * 12 }, required: required,
       soil: { cls: input.soilClass, bearingPsf: qa, lateralPsfPerFt: latPer, unitWeightPcf: gamma, frictionDeg: phi, isolatedPole: !!input.isolatedPole },
-      pier: pier, pierOptions: options, post: post, postOptions: postOptions, postLengthFt: postLenFt,
-      ok: (pier ? pier.ok : true) && post.ok, needsProduct: !F.calc, steps: steps, warnings: warn, register: register, unverified: unverified, preliminary: unverified.length > 0
+      pier: pier, pierOptions: options, block: block, blockOptions: blockOptions, post: post, postOptions: postOptions, postLengthFt: postLenFt,
+      ok: (pier ? pier.ok : true) && (block ? block.ok : true) && post.ok, needsProduct: !F.calc && !block, steps: steps, warnings: warn, register: register, unverified: unverified, preliminary: unverified.length > 0
     };
   }
 
@@ -276,7 +321,7 @@
     const n = x => Math.round(x).toLocaleString();
     if (d.foundation.type === 'concrete-pier') return d.pier.diaIn + ' in dia × ' + d.pier.depthFt + ' ft concrete pier';
     if (d.foundation.type === 'driven-pile') return d.post.name + ' driven ' + d.pier.depthFt + ' ft';
-    if (d.foundation.type === 'ballast') return n(d.required.ballastLb) + ' lb ballast (' + d.required.ballastCuYd.toFixed(2) + ' cu yd) for ' + n(d.required.upliftLb) + ' lb uplift';
+    if (d.foundation.type === 'ballast') return d.block.lengthIn + ' × ' + d.block.widthIn + ' × ' + d.block.heightIn + ' in concrete block, ' + n(d.block.weightLb) + ' lb';
     return n(d.required.upliftLb) + ' lb uplift · ' + n(d.required.downLb) + ' lb down · ' + n(d.required.lateralLb) + ' lb lateral';
   }
   function packageHtml(d, meta) {
