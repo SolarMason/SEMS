@@ -55,7 +55,7 @@
       const m = t.transform, p = ap(vp.transform, m[4], m[5]), n = Math.hypot(m[0], m[1]) || 1, hh = (t.height || 0) / 2, ww = (t.width || 0) / 2;
       /* centre of the text run: half its width along the baseline, half its height above it */
       const c = ap(vp.transform, m[4] + (m[0] / n) * ww - (m[1] / n) * hh, m[5] + (m[1] / n) * ww + (m[0] / n) * hh);
-      return { s: t.str, x: p[0], y: p[1], cx: c[0], cy: c[1] };
+      return { s: t.str, x: p[0], y: p[1], cx: c[0], cy: c[1], sz: t.height || 0 };
     });
     const segs = []; let ctm = vp.transform.slice(); const st = [];
     try {
@@ -82,9 +82,11 @@
       }
     } catch (e) { /* a sheet whose drawing cannot be parsed is still shown and can be redlined */ }
     /* sheet number from the title block, e.g. A-3 or S-101 */
-    const lab = texts.map(t => t.s.trim()).filter(s => /^[A-Z]{1,2}-?\d{1,3}(\.\d)?$/.test(s));
+    const isNo = s => /^[A-Z]{1,2}-?\d{1,3}(\.\d)?$/.test(s), lab = texts.map(t => t.s.trim()).filter(isNo);
     const counts = {}; lab.forEach(s => counts[s] = (counts[s] || 0) + 1);
-    const label = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || '';
+    /* the tallest such text in the bottom-right corner is the sheet number; failing that, the one written most often */
+    const corner = texts.filter(t => isNo(t.s.trim()) && t.cx > vp.width * 0.75 && t.cy > vp.height * 0.8).sort((a, b) => b.sz - a.sz || (b.cx + b.cy) - (a.cx + a.cy))[0];
+    const label = corner ? corner.s.trim() : Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || '';
     return { n: n, w: vp.width, h: vp.height, texts: texts, segs: segs, label: label };
   }
 
@@ -388,6 +390,18 @@
     ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
     drop.addEventListener('drop', e => whenPdf(() => loadFile(e.dataTransfer.files[0])));
     file.addEventListener('change', () => whenPdf(() => loadFile(file.files[0])));
+    /* a plan set passed across from the configurator ("Mark up in Plan Check") */
+    if (/from=configurator/.test(location.hash)) {
+      try {
+        const raw = localStorage.getItem('sems_plancheck_handoff'); localStorage.removeItem('sems_plancheck_handoff');
+        const h = raw ? JSON.parse(raw) : null;
+        if (h && h.b64 && Date.now() - h.at < 10 * 60 * 1000) {
+          const bin = atob(h.b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          whenPdf(() => loadFile(new File([bytes], String(h.name || 'SEMS-plan-set.pdf').replace(/[^\w.\- ]+/g, ''), { type: 'application/pdf' })));
+        } else $('startMsg').textContent = 'The plan set did not come across. Download the PDF from the configurator and drop it here.';
+      } catch (e) { $('startMsg').textContent = 'The plan set did not come across. Download the PDF from the configurator and drop it here.'; }
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    }
     window.addEventListener('dragover', e => e.preventDefault()); window.addEventListener('drop', e => e.preventDefault());
     $('navNew').addEventListener('click', e => { e.preventDefault(); location.reload(); });
 

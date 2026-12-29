@@ -62,14 +62,19 @@
     'aisc-bolt': { cite: 'AISC 360-16 Table J3.2 and Section J3.6 (allowable stress design, Ω = 2.00)', title: 'Bolt shear', text: 'Allowable shear per shear plane = Fnv Ab / Ω. Nominal shear stress Fnv, threads in the shear plane: A307 27 ksi; Group A (A325) 54 ksi; Group B (A490) 68 ksi.', data: { A307: 27, A325: 54, A490: 68, omega: 2 }, status: 'unverified' },
     'aci-plain': { cite: 'ACI 318-19 Section 14.5.2.1 and Table 21.2.1 (structural plain concrete)', title: 'Bending strength of unreinforced concrete', text: 'φMn = φ × 5 λ √f′c × Sm, with φ = 0.60, λ = 1.0 for normal-weight concrete and Sm the elastic section modulus.', data: { phi: 0.6, coefficient: 5 }, status: 'unverified' },
     'aci-minsteel': { cite: 'ACI 318-19 Section 24.4.3.2', title: 'Minimum shrinkage and temperature steel', text: 'Area of deformed bars not less than 0.0018 × gross concrete area, each direction.', data: 0.0018, status: 'unverified' },
+    'astm-bars': { cite: 'ASTM A615, nominal bar areas', title: 'Reinforcing bar sizes', text: 'Bar area: #4 = 0.20 sq in, #5 = 0.31 sq in, #6 = 0.44 sq in. Bars spaced not more than 18 in apart.', data: { '#4': 0.20, '#5': 0.31, '#6': 0.44, maxSpacingIn: 18 }, status: 'unverified' },
     'asce7-lrfd': { cite: 'ASCE 7-16 Section 2.3.1 (strength design)', title: 'Service to strength factor for the block', text: 'Soil pressure from the allowable-stress combinations is multiplied by 1.6 to reach strength level (a conservative single factor).', data: 1.6, status: 'unverified' },
+    'asce7-seismic': { cite: 'ASCE 7-16 Sections 12.8.1.1 and 15.4, Table 15.4-2, Table 1.5-2', title: 'Seismic base shear', text: 'V = Cs W with Cs = SDS Ie / R. Nonbuilding structure not similar to buildings, all other self-supporting structures: R = 1.25. Importance factor Ie = 1.00 (Risk Category I and II), 1.25 (III), 1.50 (IV). Allowable stress design uses 0.7 E.', data: { R: 1.25, Ie: { I: 1, II: 1, III: 1.25, IV: 1.5 }, asd: 0.7 }, status: 'unverified' },
+    'mech-cantilever': { cite: 'Statics of a cantilever', title: 'Sway of the post top', text: 'Deflection = P h³ / (3 E I) + M h² / (2 E I), post taken as fixed at grade, E = 29,000 ksi for steel.', data: { E: 29000 }, status: 'unverified' },
+    'mech-brace': { cite: 'Statics of the brace triangle', title: 'Force in the diagonal brace', text: 'Brace force = moment about the pivot / perpendicular distance from the pivot to the brace. The brace (45 in) meets the post and the frame at equal distances from the pivot.', status: 'unverified' },
+    'code-editions': { cite: 'Adopted building codes and the ASCE 7 edition each references', title: 'Code edition by jurisdiction', text: 'IBC 2018 and IBC 2021 reference ASCE 7-16. IBC 2024 references ASCE 7-22. Florida Building Code 8th Edition (2023) references ASCE 7-22. Puerto Rico Building Code 2018 is based on IBC 2018 and references ASCE 7-16.', data: { 'IBC-2018': '7-16', 'IBC-2021': '7-16', 'IBC-2024': '7-22', 'FBC-2023': '7-22', 'PRBC-2018': '7-16' }, status: 'unverified' },
     'sems-geom': { cite: 'SEMS Avans cut sheets (main rail, journal, pole hardware, strut kit)', title: 'Rack geometry', text: 'Post spacing = main rail length + 6 in. Table = 2 modules up the slope, pivot at the table centre.', status: 'verified', verifiedBy: 'cut-sheet bolt lengths', verifiedOn: '2026-12-27' }
   };
   /* ───────── engineer sign-offs ─────────
      An engineer who has compared an entry with the published standard can sign it off (on the Admin page).
      A sign-off carries a fingerprint of exactly what was reviewed. If the entry's wording or numbers change,
      or the calculation revision below is raised, the fingerprint no longer matches and the sign-off lapses. */
-  const CALC_REVISION = '2026-12-28';      /* raise whenever the calculation logic changes: every sign-off must then be repeated */
+  const CALC_REVISION = '2026-12-29';      /* raise whenever the calculation logic changes: every sign-off must then be repeated */
   let SIGNOFFS = {};
   function fnv(str, seed) { let h = seed >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
   function fingerprint(id) {
@@ -98,7 +103,7 @@
   function reviewRows(id) {
     const e = CODE_REGISTER[id]; if (!e) return [];
     const show = v => Array.isArray(v) ? v.map(x => x === null ? 'no limit' : x).join(' / ') : (v && typeof v === 'object' ? Object.keys(v).map(k => k + ' ' + show(v[k])).join('; ') : String(v));
-    if (id === 'aisc-shapes') return Object.keys(POSTS).map(k => [POSTS[k].name, 'depth ' + POSTS[k].d + ' in; flange ' + POSTS[k].bf + ' in; Sx ' + POSTS[k].Sx + ' in³; ' + POSTS[k].wt + ' lb/ft; Fy ' + POSTS[k].Fy + ' ksi']);
+    if (id === 'aisc-shapes') return Object.keys(POSTS).map(k => [POSTS[k].name, 'depth ' + POSTS[k].d + ' in; flange ' + POSTS[k].bf + ' in; Sx ' + POSTS[k].Sx + ' in³; Sy ' + POSTS[k].Sy + ' in³; Ix ' + POSTS[k].Ix + ' in⁴; ' + POSTS[k].wt + ' lb/ft; Fy ' + POSTS[k].Fy + ' ksi']);
     if (id === 'asce7-cn') return Object.keys(e.data).map(Number).sort((a, b) => a - b).map(a => { const d = e.data[a], f = c => 'CNW ' + c[0] + ', CNL ' + c[1]; return ['Roof angle ' + a + '°', 'wind 0°: case A (' + f(d.g0.A) + '), case B (' + f(d.g0.B) + '); wind 180°: case A (' + f(d.g180.A) + '), case B (' + f(d.g180.B) + ')']; });
     if (e.data === undefined) return [];
     if (typeof e.data !== 'object') return [['Value used', String(e.data)]];
@@ -108,14 +113,38 @@
     return Object.keys(CODE_REGISTER).map(id => { const e = CODE_REGISTER[id]; return Object.assign({ id: id, cite: e.cite, title: e.title, text: e.text, note: e.note || '', rows: reviewRows(id), fingerprint: fingerprint(id) }, effective(id)); });
   }
 
+  /* Adopted codes the user can pick. The tables in this module are ASCE 7-16; a code that references another
+     edition is still calculated with these tables, and the package says so. */
+  const CODES = {
+    'IBC-2021': { label: '2021 International Building Code', asce: '7-16' },
+    'IBC-2018': { label: '2018 International Building Code', asce: '7-16' },
+    'IBC-2024': { label: '2024 International Building Code', asce: '7-22' },
+    'FBC-2023': { label: 'Florida Building Code, 8th Edition (2023)', asce: '7-22' },
+    'PRBC-2018': { label: 'Puerto Rico Building Code 2018', asce: '7-16' },
+    'ASCE7-16': { label: 'ASCE 7-16', asce: '7-16' },
+    'ASCE7-22': { label: 'ASCE 7-22', asce: '7-22' }
+  };
+  const BRACE_LEN_IN = 45, FRAME_EDGE_IN = 6;      /* diagonal brace length (cut sheet); depth of frame and module seen end-on (nominal) */
+
+  /* Smallest standard bar that gives the area across a face without crowding: bars at 6 to 18 in. */
+  function pickBars(areaIn2, acrossIn) {
+    const t = CODE_REGISTER['astm-bars'].data, room = Math.max(6, acrossIn - 6); let best = null;
+    ['#4', '#5', '#6'].forEach(size => {
+      if (best) return;
+      const count = Math.max(2, Math.ceil(areaIn2 / t[size]), Math.ceil(room / t.maxSpacingIn) + 1), sp = room / (count - 1);
+      if (sp >= 6 || size === '#6') best = { size: size, count: count, spacingIn: sp, areaIn2: count * t[size] };
+    });
+    return best;
+  }
+
   const CONCRETE_PCF = 150;
   /* Steel post sections (AISC Steel Construction Manual, Table 1-1). d and bf in inches, Sx in in³, wt in lb/ft, Fy in ksi. */
   const POSTS = {
-    'w6x9':  { name: 'W6x9',  d: 5.90, bf: 3.94, Sx: 5.56, wt: 9,  Fy: 50 },
-    'w6x12': { name: 'W6x12', d: 6.03, bf: 4.00, Sx: 7.31, wt: 12, Fy: 50 },
-    'w6x15': { name: 'W6x15', d: 5.99, bf: 5.99, Sx: 9.72, wt: 15, Fy: 50 },
-    'w8x18': { name: 'W8x18', d: 8.14, bf: 5.25, Sx: 15.2, wt: 18, Fy: 50 },
-    'round-pipe': { name: '3 in pipe', d: 3.5, bf: 3.5, Sx: 2.01, wt: 7.58, Fy: 35 }
+    'w6x9':  { name: 'W6x9',  d: 5.90, bf: 3.94, Sx: 5.56, Sy: 1.11, Ix: 16.4, wt: 9,  Fy: 50 },
+    'w6x12': { name: 'W6x12', d: 6.03, bf: 4.00, Sx: 7.31, Sy: 1.50, Ix: 22.1, wt: 12, Fy: 50 },
+    'w6x15': { name: 'W6x15', d: 5.99, bf: 5.99, Sx: 9.72, Sy: 3.11, Ix: 29.1, wt: 15, Fy: 50 },
+    'w8x18': { name: 'W8x18', d: 8.14, bf: 5.25, Sx: 15.2, Sy: 3.04, Ix: 61.9, wt: 18, Fy: 50 },
+    'round-pipe': { name: '3 in pipe', d: 3.5, bf: 3.5, Sx: 2.01, Sy: 2.01, Ix: 3.52, wt: 7.58, Fy: 35 }
   };
   const FOUNDATIONS = {
     'concrete-pier': { label: 'Concrete pier, post cast in', calc: true },
@@ -224,6 +253,24 @@
     step('Combinations', 'Net uplift', '0.6W − 0.6D', '0.6 × ' + r(Wup, 0) + ' − 0.6 × ' + r(D, 0), r(comb.uplift, 0), 'lb', 'asce7-combos');
     step('Combinations', 'Lateral load at the pivot', '0.6 H', '0.6 × ' + r(H, 0), r(comb.lateral, 0), 'lb', 'asce7-combos');
     step('Combinations', 'Moment at grade', '0.6 M', '0.6 × ' + r(Mbase, 0), r(comb.moment, 0), 'lb-ft', 'asce7-combos');
+    /* adopted code */
+    const codeId = CODES[input.designCode] ? input.designCode : 'IBC-2021', code = Object.assign({ id: codeId, tables: '7-16' }, CODES[codeId]);
+    code.matches = code.asce === code.tables;
+    step('Criteria', 'Adopted code', code.label, 'references ASCE ' + code.asce, code.matches ? 'ASCE 7-16 tables apply' : 'calculated with ASCE 7-16 tables', '', 'code-editions');
+    if (!code.matches) warn.push(code.label + ' references ASCE ' + code.asce + ', which has its own provisions for ground-mounted solar. This package is calculated with the ASCE 7-16 tables; the engineer must confirm every wind, snow and seismic value against ASCE ' + code.asce + '.');
+    /* seismic, both directions: the table and its dead load ride on the post top */
+    const sq = CODE_REGISTER['asce7-seismic'].data, sds = Math.max(0, +input.sds || 0), Ie = sq.Ie[input.riskCategory] || 1, Cs = sds * Ie / sq.R, Eq = Cs * D;
+    const seismic = { sds: sds, Ie: Ie, R: sq.R, Cs: Cs, E: Eq, asd: sq.asd * Eq, governs: false };
+    if (sds > 0) {
+      step('Seismic', 'Seismic coefficient Cs', 'SDS Ie / R', sds + ' × ' + Ie + ' / ' + sq.R, r(Cs, 3), '', 'asce7-seismic');
+      step('Seismic', 'Seismic force on a post', 'Cs × dead load', r(Cs, 3) + ' × ' + r(D, 0), r(Eq, 0), 'lb', 'asce7-seismic');
+      step('Seismic', 'Design seismic force', '0.7 E', '0.7 × ' + r(Eq, 0), r(seismic.asd, 0), 'lb', 'asce7-seismic');
+      if (seismic.asd > comb.lateral) {
+        seismic.governs = true; comb.lateral = seismic.asd; comb.moment = Math.max(comb.moment, seismic.asd * pivotFt);
+        step('Seismic', 'Seismic governs the lateral load', 'lateral = 0.7 E; moment = larger of wind and 0.7 E × pivot height', r(seismic.asd, 0) + ' × ' + r(pivotFt), r(comb.moment, 0), 'lb-ft', 'asce7-seismic');
+        warn.push('Seismic force is larger than wind for the lateral load. It is combined here with the wind uplift, which is conservative.');
+      } else step('Seismic', 'Wind governs over seismic', '0.6 H ≥ 0.7 E', r(comb.lateral, 0) + ' ≥ ' + r(seismic.asd, 0), 'wind', '', 'asce7-combos');
+    }
 
     /* foundation */
     const POST = POSTS[input.postType || 'w6x9'] || POSTS.w6x9, postName = POST.name;
@@ -340,10 +387,12 @@
           const mService = Math.max(0, qS - selfPsf) * Bb * (Lb / 2) * (Lb / 2) / 2, Mu = lrfd * mService;
           const Sm = block.widthIn * hb * hb / 6, phiMn = pc.phi * pc.coefficient * Math.sqrt(fc) * Sm / 12;
           block.concrete = { fc: fc, MuLbFt: Mu, plainLbFt: phiMn, uPlain: phiMn > 0 ? Mu / phiMn : 99, asLongIn2: rho * block.widthIn * hb, asCrossIn2: rho * block.lengthIn * hb };
+          block.concrete.barsLong = pickBars(block.concrete.asLongIn2, block.widthIn); block.concrete.barsCross = pickBars(block.concrete.asCrossIn2, block.lengthIn);
           step('Foundation', 'Bending in the block (strength level)', lrfd + ' × (soil pressure − block weight) × B × (L/2)² / 2', lrfd + ' × (' + r(qS, 0) + ' − ' + r(selfPsf, 0) + ') × ' + r(Bb) + ' × ' + r(Lb / 2) + '² / 2', r(Mu, 0), 'lb-ft', 'asce7-lrfd');
           step('Foundation', 'Bending strength of the block without bars', 'φ 5 √f′c Sm,  Sm = B h² / 6', pc.phi + ' × ' + pc.coefficient + ' × √' + fc + ' × ' + r(Sm, 0) + ' / 12', r(phiMn, 0), 'lb-ft', 'aci-plain');
           step('Foundation', 'Use of the unreinforced bending strength', 'Mu / φMn', r(Mu, 0) + ' / ' + r(phiMn, 0), Math.round(block.concrete.uPlain * 100) + '%', '', 'aci-plain');
           step('Foundation', 'Least bar area, along the length / across', '0.0018 × B × h  /  0.0018 × L × h', '0.0018 × ' + block.widthIn + ' × ' + hb + '  /  0.0018 × ' + block.lengthIn + ' × ' + hb, r(block.concrete.asLongIn2) + ' / ' + r(block.concrete.asCrossIn2), 'sq in', 'aci-minsteel');
+          step('Foundation', 'Bars that give that area', 'along the length / across', '', block.concrete.barsLong.count + ' ' + block.concrete.barsLong.size + ' / ' + block.concrete.barsCross.count + ' ' + block.concrete.barsCross.size, '', 'astm-bars');
           if (block.concrete.uPlain > 1) warn.push('The block needs designed reinforcing: bending is ' + Math.round(block.concrete.uPlain * 100) + '% of what unreinforced concrete can carry. Make the block deeper, or have the engineer design the bars.');
         }
         warn.push('Bar layout and development in the block, and how the post is anchored or cast in to carry ' + r(comb.moment, 0) + ' lb-ft, are by the engineer.');
@@ -355,7 +404,7 @@
     }
 
     /* post */
-    const fb = comb.moment * 12 / POST.Sx, Fb = 0.6 * POST.Fy * 1000, post = { name: postName, Sx: POST.Sx, Fy: POST.Fy, fb: fb, Fb: Fb, u: fb / Fb, ok: fb <= Fb };
+    const fb = comb.moment * 12 / POST.Sx, Fb = 0.6 * POST.Fy * 1000, post = { name: postName, Sx: POST.Sx, Sy: POST.Sy, Ix: POST.Ix, d: POST.d, bf: POST.bf, Fy: POST.Fy, fb: fb, Fb: Fb, u: fb / Fb, ok: fb <= Fb };
     step('Post', 'Post section', postName + ': Sx = ' + POST.Sx + ' in³, Fy = ' + POST.Fy + ' ksi', '', postName, '', 'aisc-shapes');
     step('Post', 'Bending stress in the post at grade', 'M / Sx', r(comb.moment, 0) + ' × 12 / ' + POST.Sx, r(fb, 0), 'psi', 'aisc-flex');
     step('Post', 'Allowable bending stress', '0.6 Fy', '0.6 × ' + POST.Fy + ' ksi', r(Fb, 0), 'psi', 'aisc-flex');
@@ -387,9 +436,36 @@
       step('Members', 'Use of the pivot bolt in shear', 'force / allowable', r(Rpiv, 0) + ' / ' + r(boltM.allowLb, 0), Math.round(boltM.u * 100) + '%', '', 'aisc-bolt');
       warn.push('Bearing and tear-out of the pivot bolt in the post web and the journals are not checked.');
     } else warn.push('The pivot bolt is not judged: it carries ' + r(Rpiv, 0) + ' lb across two shear planes. Enter its diameter and grade to check it.');
-    const members = { rail: railM, pivotBolt: boltM };
+    /* along the row: the post bends about its weak axis (web taken square to the row, so the strong axis faces the table wind) */
+    const endAreaSf = FRAME_EDGE_IN / 12 * slopeFt + POST.bf / 12 * pivotFt, windLong = 0.6 * CODE_REGISTER['asce7-minwind'].data * endAreaSf;
+    const Flong = Math.max(windLong, seismic.asd), Mlong = Flong * pivotFt, fbL = Mlong * 12 / POST.Sy;
+    const along = { endAreaSf: endAreaSf, windLb: windLong, seismicLb: seismic.asd, forceLb: Flong, governs: seismic.asd > windLong ? 'seismic' : 'wind', momentLbFt: Mlong, fb: fbL, Fb: Fb, u: fbL / Fb, ok: fbL <= Fb };
+    step('Along the row', 'Area seen end-on, per post', 'frame edge × table length + post flange × pivot height', FRAME_EDGE_IN + '/12 × ' + r(slopeFt) + ' + ' + POST.bf + '/12 × ' + r(pivotFt), r(endAreaSf, 1), 'sq ft', 'sems-geom');
+    step('Along the row', 'Wind along the row', '0.6 × 16 psf × area', '0.6 × 16 × ' + r(endAreaSf, 1), r(windLong, 0), 'lb', 'asce7-minwind');
+    step('Along the row', 'Force along the row', 'larger of wind and 0.7 E', 'max(' + r(windLong, 0) + ', ' + r(seismic.asd, 0) + ')', r(Flong, 0), 'lb', 'asce7-combos');
+    step('Along the row', 'Weak-axis bending stress in the post', 'F × pivot height / Sy', r(Flong, 0) + ' × ' + r(pivotFt) + ' × 12 / ' + POST.Sy, r(fbL, 0), 'psi', 'aisc-shapes');
+    step('Along the row', 'Use of the post about its weak axis', 'stress / 0.6 Fy', r(fbL, 0) + ' / ' + r(Fb, 0), Math.round(along.u * 100) + '%', '', 'aisc-flex');
+    if (!along.ok) warn.push('The ' + postName + ' post is overstressed along the row (' + Math.round(along.u * 100) + '%). Pick a post with a larger weak-axis section, or add bracing along the row.');
+    /* diagonal brace: holds the tilt against the unequal wind on the two halves of the table */
+    const legIn = BRACE_LEN_IN / Math.sqrt(2 * (1 + Math.sin(th))), armIn = legIn * Math.cos((Math.PI / 2 + th) / 2), Mpiv = 0.6 * Math.max.apply(null, cases.map(c => c.mPivot));
+    const brAllow = +input.braceAllowLb > 0 ? +input.braceAllowLb : null, braceM = { legIn: legIn, armIn: armIn, momentLbFt: Mpiv, forceLb: Mpiv * 12 / armIn, allowLb: brAllow };
+    braceM.u = brAllow ? braceM.forceLb / brAllow : null; braceM.ok = braceM.u == null ? null : braceM.u <= 1;
+    step('Members', 'Moment about the pivot', '0.6 × |FW − FL| × L / 4, worst case', '0.6 × ' + r(Mpiv / 0.6, 0), r(Mpiv, 0), 'lb-ft', 'asce7-cn');
+    step('Members', 'Lever arm of the brace', 'leg × cos((90° + θ)/2), leg = 45 / √(2(1 + sin θ))', r(legIn, 1) + ' × cos ' + r((90 + tilt) / 2, 1) + '°', r(armIn, 1), 'in', 'mech-brace');
+    step('Members', 'Force in the diagonal brace', 'moment / lever arm', r(Mpiv, 0) + ' × 12 / ' + r(armIn, 1), r(braceM.forceLb, 0), 'lb', 'mech-brace');
+    if (brAllow) step('Members', 'Use of the brace', 'force / allowable', r(braceM.forceLb, 0) + ' / ' + r(brAllow, 0), Math.round(braceM.u * 100) + '%', '', 'mech-brace');
+    else warn.push('The diagonal brace is not judged: it carries ' + r(braceM.forceLb, 0) + ' lb in tension or compression. Enter its allowable load from the manufacturer to check it.');
+    /* sway of the post top under the design loads */
+    const Es = CODE_REGISTER['mech-cantilever'].data.E * 1000, hIn = pivotFt * 12, sway = comb.lateral * Math.pow(hIn, 3) / (3 * Es * POST.Ix) + Mpiv * 12 * hIn * hIn / (2 * Es * POST.Ix);
+    const deflection = { swayIn: sway, heightIn: hIn, ratio: sway > 0 ? hIn / sway : null };
+    step('Members', 'Sway of the post top', 'P h³ / 3EI + M h² / 2EI', r(comb.lateral, 0) + ' × ' + r(hIn, 0) + '³ / (3 × 29,000,000 × ' + POST.Ix + ') + ' + r(Mpiv * 12, 0) + ' × ' + r(hIn, 0) + '² / (2 × 29,000,000 × ' + POST.Ix + ')', r(sway, 2), 'in', 'mech-cantilever');
+    if (deflection.ratio) step('Members', 'Sway as a share of the height', 'h / sway', r(hIn, 0) + ' / ' + r(sway, 2), 'h/' + Math.round(deflection.ratio), '', 'mech-cantilever');
+    /* reactions by where the post stands: a row-end post carries half a frame */
+    const postTypes = [{ id: 'interior', label: 'Interior post', share: 1 }, { id: 'end', label: 'Row-end post', share: 0.5 }].map(t => Object.assign(t, { downLb: comb.down * t.share, upliftLb: comb.uplift * t.share, lateralLb: comb.lateral * t.share, momentLbFt: comb.moment * t.share, alongLb: Flong * t.share }));
+    step('Post reactions', 'Row-end post', 'half a frame: 50% of the interior post loads', '', r(postTypes[1].downLb, 0) + ' down / ' + r(postTypes[1].upliftLb, 0) + ' up / ' + r(postTypes[1].lateralLb, 0) + ' lateral', 'lb', 'sems-geom');
+    const members = { rail: railM, pivotBolt: boltM, brace: braceM };
     /* which posts would pass in bending, lightest first */
-    const postOptions = Object.keys(POSTS).map(k => ({ id: k, name: POSTS[k].name, wt: POSTS[k].wt, u: comb.moment * 12 / POSTS[k].Sx / (0.6 * POSTS[k].Fy * 1000) })).sort((a, b) => a.wt - b.wt);
+    const postOptions = Object.keys(POSTS).map(k => ({ id: k, name: POSTS[k].name, wt: POSTS[k].wt, u: comb.moment * 12 / POSTS[k].Sx / (0.6 * POSTS[k].Fy * 1000), uAlong: Mlong * 12 / POSTS[k].Sy / (0.6 * POSTS[k].Fy * 1000) })).sort((a, b) => a.wt - b.wt);
 
     const register = [...used].map(id => Object.assign({ id: id }, CODE_REGISTER[id], { verifiedBy: undefined, verifiedOn: undefined }, effective(id)));
     const unverified = register.filter(x => x.status !== 'verified');
@@ -399,7 +475,8 @@
       foundation: { type: ftype, label: F.label, calculated: F.calc || !!block, concretePsi: ftype === 'concrete-pier' || block ? fc : null, concretePcf: ftype === 'concrete-pier' || block ? PCF : null, projectionIn: projFt * 12 }, required: required,
       soil: { cls: input.soilClass, bearingPsf: qa, lateralPsfPerFt: latPer, unitWeightPcf: gamma, frictionDeg: phi, isolatedPole: !!input.isolatedPole },
       pier: pier, pierOptions: options, block: block, blockOptions: blockOptions, post: post, postOptions: postOptions, postLengthFt: postLenFt, members: members,
-      ok: (pier ? pier.ok : true) && (block ? block.ok : true) && post.ok && railM.ok !== false && boltM.ok !== false, needsProduct: !F.calc && !block, steps: steps, warnings: warn, register: register, unverified: unverified, preliminary: unverified.length > 0
+      code: code, seismic: seismic, along: along, deflection: deflection, postTypes: postTypes,
+      ok: (pier ? pier.ok : true) && (block ? block.ok : true) && post.ok && along.ok && railM.ok !== false && boltM.ok !== false && braceM.ok !== false, needsProduct: !F.calc && !block, steps: steps, warnings: warn, register: register, unverified: unverified, preliminary: unverified.length > 0
     };
   }
 
@@ -438,12 +515,12 @@
     h += '<h3>Post sections in bending</h3><table class="sp-t"><thead><tr><th>Section</th><th>Weight</th><th>Use of bending capacity</th></tr></thead><tbody>' + d.postOptions.map(o => '<tr><td>' + esc(o.name) + '</td><td>' + o.wt + ' lb/ft</td><td>' + Math.round(o.u * 100) + '%' + (o.u > 1 ? ' (overstressed)' : '') + '</td></tr>').join('') + '</tbody></table>';
     h += '<h2>3 · Calculations</h2>';
     groups.forEach(g => { h += '<h3>' + esc(g.name) + '</h3><table class="sp-t sp-calc"><thead><tr><th>Step</th><th>Formula</th><th>Numbers</th><th>Result</th><th>Reference</th></tr></thead><tbody>' + g.rows.map(s => '<tr><td>' + esc(s.title) + '</td><td>' + esc(s.formula) + '</td><td>' + esc(s.sub) + '</td><td><strong>' + esc(typeof s.value === 'number' ? n(s.value, 2) : s.value) + '</strong> ' + esc(s.unit) + '</td><td>' + (s.cite ? esc(CODE_REGISTER[s.cite].cite) : '') + '</td></tr>').join('') + '</tbody></table>'; });
-    if (d.warnings.length) h += '<h2>4 · Items the engineer must resolve</h2><ul>' + d.warnings.map(w => '<li>' + esc(w) + '</li>').join('') + '<li>Wind along the row, torsion, connection design, corrosion, seismic and deflection are not checked in this package.</li></ul>';
+    if (d.warnings.length) h += '<h2>4 · Items the engineer must resolve</h2><ul>' + d.warnings.map(w => '<li>' + esc(w) + '</li>').join('') + '<li>Not checked in this package: torsion, bearing and tear-out at bolts, welds, module clamps, corrosion allowance, frost heave, and the foundation for loads along the row.</li></ul>';
     h += '<h2>5 · Code references used, and their verification status</h2><table class="sp-t"><thead><tr><th>Reference</th><th>What it provides</th><th>Status</th></tr></thead><tbody>' + d.register.map(x => '<tr><td>' + esc(x.cite) + '</td><td>' + esc(x.title) + ': ' + esc(x.text) + (x.note ? ' ' + esc(x.note) : '') + '</td><td>' + (x.status === 'verified' ? 'Verified' + (x.verifiedBy ? ' (' + esc(x.verifiedBy) + ', ' + esc(x.verifiedOn) + ')' : '') : '<strong>Not verified</strong>' + (x.lapsed ? ' (an earlier review by ' + esc(x.lapsedBy) + ' no longer applies: the value or the calculation changed)' : '')) + '</td></tr>').join('') + '</tbody></table>';
     h += '<div class="sp-seal"><div>Engineer of record<br><br><br>Name, license number, state</div><div>Seal and signature<br><br><br>Date</div></div>';
     h += '<p class="sp-foot">Produced by the SEMS Array Configurator as an aid to a licensed Professional Engineer. The engineer of record is responsible for the design, for confirming every code value against the adopted code of the authority having jurisdiction, and for site conditions.</p></div>';
     return h;
   }
 
-  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, FOUNDATIONS: FOUNDATIONS, CALC_REVISION: CALC_REVISION, fingerprint: fingerprint, setSignoffs: setSignoffs, effective: effective, registerList: registerList, design: design, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
+  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, FOUNDATIONS: FOUNDATIONS, CALC_REVISION: CALC_REVISION, CODES: CODES, pickBars: pickBars, fingerprint: fingerprint, setSignoffs: setSignoffs, effective: effective, registerList: registerList, design: design, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
 });

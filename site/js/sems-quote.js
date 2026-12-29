@@ -426,5 +426,5 @@ const SEMS_QUOTE = {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  window.SEMSQuote = { open: openQuote, close: closeQuote, printSummary: printSummary, copyShareLink: copyShareLink, shareUrl: shareUrl, applyDesign: applyDesign, encodeLayout: encodeLayout, decodeLayout: decodeLayout };
+  window.SEMSQuote = { open: openQuote, close: closeQuote, printSummary: printSummary, copyShareLink: copyShareLink, shareUrl: shareUrl, designCode: designCode, applyDesign: applyDesign, encodeLayout: encodeLayout, decodeLayout: decodeLayout };
 })();

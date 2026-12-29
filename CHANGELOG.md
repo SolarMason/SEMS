@@ -1,5 +1,51 @@
 # Changelog
 
+## Step-by-step guide, quality checks before a set goes out, issues and PDF
+
+- A guide at the top of the configurator shows five steps (Project, Layout, Site, Foundation, Plan set), what
+  to do next, and a button that takes you there. Steps that are simply not filled in yet are shown calmly; red
+  is kept for something that fails a check.
+- One-click fixes. When the foundation is too small, the post too light, the stock post too short or the
+  section gap wrong, the guide offers a change that has been re-run through the calculation and passes
+  (re-size, heavier post, concrete pier, then ballast block, smallest change first).
+- Before a set is issued the tool checks: project name and address, the layout, every structural check, stock
+  post length, that the stake-out, drawings and parts list agree on post and module counts, and that no sheet
+  has overlapping or cut-off text or a bad number. Notes for the engineer (default soil values, parts not
+  judged, unverified code values) are listed but do not block.
+- Issue a set: it gets a revision letter (A, B, ...), a date and a description, written on every sheet and on
+  the cover. The description of a later issue is filled in from what changed. Any issue can be reopened. After
+  a change the sheets say "Working copy: changed since Rev X". History is kept in the browser, per project name.
+- Download the set as one PDF (34 x 22 in full size or 17 x 11 in half size). Text stays selectable. The PDF
+  is written by `site/js/sems-pdf.js`, no library.
+- "Mark up in Plan Check" opens the set in Plan Check for measuring and redlines. Plan Check now takes the
+  sheet number from the title block corner.
+- Optional engineer inputs (concrete, rail, bolt and brace data) are folded under "More engineer inputs".
+- Print follows the chosen paper size. SVG downloads and the Solar Mason design file are under "More downloads".
+- Hand-off file adds the stake-out point of every post, the adopted code, seismic, along-the-row, brace, sway,
+  post reactions by type, and the issue.
+
+## Plan set: cover, notes, foundation plan and stake-out, details, bill of materials
+
+- The set is now G-1 Cover, G-2 General notes, G-3 Design data, S-1 Array plan, S-2 Foundation plan and
+  stake-out (continued on S-2.1 ... for large arrays), S-3 Section and foundation checks, S-4 Details,
+  S-5 Bill of materials, and the calculation on C-1 onward.
+- Sheets are 34 x 22 in (half scale on 17 x 11), drawn at standard scales with a scale bar, with a title block
+  that carries issues and revisions, scale and sheet count.
+- Every post has a mark (R1-P01 ...), east and north coordinates from the south-west post, a type (row end or
+  interior) and a foundation mark. A squaring diagonal is given.
+
+## Structural: seismic, along the row, brace, sway, adopted code
+
+- Adopted building code is chosen (IBC 2018, 2021, 2024, FBC 2023, PRBC 2018, ASCE 7-16, ASCE 7-22). The
+  tables used are ASCE 7-16; when the adopted code points to ASCE 7-22 the sheets say so.
+- Seismic lateral load from SDS; it governs the lateral case when larger than wind.
+- Wind or seismic along the row, checked on the post's weak axis.
+- Force in the diagonal brace (judged when an allowable load is entered), sway at the pivot, and reactions for
+  interior and row-end posts.
+- Not checked, and said so on the package: torsion, bearing and tear-out at bolts, welds, module clamps,
+  corrosion allowance, frost heave, foundation for loads along the row.
+- All values added here are marked unverified until an engineer records a check.
+
 ## Engineering sign-off path, and three more checks
 
 - Admin page: an Engineering review section lists every code value the structural calculations use, with the
