@@ -4,6 +4,10 @@
 
 This repository contains the SEMS public marketing website and the internal configurator toolset (Racking Configurator, Array Builder, GeoBuilder).
 
+## Mission
+
+SEMSUS.com facilitates racking distribution of the Solar Mason product line and provides software to facilitate preliminary structural engineering analysis.
+
 ## Stack
 
 - [Next.js 14](https://nextjs.org/) (App Router) + React 18
