@@ -1,5 +1,18 @@
 # Changelog
 
+## Upkeep: dependency security fixes and a check of the published site
+
+- Dependency audit went from 17 findings (2 critical) to 6 (1 critical). Applied: every fix that stays inside
+  the stated version ranges, and the Next.js security patch release 14.2.5 to 14.2.35 (same 14.2 line).
+- Still open, on purpose: the 6 remaining findings (Next.js itself, PostCSS inside it, and glob and minimatch
+  under the lint setup) need Next.js 16 and eslint-config-next 16, a breaking change. None of them is in the
+  published site, which is the plain `site/` folder; they are in the Next.js app at the repo root, which is
+  not deployed.
+- New test `tests/site.test.js` reads all 27 pages of the published site: every internal link, script,
+  stylesheet, picture and cut sheet must exist, links to a place on a page must find it, every script must
+  parse, every page must have a title and a language. It runs with the other tests on every push.
+- No change to the configurator, the structural calculation or any code value. Output stays PRELIMINARY.
+
 ## Step-by-step guide, quality checks before a set goes out, issues and PDF
 
 - A guide at the top of the configurator shows five steps (Project, Layout, Site, Foundation, Plan set), what
