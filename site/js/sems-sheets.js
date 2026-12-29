@@ -314,20 +314,43 @@
     const d = m.struct; let s = T(AX, AY + 4, 'STRUCTURAL CALCULATION, STEP BY STEP', { size: 15, weight: 800, fill: BLUE });
     if (!d) return s + T(AX, AY + 40, 'Add at least one section to run the calculation.', { size: 12 });
     const cw = Math.floor((AW - 16) / 2), cols = [Math.round(cw * 0.27), Math.round(cw * 0.25), Math.round(cw * 0.23), Math.round(cw * 0.12), cw - Math.round(cw * 0.27) - Math.round(cw * 0.25) - Math.round(cw * 0.23) - Math.round(cw * 0.12)];
-    const short = id => { const r = d.register.find(x => x.id === id); return r ? r.cite.replace(/ \(.*$/, '').replace('Section ', '§').replace('Figure ', 'Fig. ').replace('Table ', 'Tbl. ').replace('Commentary ', '') : ''; };
+    const short = id => { const r = d.register.find(x => x.id === id); return r ? r.cite.replace(/ \(.*$/, '').replace('Section ', '§').replace('Figure ', 'Fig. ').replace('Table ', 'Tbl. ').replace('Commentary ', '').replace(/, combination .*$/, '').replace(/^Statics of a simply supported beam.*$/, 'Beam statics').replace(/^Statics of a rigid footing.*$/, 'Footing statics').replace('AISC Steel Construction Manual, 15th ed.,', 'AISC Manual 15th ed.') : ''; };
     const groups = []; d.steps.forEach(x => { let g = groups.find(q => q.name === x.group); if (!g) groups.push(g = { name: x.group, rows: [] }); g.rows.push([x.title, x.formula, x.sub, (typeof x.value === 'number' ? n(x.value, 2) : x.value) + (x.unit ? ' ' + x.unit : ''), short(x.cite)]); });
-    let col = 0, y = AY + 22; const limit = AY + AH - 96;
+    /* Two columns. A group goes where it fits whole: the current column, else the other one. If it fits nowhere,
+       as many rows as fit are drawn and the sheet says the rest is in the calculation package. */
+    const limit = AY + AH - 96, ys = [AY + 22, AY + 22], HEAD = ['Step', 'Formula', 'Numbers', 'Result', 'Reference'];
+    const draw = (c, rows, title) => table(AX + c * (cw + 16), ys[c], cols, rows, { title: title, head: HEAD, size: 8.5, bold: [3] });
+    let col = 0, cutAny = false;
     groups.forEach(g => {
-      let t = table(AX + col * (cw + 16), y, cols, g.rows, { title: g.name.toUpperCase(), head: ['Step', 'Formula', 'Numbers', 'Result', 'Reference'], size: 8.5, bold: [3] });
-      if (y + t.h > limit && col === 0) { col = 1; y = AY + 22; t = table(AX + cw + 16, y, cols, g.rows, { title: g.name.toUpperCase(), head: ['Step', 'Formula', 'Numbers', 'Result', 'Reference'], size: 8.5, bold: [3] }); }
-      s += t.svg; y += t.h + 8;
+      const title = g.name.toUpperCase();
+      let c = [col, 1 - col].find(k => ys[k] + draw(k, g.rows, title).h <= limit), rows = g.rows, title2 = '';
+      if (c == null) {
+        /* split: what fits goes in the roomier column, the rest continues in the other one */
+        c = limit - ys[0] > limit - ys[1] ? 0 : 1;
+        let k = g.rows.length - 1; while (k > 0 && ys[c] + draw(c, g.rows.slice(0, k), title).h > limit) k--;
+        if (k > 0) { const t0 = draw(c, g.rows.slice(0, k), title); s += t0.svg; ys[c] += t0.h + 8; }
+        const o = 1 - c, rest = g.rows.slice(k), t2 = k > 0 ? title + ' (CONTINUED)' : title;
+        const more = q => [['… ' + (rest.length - q) + ' more step' + (rest.length - q === 1 ? '' : 's') + ' in the calculation package', '', '', '', '']];
+        if (ys[o] + draw(o, rest, t2).h <= limit) { c = o; rows = rest; title2 = t2; }
+        else {
+          cutAny = true; let q = rest.length - 1; while (q > 0 && ys[o] + draw(o, rest.slice(0, q).concat(more(q)), t2).h > limit) q--;
+          if (q === 0 && ys[o] + draw(o, more(0), t2).h > limit) return;       /* no room even for the note: the footer says where the rest is */
+          c = o; rows = rest.slice(0, q).concat(more(q)); title2 = t2;
+        }
+      } else if (c === 1) col = 1;
+      const t = draw(c, rows, title2 || title); s += t.svg; ys[c] += t.h + 8;
     });
     const un = d.unverified.length, fy = AY + AH - 84;
     s += R(AX, fy, AW, 84, { stroke: RED, w: 1 });
     s += T(AX + 10, fy + 18, un ? un + ' of ' + d.register.length + ' code references used here are not yet verified against the published standard:' : 'All code references used here are marked verified.', { size: 10, weight: 700, fill: RED });
-    wrap(d.unverified.map(x => x.cite.replace(/ \(.*$/, '')).join('  ·  '), AW - 20, 9).slice(0, 3).forEach((t, i) => { s += T(AX + 10, fy + 34 + i * 12, t, { size: 9 }); });
-    const wl = wrap((d.warnings || []).join('  '), AW - 20, 8.5), cut = wl.length > 2;
-    (cut ? [wl[0], wl[1].slice(0, Math.max(0, wl[1].length - 60)) + ' … (more in the calculation package, section 4)'] : wl).forEach((t, i) => { s += T(AX + 10, fy + 70 + i * 11 - 11, t, { size: 8.5, fill: SOFT }); });
+    const ul = wrap(d.unverified.map(x => x.cite.replace(/ \(.*$/, '')).join('  ·  '), AW - 20, 9), ulShown = ul.slice(0, 3);
+    if (ul.length > 3) ulShown[2] = ulShown[2].slice(0, Math.max(0, ulShown[2].length - 50)) + ' … (full list in the calculation package, section 5)';
+    ulShown.forEach((t, i) => { s += T(AX + 10, fy + 34 + i * 12, t, { size: 9 }); });
+    /* notes follow the list above, whatever its length, and stop inside the box */
+    const wl = wrap((d.warnings || []).join('  ') + (cutAny ? '  Some steps are shown only in the calculation package.' : ''), AW - 20, 8.5), wy = fy + 34 + ulShown.length * 12 + (ulShown.length ? 0 : -6);
+    const room = Math.max(1, Math.floor((fy + 81 - wy) / 11) + 1), cut = wl.length > room, shown = wl.slice(0, room);
+    if (cut) shown[room - 1] = shown[room - 1].slice(0, Math.max(0, shown[room - 1].length - 60)) + ' … (more in the calculation package, section 4)';
+    shown.forEach((t, i) => { s += T(AX + 10, wy + i * 11, t, { size: 8.5, fill: SOFT }); });
     return s;
   }
 

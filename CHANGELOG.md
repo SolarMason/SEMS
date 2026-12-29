@@ -1,5 +1,22 @@
 # Changelog
 
+## Engineering sign-off path, and three more checks
+
+- Admin page: an Engineering review section lists every code value the structural calculations use, with the
+  reference, the wording and the numbers. A licensed engineer who has compared one with the published standard
+  is recorded there by name, licence and date.
+- Sheets, the calculation package and the hand-off file show each reference as checked (by whom, when) or not.
+  The PRELIMINARY mark comes off only when every reference a calculation uses has been checked.
+- A recorded check carries a fingerprint of what was reviewed. If the value, its wording or the calculation
+  revision (`CALC_REVISION` in `sems-structural.js`) changes, the check stops counting and must be repeated.
+  Raise `CALC_REVISION` whenever the calculation logic changes.
+- New checks: bending in the east-west rail, shear in the pivot bolt, and the concrete block itself (bending
+  without bars, and the least bar area). The rail and bolt are judged only when their data is entered (rail
+  section modulus and allowable stress; bolt diameter and grade); otherwise the force they must carry is shown.
+- Sheet S-3 lays its tables across both columns and keeps notes inside the footer box.
+- Not checked, and said so on the package: bearing and tear-out at the bolt, bar layout in the block, wind
+  along the row, torsion, deflection, corrosion and seismic.
+
 ## Quote requests arrive, and the summary carries the 3D picture
 
 - "Request a quote" now delivers the request to SEMS: it is kept by the SEMS price service and read on the

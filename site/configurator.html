@@ -3536,6 +3536,12 @@ body.nav-locked {
       <div class="fi" data-found="ballast"><label for="stabilityFS">Extra safety factor on stability</label>
         <select id="stabilityFS"><option value="1" selected>1.0 (code minimum)</option><option value="1.25">1.25</option><option value="1.5">1.5</option><option value="2">2.0</option></select>
         <span class="hint">On top of the code's 0.6 dead-load rule, for uplift, sliding and overturning.</span></div>
+      <div class="fi"><label for="railSx">Rail section modulus (cu in)</label><input type="number" id="railSx" min="0.1" max="200" step="0.01" placeholder="from the manufacturer" inputmode="decimal"><span class="hint">Optional. With the allowable stress, the rail is checked in bending.</span></div>
+      <div class="fi"><label for="railFb">Rail allowable bending stress (ksi)</label><input type="number" id="railFb" min="1" max="60" step="0.1" placeholder="from the manufacturer" inputmode="decimal"><span class="hint">Optional. Empty shows the bending the rail must carry.</span></div>
+      <div class="fi"><label for="pivotBoltDia">Pivot bolt diameter (in)</label><input type="number" id="pivotBoltDia" min="0.25" max="2" step="0.0625" placeholder="for example 0.75" inputmode="decimal"><span class="hint">Optional. Empty shows the force the bolt must carry.</span></div>
+      <div class="fi"><label for="pivotBoltGrade">Pivot bolt grade</label>
+        <select id="pivotBoltGrade"><option value="A307">A307</option><option value="A325" selected>A325 (Group A)</option><option value="A490">A490 (Group B)</option></select>
+        <span class="hint">Used only when a diameter is entered.</span></div>
       <div class="fi"><label for="stormCat">Storm rating to design for</label>
         <select id="stormCat">
           <option value="" selected>None: use the site wind speed</option>
@@ -4910,7 +4916,7 @@ if ('IntersectionObserver' in window) {
 
 <script src="js/sems-engine.js?v=9"></script>
 <script src="js/sems-prices-config.js?v=3"></script>
-<script src="js/sems-prices.js?v=3"></script>
+<script src="js/sems-prices.js?v=4"></script>
 <script>
 /* ══════════ SEMS ARRAY CONFIGURATOR ENGINE ══════════ */
 const FOUNDATIONS=[{id:'ground-screw',name:'Ground Screw'},{id:'driven-pile',name:'Driven Pile (W-Beam)'},{id:'ballast',name:'Ballast Block'}];
@@ -4926,7 +4932,7 @@ const STORAGE_KEY='sems_array_builder_v2';
 function getFormState(){return{projectName:$('projectName').value,customerName:$('customerName').value,siteName:$('siteName').value,siteAddress:$('siteAddress').value,jobNumber:$('jobNumber').value,preparedBy:$('preparedBy').value,projectDate:$('projectDate').value,projectNotes:$('projectNotes').value,panelModel:$('panelModel').value,panelWattage:numVal('panelWattage',430),panelLength:numVal('panelLength',74.8),panelWidth:numVal('panelWidth',41.3),orientation:$('orientation').value,tiltAngle:numVal('tiltAngle',25),groundClearance:numVal('groundClearance',24),rowSpacing:numVal('rowSpacing',6),sectionSpacing:numVal('sectionSpacing',6),layoutRowGap:numVal('layoutRowGap',300),foundationType:$('foundationType').value,postType:$('postType').value,postLength:$('postLength').value,beamType:$('beamType').value,wasteFactor:numVal('wasteFactor',3),extraHardware:$('extraHardware').checked,miscAdders:$('miscAdders').checked,engNotes:$('engNotes').value,site:getSiteFields(),v:3};}
 function setFormState(s){/* Before v3 a section was drawn only as wide as its modules and 60 in was the untouched default gap; a section is now as wide as its rail, with about a post width between rail ends. */if(s&&!(s.v>=3)&&Number(s.sectionSpacing)===60)s=Object.assign({},s,{sectionSpacing:6});$('projectName').value=s.projectName||'';$('customerName').value=s.customerName||'';$('siteName').value=s.siteName||'';$('siteAddress').value=s.siteAddress||'';$('jobNumber').value=s.jobNumber||'';$('preparedBy').value=s.preparedBy||'';$('projectDate').value=s.projectDate||'';$('projectNotes').value=s.projectNotes||'';$('panelModel').value=s.panelModel||PANELS[0].id;$('panelWattage').value=s.panelWattage||430;$('panelLength').value=s.panelLength||74.8;$('panelWidth').value=s.panelWidth||41.3;$('orientation').value=s.orientation||'portrait';$('tiltAngle').value=s.tiltAngle||25;$('groundClearance').value=s.groundClearance||24;$('rowSpacing').value=s.rowSpacing||6;$('sectionSpacing').value=(s.sectionSpacing===undefined||s.sectionSpacing===null||s.sectionSpacing==='')?6:s.sectionSpacing;$('layoutRowGap').value=s.layoutRowGap||300;$('foundationType').value=s.foundationType||'driven-pile';$('postType').value=s.postType||'w6x9';$('postLength').value=s.postLength||'series';$('beamType').value=s.beamType||'w-beam';$('wasteFactor').value=(s.wasteFactor===0||s.wasteFactor==='0')?0:(s.wasteFactor||3);$('extraHardware').checked=!!s.extraHardware;$('miscAdders').checked=!!s.miscAdders;$('engNotes').value=s.engNotes||'';if(s.site)setSiteFields(s.site);}
 /* Site-condition inputs are part of the project: saved, restored, undone and shared with everything else. */
-const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check','siteLatitude','stormCat','pierDiameter','pierDepth','moduleWeight','isolatedPole','pierProjection','concretePsi','geotechReport','concretePcf','blockLength','blockWidth','blockHeight','frictionCoeff','stabilityFS'];
+const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check','siteLatitude','stormCat','pierDiameter','pierDepth','moduleWeight','isolatedPole','pierProjection','concretePsi','geotechReport','concretePcf','blockLength','blockWidth','blockHeight','frictionCoeff','stabilityFS','railSx','railFb','pivotBoltDia','pivotBoltGrade'];
 let SITE_DEFAULTS=null;
 function getSiteFields(){const o={};SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(el)o[id]=el.type==='checkbox'?el.checked:el.value;});return o;}
 function setSiteFields(o){if(!o&&!SITE_DEFAULTS)return;/* a save or template that lacks a field gets the default, not whatever the last project left behind */o=Object.assign({},SITE_DEFAULTS||{},o||{});SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(!el||o[id]===undefined)return;if(el.type==='checkbox')el.checked=!!o[id];else el.value=o[id];});}
@@ -10814,11 +10820,12 @@ ps = <em>Cs</em> × pf
 <!-- Post sharing, part numbers and per-post loads now live in js/sems-engine.js (no runtime patches). -->
 
 <script src="js/sems-siteplan.js?v=2"></script>
-<script src="js/sems-structural.js?v=4"></script>
-<script src="js/sems-structural-ui.js?v=4"></script>
+<script src="js/sems-structural.js?v=5"></script>
+<script src="js/sems-signoff.js?v=1"></script>
+<script src="js/sems-structural-ui.js?v=5"></script>
 <script src="js/sems-model3d.js?v=1"></script>
-<script src="js/sems-sheets.js?v=4"></script>
-<script src="js/sems-handoff.js?v=2"></script>
+<script src="js/sems-sheets.js?v=5"></script>
+<script src="js/sems-handoff.js?v=3"></script>
 <script src="js/sems-sheets-ui.js?v=3"></script>
 <script src="js/sems-mobile.js?v=2"></script>
 <script src="js/sems-quote.js?v=6"></script>
@@ -10828,6 +10835,10 @@ ps = <em>Cs</em> × pf
   window.addEventListener('sems-prices', function () {
     try { if (typeof recalcAll === 'function') recalcAll(); } catch (e) { console.warn('Prices:', e); }
     try { if (window.SAAS && SAAS.intel) SAAS.intel.refresh(); } catch (e) {}
+  });
+  /* Engineer sign-offs arrive the same way; the structural results and sheets are redrawn with the new status. */
+  window.addEventListener('sems-signoff', function () {
+    try { if (typeof recalcAll === 'function') recalcAll(); } catch (e) { console.warn('Sign-offs:', e); }
   });
   function go() { if (window.SEMSPrices) SEMSPrices.load(); }
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go);

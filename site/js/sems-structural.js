@@ -58,8 +58,56 @@
     'ibc-frost': { cite: 'IBC 2021 Section 1809.5', title: 'Frost protection', text: 'Foundations extend below the frost line of the locality', status: 'unverified' },
     'aisc-flex': { cite: 'AISC 360-16 Section F2 (allowable stress design, Ω = 1.67)', title: 'Post bending', text: 'Allowable bending stress taken as 0.6 Fy on the elastic section modulus (conservative for a compact W shape)', status: 'unverified' },
     'aisc-shapes': { cite: 'AISC Steel Construction Manual, 15th ed., Table 1-1', title: 'Post section properties', text: 'Depth, flange width, elastic section modulus Sx and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi', status: 'unverified' },
+    'mech-beam': { cite: 'Statics of a simply supported beam under uniform load', title: 'Bending in a rail', text: 'M = w L² / 8, with w the load per foot of rail and L the span between its supports. Bending stress = M / S.', status: 'unverified' },
+    'aisc-bolt': { cite: 'AISC 360-16 Table J3.2 and Section J3.6 (allowable stress design, Ω = 2.00)', title: 'Bolt shear', text: 'Allowable shear per shear plane = Fnv Ab / Ω. Nominal shear stress Fnv, threads in the shear plane: A307 27 ksi; Group A (A325) 54 ksi; Group B (A490) 68 ksi.', data: { A307: 27, A325: 54, A490: 68, omega: 2 }, status: 'unverified' },
+    'aci-plain': { cite: 'ACI 318-19 Section 14.5.2.1 and Table 21.2.1 (structural plain concrete)', title: 'Bending strength of unreinforced concrete', text: 'φMn = φ × 5 λ √f′c × Sm, with φ = 0.60, λ = 1.0 for normal-weight concrete and Sm the elastic section modulus.', data: { phi: 0.6, coefficient: 5 }, status: 'unverified' },
+    'aci-minsteel': { cite: 'ACI 318-19 Section 24.4.3.2', title: 'Minimum shrinkage and temperature steel', text: 'Area of deformed bars not less than 0.0018 × gross concrete area, each direction.', data: 0.0018, status: 'unverified' },
+    'asce7-lrfd': { cite: 'ASCE 7-16 Section 2.3.1 (strength design)', title: 'Service to strength factor for the block', text: 'Soil pressure from the allowable-stress combinations is multiplied by 1.6 to reach strength level (a conservative single factor).', data: 1.6, status: 'unverified' },
     'sems-geom': { cite: 'SEMS Avans cut sheets (main rail, journal, pole hardware, strut kit)', title: 'Rack geometry', text: 'Post spacing = main rail length + 6 in. Table = 2 modules up the slope, pivot at the table centre.', status: 'verified', verifiedBy: 'cut-sheet bolt lengths', verifiedOn: '2026-12-27' }
   };
+  /* ───────── engineer sign-offs ─────────
+     An engineer who has compared an entry with the published standard can sign it off (on the Admin page).
+     A sign-off carries a fingerprint of exactly what was reviewed. If the entry's wording or numbers change,
+     or the calculation revision below is raised, the fingerprint no longer matches and the sign-off lapses. */
+  const CALC_REVISION = '2026-12-28';      /* raise whenever the calculation logic changes: every sign-off must then be repeated */
+  let SIGNOFFS = {};
+  function fnv(str, seed) { let h = seed >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+  function fingerprint(id) {
+    const e = CODE_REGISTER[id]; if (!e) return null;
+    const src = [CALC_REVISION, id, e.cite, e.title, e.text, JSON.stringify(e.data === undefined ? null : e.data), id === 'aisc-shapes' ? JSON.stringify(POSTS) : ''].join('|');
+    return fnv(src, 2166136261) + fnv(src, 40389);
+  }
+  function setSignoffs(map) {
+    SIGNOFFS = {};
+    const t = (v, n) => typeof v === 'string' ? v.slice(0, n).trim() : '';
+    if (map && typeof map === 'object') Object.keys(map).forEach(id => {
+      const x = map[id];
+      if (CODE_REGISTER[id] && x && t(x.by, 120)) SIGNOFFS[id] = { by: t(x.by, 120), license: t(x.license, 80), at: t(x.at, 40), note: t(x.note, 500), fingerprint: t(x.fingerprint, 32) };
+    });
+    return Object.keys(SIGNOFFS).length;
+  }
+  /* The status an entry really has right now: built-in, signed off, lapsed, or not checked. */
+  function effective(id) {
+    const e = CODE_REGISTER[id]; if (!e) return { status: 'unverified' };
+    if (e.status === 'verified') return { status: 'verified', verifiedBy: e.verifiedBy, verifiedOn: e.verifiedOn, source: 'built-in' };
+    const x = SIGNOFFS[id];
+    if (x && x.fingerprint === fingerprint(id)) return { status: 'verified', verifiedBy: x.by + (x.license ? ', ' + x.license : ''), verifiedOn: (x.at || '').slice(0, 10), source: 'review', note: x.note };
+    return { status: 'unverified', lapsed: !!x, lapsedBy: x ? x.by : undefined };
+  }
+  /* The values of an entry in plain rows, for the reviewer to compare with the standard. */
+  function reviewRows(id) {
+    const e = CODE_REGISTER[id]; if (!e) return [];
+    const show = v => Array.isArray(v) ? v.map(x => x === null ? 'no limit' : x).join(' / ') : (v && typeof v === 'object' ? Object.keys(v).map(k => k + ' ' + show(v[k])).join('; ') : String(v));
+    if (id === 'aisc-shapes') return Object.keys(POSTS).map(k => [POSTS[k].name, 'depth ' + POSTS[k].d + ' in; flange ' + POSTS[k].bf + ' in; Sx ' + POSTS[k].Sx + ' in³; ' + POSTS[k].wt + ' lb/ft; Fy ' + POSTS[k].Fy + ' ksi']);
+    if (id === 'asce7-cn') return Object.keys(e.data).map(Number).sort((a, b) => a - b).map(a => { const d = e.data[a], f = c => 'CNW ' + c[0] + ', CNL ' + c[1]; return ['Roof angle ' + a + '°', 'wind 0°: case A (' + f(d.g0.A) + '), case B (' + f(d.g0.B) + '); wind 180°: case A (' + f(d.g180.A) + '), case B (' + f(d.g180.B) + ')']; });
+    if (e.data === undefined) return [];
+    if (typeof e.data !== 'object') return [['Value used', String(e.data)]];
+    return Object.keys(e.data).map(k => [k, show(e.data[k])]);
+  }
+  function registerList() {
+    return Object.keys(CODE_REGISTER).map(id => { const e = CODE_REGISTER[id]; return Object.assign({ id: id, cite: e.cite, title: e.title, text: e.text, note: e.note || '', rows: reviewRows(id), fingerprint: fingerprint(id) }, effective(id)); });
+  }
+
   const CONCRETE_PCF = 150;
   /* Steel post sections (AISC Steel Construction Manual, Table 1-1). d and bf in inches, Sx in in³, wt in lb/ft, Fy in ksi. */
   const POSTS = {
@@ -285,7 +333,20 @@
         if (block.widthIn / 12 > spacingFt) warn.push('The block is wider (' + block.widthIn + ' in) than the post spacing (' + r(spacingFt * 12, 0) + ' in), so neighbouring blocks would overlap. Reduce the width or pour one continuous strip.');
         if (!muTab && !(muIn > 0)) warn.push('The building code gives no sliding friction coefficient for this soil class (clay and silt resist sliding by cohesion). 0.25 was assumed; enter the value from a geotechnical report.');
         if (frostFt > 0) warn.push('A block on grade is not founded below the ' + r(frostFt * 12, 0) + ' in frost depth. Confirm with the building department that a surface block is accepted, or use a pier.');
-        warn.push('The concrete block itself is not designed here: reinforcing, and how the post is anchored or cast into the block to carry ' + r(comb.moment, 0) + ' lb-ft, are by the engineer.');
+        /* the block as concrete: bending as a cantilever each side of the post, and the least steel the code asks for */
+        {
+          const Lb = block.lengthIn / 12, Bb = block.widthIn / 12, hb = block.heightIn, selfPsf = PCF * hb / 12, qS = block.qMax != null ? block.qMax : qa;
+          const lrfd = CODE_REGISTER['asce7-lrfd'].data, pc = CODE_REGISTER['aci-plain'].data, rho = CODE_REGISTER['aci-minsteel'].data;
+          const mService = Math.max(0, qS - selfPsf) * Bb * (Lb / 2) * (Lb / 2) / 2, Mu = lrfd * mService;
+          const Sm = block.widthIn * hb * hb / 6, phiMn = pc.phi * pc.coefficient * Math.sqrt(fc) * Sm / 12;
+          block.concrete = { fc: fc, MuLbFt: Mu, plainLbFt: phiMn, uPlain: phiMn > 0 ? Mu / phiMn : 99, asLongIn2: rho * block.widthIn * hb, asCrossIn2: rho * block.lengthIn * hb };
+          step('Foundation', 'Bending in the block (strength level)', lrfd + ' × (soil pressure − block weight) × B × (L/2)² / 2', lrfd + ' × (' + r(qS, 0) + ' − ' + r(selfPsf, 0) + ') × ' + r(Bb) + ' × ' + r(Lb / 2) + '² / 2', r(Mu, 0), 'lb-ft', 'asce7-lrfd');
+          step('Foundation', 'Bending strength of the block without bars', 'φ 5 √f′c Sm,  Sm = B h² / 6', pc.phi + ' × ' + pc.coefficient + ' × √' + fc + ' × ' + r(Sm, 0) + ' / 12', r(phiMn, 0), 'lb-ft', 'aci-plain');
+          step('Foundation', 'Use of the unreinforced bending strength', 'Mu / φMn', r(Mu, 0) + ' / ' + r(phiMn, 0), Math.round(block.concrete.uPlain * 100) + '%', '', 'aci-plain');
+          step('Foundation', 'Least bar area, along the length / across', '0.0018 × B × h  /  0.0018 × L × h', '0.0018 × ' + block.widthIn + ' × ' + hb + '  /  0.0018 × ' + block.lengthIn + ' × ' + hb, r(block.concrete.asLongIn2) + ' / ' + r(block.concrete.asCrossIn2), 'sq in', 'aci-minsteel');
+          if (block.concrete.uPlain > 1) warn.push('The block needs designed reinforcing: bending is ' + Math.round(block.concrete.uPlain * 100) + '% of what unreinforced concrete can carry. Make the block deeper, or have the engineer design the bars.');
+        }
+        warn.push('Bar layout and development in the block, and how the post is anchored or cast in to carry ' + r(comb.moment, 0) + ' lb-ft, are by the engineer.');
         warn.push('The block is assumed to sit on level, firm, undisturbed or compacted ground with its full underside in contact.');
       } else {
         step('Foundation', 'Capacity each ground screw must provide', 'allowable: uplift / compression / lateral', '', r(comb.uplift, 0) + ' / ' + r(comb.down, 0) + ' / ' + r(comb.lateral, 0), 'lb', 'asce7-combos');
@@ -299,18 +360,46 @@
     step('Post', 'Bending stress in the post at grade', 'M / Sx', r(comb.moment, 0) + ' × 12 / ' + POST.Sx, r(fb, 0), 'psi', 'aisc-flex');
     step('Post', 'Allowable bending stress', '0.6 Fy', '0.6 × ' + POST.Fy + ' ksi', r(Fb, 0), 'psi', 'aisc-flex');
     if (postLenFt != null) step('Post', 'Post length needed', ftype === 'driven-pile' ? 'embedment + pivot height' : 'pier depth − 4 in base block + pivot height', pier.depthFt + (ftype === 'driven-pile' ? '' : ' − 0.33') + ' + ' + r(pivotFt), r(postLenFt, 1), 'ft', 'sems-geom');
+    /* members: the demand is always worked out; pass or fail only where the section data is entered */
+    const tribFt = (+input.panelLength / 12) / 2;                                   /* each module rests on two rails */
+    const deadPsf = moduleLb / (input.panelLength * input.panelWidth / 144) * Math.cos(th), snowN = pf * Math.cos(th) * Math.cos(th);
+    const pDown = Math.max.apply(null, [0].concat(cases.map(c => Math.max(c.pw, c.pl)))), pUp = Math.max.apply(null, [0].concat(cases.map(c => -Math.min(c.pw, c.pl))));
+    const qDown = Math.max(deadPsf + snowN, deadPsf + 0.6 * pDown, deadPsf + 0.45 * pDown + 0.75 * snowN), qUp = Math.max(0, 0.6 * pUp - 0.6 * deadPsf);
+    const qRail = Math.max(qDown, qUp), wRail = qRail * tribFt, spanFt = rail / 12, Mrail = wRail * spanFt * spanFt / 8;
+    const railSx = +input.railSxIn3 > 0 ? +input.railSxIn3 : null, railFb = +input.railFbKsi > 0 ? +input.railFbKsi : null;
+    const railM = { qPsf: qRail, governs: qDown >= qUp ? 'downward' : 'uplift', wPlf: wRail, spanFt: spanFt, momentLbFt: Mrail, Sx: railSx, FbKsi: railFb,
+      SxNeeded: railFb ? Mrail * 12 / (railFb * 1000) : null, u: railSx && railFb ? Mrail * 12 / railSx / (railFb * 1000) : null };
+    railM.ok = railM.u == null ? null : railM.u <= 1;
+    step('Members', 'Largest pressure square to the modules', 'max of D + S, D + 0.6W, D + 0.75(0.6W) + 0.75S, 0.6W − 0.6D', 'down ' + r(qDown, 1) + ', up ' + r(qUp, 1), r(qRail, 1), 'psf', 'asce7-combos');
+    step('Members', 'Load on one east-west rail', 'pressure × half a module length', r(qRail, 1) + ' × ' + r(tribFt), r(wRail, 1), 'lb/ft', 'sems-geom');
+    step('Members', 'Bending moment in the rail', 'w L² / 8, span = full rail length between the side rails', r(wRail, 1) + ' × ' + r(spanFt) + '² / 8', r(Mrail, 0), 'lb-ft', 'mech-beam');
+    if (railFb) step('Members', 'Section modulus the rail needs', 'M / allowable stress', r(Mrail, 0) + ' × 12 / ' + r(railFb * 1000, 0), r(railM.SxNeeded, 2), 'in³', 'mech-beam');
+    if (railM.u != null) step('Members', 'Use of the rail in bending', 'M / (S × allowable stress)', r(Mrail, 0) + ' × 12 / (' + railSx + ' × ' + r(railFb * 1000, 0) + ')', Math.round(railM.u * 100) + '%', '', 'mech-beam');
+    else warn.push('Rail bending is not judged: the rail carries ' + r(Mrail, 0) + ' lb-ft. Enter the rail section modulus and allowable bending stress from the manufacturer to check it.');
+    warn.push('The rail is taken to span its full ' + r(spanFt, 1) + ' ft between the side rails with no support in between. If the frame supports it at more points, the engineer should use the shorter span.');
+    const bolts = CODE_REGISTER['aisc-bolt'].data, bDia = +input.pivotBoltDiaIn > 0 ? +input.pivotBoltDiaIn : null, bGrade = bolts[input.pivotBoltGrade] ? input.pivotBoltGrade : 'A325';
+    const Rpiv = Math.hypot(Math.max(comb.down, comb.uplift), comb.lateral);
+    const boltM = { forceLb: Rpiv, planes: 2, diaIn: bDia, grade: bGrade, allowLb: bDia ? bolts[bGrade] * 1000 * Math.PI * bDia * bDia / 4 / bolts.omega * 2 : null };
+    boltM.u = boltM.allowLb ? Rpiv / boltM.allowLb : null; boltM.ok = boltM.u == null ? null : boltM.u <= 1;
+    step('Members', 'Force on the pivot bolt', '√(vertical² + lateral²)', '√(' + r(Math.max(comb.down, comb.uplift), 0) + '² + ' + r(comb.lateral, 0) + '²)', r(Rpiv, 0), 'lb', 'asce7-combos');
+    if (bDia) {
+      step('Members', 'Allowable shear on the pivot bolt, two shear planes', 'Fnv Ab / Ω × 2', bolts[bGrade] + ' ksi × ' + r(Math.PI * bDia * bDia / 4, 3) + ' in² / ' + bolts.omega + ' × 2', r(boltM.allowLb, 0), 'lb', 'aisc-bolt');
+      step('Members', 'Use of the pivot bolt in shear', 'force / allowable', r(Rpiv, 0) + ' / ' + r(boltM.allowLb, 0), Math.round(boltM.u * 100) + '%', '', 'aisc-bolt');
+      warn.push('Bearing and tear-out of the pivot bolt in the post web and the journals are not checked.');
+    } else warn.push('The pivot bolt is not judged: it carries ' + r(Rpiv, 0) + ' lb across two shear planes. Enter its diameter and grade to check it.');
+    const members = { rail: railM, pivotBolt: boltM };
     /* which posts would pass in bending, lightest first */
     const postOptions = Object.keys(POSTS).map(k => ({ id: k, name: POSTS[k].name, wt: POSTS[k].wt, u: comb.moment * 12 / POSTS[k].Sx / (0.6 * POSTS[k].Fy * 1000) })).sort((a, b) => a.wt - b.wt);
 
-    const register = [...used].map(id => Object.assign({ id: id }, CODE_REGISTER[id]));
+    const register = [...used].map(id => Object.assign({ id: id }, CODE_REGISTER[id], { verifiedBy: undefined, verifiedOn: undefined }, effective(id)));
     const unverified = register.filter(x => x.status !== 'verified');
     return {
       input: input, V: V, Vahj: Vahj, stormFloor: floor, qh: qh, cases: cases, geometry: { spacingFt: spacingFt, slopeFt: slopeFt, pivotFt: pivotFt, topFt: topFt, areaSf: area },
       loads: { D: D, snow: Snow, snowPsf: pf, windUp: Wup, windDown: Wdown, H: H, Mbase: Mbase }, comb: comb,
       foundation: { type: ftype, label: F.label, calculated: F.calc || !!block, concretePsi: ftype === 'concrete-pier' || block ? fc : null, concretePcf: ftype === 'concrete-pier' || block ? PCF : null, projectionIn: projFt * 12 }, required: required,
       soil: { cls: input.soilClass, bearingPsf: qa, lateralPsfPerFt: latPer, unitWeightPcf: gamma, frictionDeg: phi, isolatedPole: !!input.isolatedPole },
-      pier: pier, pierOptions: options, block: block, blockOptions: blockOptions, post: post, postOptions: postOptions, postLengthFt: postLenFt,
-      ok: (pier ? pier.ok : true) && (block ? block.ok : true) && post.ok, needsProduct: !F.calc && !block, steps: steps, warnings: warn, register: register, unverified: unverified, preliminary: unverified.length > 0
+      pier: pier, pierOptions: options, block: block, blockOptions: blockOptions, post: post, postOptions: postOptions, postLengthFt: postLenFt, members: members,
+      ok: (pier ? pier.ok : true) && (block ? block.ok : true) && post.ok && railM.ok !== false && boltM.ok !== false, needsProduct: !F.calc && !block, steps: steps, warnings: warn, register: register, unverified: unverified, preliminary: unverified.length > 0
     };
   }
 
@@ -350,11 +439,11 @@
     h += '<h2>3 · Calculations</h2>';
     groups.forEach(g => { h += '<h3>' + esc(g.name) + '</h3><table class="sp-t sp-calc"><thead><tr><th>Step</th><th>Formula</th><th>Numbers</th><th>Result</th><th>Reference</th></tr></thead><tbody>' + g.rows.map(s => '<tr><td>' + esc(s.title) + '</td><td>' + esc(s.formula) + '</td><td>' + esc(s.sub) + '</td><td><strong>' + esc(typeof s.value === 'number' ? n(s.value, 2) : s.value) + '</strong> ' + esc(s.unit) + '</td><td>' + (s.cite ? esc(CODE_REGISTER[s.cite].cite) : '') + '</td></tr>').join('') + '</tbody></table>'; });
     if (d.warnings.length) h += '<h2>4 · Items the engineer must resolve</h2><ul>' + d.warnings.map(w => '<li>' + esc(w) + '</li>').join('') + '<li>Wind along the row, torsion, connection design, corrosion, seismic and deflection are not checked in this package.</li></ul>';
-    h += '<h2>5 · Code references used, and their verification status</h2><table class="sp-t"><thead><tr><th>Reference</th><th>What it provides</th><th>Status</th></tr></thead><tbody>' + d.register.map(x => '<tr><td>' + esc(x.cite) + '</td><td>' + esc(x.title) + ': ' + esc(x.text) + (x.note ? ' ' + esc(x.note) : '') + '</td><td>' + (x.status === 'verified' ? 'Verified' + (x.verifiedBy ? ' (' + esc(x.verifiedBy) + ', ' + esc(x.verifiedOn) + ')' : '') : '<strong>Not verified</strong>') + '</td></tr>').join('') + '</tbody></table>';
+    h += '<h2>5 · Code references used, and their verification status</h2><table class="sp-t"><thead><tr><th>Reference</th><th>What it provides</th><th>Status</th></tr></thead><tbody>' + d.register.map(x => '<tr><td>' + esc(x.cite) + '</td><td>' + esc(x.title) + ': ' + esc(x.text) + (x.note ? ' ' + esc(x.note) : '') + '</td><td>' + (x.status === 'verified' ? 'Verified' + (x.verifiedBy ? ' (' + esc(x.verifiedBy) + ', ' + esc(x.verifiedOn) + ')' : '') : '<strong>Not verified</strong>' + (x.lapsed ? ' (an earlier review by ' + esc(x.lapsedBy) + ' no longer applies: the value or the calculation changed)' : '')) + '</td></tr>').join('') + '</tbody></table>';
     h += '<div class="sp-seal"><div>Engineer of record<br><br><br>Name, license number, state</div><div>Seal and signature<br><br><br>Date</div></div>';
     h += '<p class="sp-foot">Produced by the SEMS Array Configurator as an aid to a licensed Professional Engineer. The engineer of record is responsible for the design, for confirming every code value against the adopted code of the authority having jurisdiction, and for site conditions.</p></div>';
     return h;
   }
 
-  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, FOUNDATIONS: FOUNDATIONS, design: design, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
+  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, FOUNDATIONS: FOUNDATIONS, CALC_REVISION: CALC_REVISION, fingerprint: fingerprint, setSignoffs: setSignoffs, effective: effective, registerList: registerList, design: design, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
 });

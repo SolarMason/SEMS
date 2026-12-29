@@ -116,3 +116,25 @@ test('quote requests: what is stored is trimmed and safe', () => {
   assert.equal(cleanQuote(quote({ design_link: 'http://127.0.0.1:8933/configurator.html#d=x' }), true).design_link, 'http://127.0.0.1:8933/configurator.html#d=x');
   assert.equal(cleanQuote(null), null); assert.equal(cleanQuote([]), null); assert.equal(cleanQuote(quote({ email: 'a@b' })), null);
 });
+
+test('sign-offs: anyone reads them, only the password records or withdraws', async () => {
+  const env = await setup('open sesame 42'), pw = 'open sesame 42', fp = '0123456789abcdef';
+  let r = await call(env, '/signoff'); assert.equal(r.status, 200); assert.deepEqual(r.json.entries, {}); assert.equal(r.headers.get('Access-Control-Allow-Origin'), '*');
+  const ok = { password: pw, id: 'asce7-kz', by: 'A. Engineer', license: 'PE 12345 PA', note: 'Checked against Table 26.10-1', fingerprint: fp };
+  assert.equal((await call(env, '/signoff', Object.assign({}, ok, { password: 'wrong' }))).status, 401);
+  assert.equal((await call(env, '/signoff', Object.assign({}, ok, { password: undefined }))).status, 401);
+  assert.deepEqual((await call(env, '/signoff')).json.entries, {}, 'a refused sign-off records nothing');
+  assert.equal((await call(env, '/signoff', ok, { origin: 'https://evil.example' })).status, 403);
+  for (const bad of [{ by: '' }, { by: 'A' }, { license: '' }, { fingerprint: 'xyz' }, { fingerprint: undefined }, { id: '../admin' }, { id: 'Bad Id' }, { id: 5 }])
+    assert.equal((await call(env, '/signoff', Object.assign({}, ok, bad))).status, 400, JSON.stringify(bad));
+  r = await call(env, '/signoff', ok); assert.equal(r.status, 200);
+  assert.deepEqual([r.json.entries['asce7-kz'].by, r.json.entries['asce7-kz'].license, r.json.entries['asce7-kz'].fingerprint], ['A. Engineer', 'PE 12345 PA', fp]);
+  assert.match(r.json.entries['asce7-kz'].at, /^\d{4}-\d\d-\d\dT/); assert.equal(r.json.log[0].action, 'verified');
+  r = await call(env, '/signoff', Object.assign({}, ok, { by: 'B. Engineer' + 'x'.repeat(300), note: 'n'.repeat(900) }));
+  assert.equal(r.json.entries['asce7-kz'].by.length, 120); assert.equal(r.json.entries['asce7-kz'].note.length, 500); assert.equal(Object.keys(r.json.entries).length, 1);
+  assert.equal((await call(env, '/signoff/withdraw', { password: 'wrong', id: 'asce7-kz' })).status, 401);
+  r = await call(env, '/signoff/withdraw', { password: pw, id: 'asce7-kz' }); assert.deepEqual(r.json.entries, {}); assert.equal(r.json.log[0].action, 'withdrawn'); assert.equal(r.json.log.length, 3);
+  assert.equal((await call(env, '/signoff/withdraw', { password: pw, id: 'asce7-kz' })).status, 200, 'withdrawing twice is harmless');
+  assert.deepEqual((await call(env, '/prices')).json.prices, {}, 'prices are untouched');
+  assert.ok(!JSON.stringify([...env.PRICES.m.entries()]).includes('open sesame'));
+});

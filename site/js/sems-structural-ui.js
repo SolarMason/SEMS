@@ -41,7 +41,8 @@
       snowLoad: sp.snowLoad, frostDepth: sp.frostDepth, soilClass: sp.soilClass, bearingPressure: sp.bearingPressure, lateralSoilPressure: sp.lateralSoilPressure, soilUnitWeight: sp.soilUnitWeight,
       pierDiameterIn: num('pierDiameter') || 24, pierDepthFt: num('pierDepth'), isolatedPole: $('isolatedPole') ? $('isolatedPole').checked : false, postType: sp.postType,
       foundationType: sp.foundationType, geotechReport: $('geotechReport') ? $('geotechReport').checked : false, pierProjectionIn: num('pierProjection'), concretePsi: num('concretePsi'),
-      concretePcf: num('concretePcf'), blockLengthIn: num('blockLength'), blockWidthIn: num('blockWidth'), blockHeightIn: num('blockHeight'), frictionCoeff: num('frictionCoeff'), stabilityFS: num('stabilityFS')
+      concretePcf: num('concretePcf'), blockLengthIn: num('blockLength'), blockWidthIn: num('blockWidth'), blockHeightIn: num('blockHeight'), frictionCoeff: num('frictionCoeff'), stabilityFS: num('stabilityFS'),
+      railSxIn3: num('railSx'), railFbKsi: num('railFb'), pivotBoltDiaIn: num('pivotBoltDia'), pivotBoltGrade: $('pivotBoltGrade') ? $('pivotBoltGrade').value : 'A325'
     };
   }
   function render(state, calc, sp) {
@@ -63,7 +64,7 @@
     else head = ft + ' does not pass (' + p.governs + ')' + (d.post.ok ? '.' : ', and the post is overstressed in bending (' + pct(d.post.u) + ').');
     const good = d.ok && !!(p || k), sized = !!(p || k);
     let h = '<div class="screen-banner" style="background:' + (good ? '#ECFDF3' : sized || !d.post.ok ? '#FEF3F2' : '#EFF6FF') + ';border:1px solid ' + (good ? '#ABEFC6' : sized || !d.post.ok ? '#FECDCA' : '#BFDBFE') + '"><strong>' + head +
-      '</strong>Preliminary: ' + d.unverified.length + ' code values in this calculation have not been checked against the published standard. For review and seal by a licensed engineer.</div>';
+      '</strong>' + (d.unverified.length ? 'Preliminary: ' + d.unverified.length + ' of ' + d.register.length + ' code values in this calculation have not been checked against the published standard. ' : 'Every code value used here has been checked against the published standard by an engineer. ') + 'For review and seal by a licensed engineer.</div>';
     h += '<div class="st-grid">' +
       t('', d.V + ' mph', 'design gust' + (d.stormFloor && d.V > d.Vahj ? ' (storm rating governs over ' + d.Vahj + ')' : d.stormFloor ? ' (above the Category ' + d.input.stormCat + ' floor of ' + d.stormFloor.mph + ')' : '')) +
       t('', d.qh.toFixed(1) + ' psf', 'velocity pressure') +
@@ -74,7 +75,13 @@
          : k ? t(k.ok ? 'good' : 'bad', k.lengthIn + ' × ' + k.widthIn + ' × ' + k.heightIn + ' in', 'block · ' + nn(k.weightLb) + ' lb · ' + k.cuYd.toFixed(2) + ' cu yd each') +
                t(k.ok ? 'good' : 'bad', pct(Math.max(k.uUplift, k.uSliding, k.uOverturn, k.uBearing)), 'uplift ' + pct(k.uUplift) + ' · sliding ' + pct(k.uSliding) + ' · overturning ' + pct(k.uOverturn) + ' · soil ' + pct(k.uBearing))
          : t('', nn(d.comb.down) + ' lb', 'compression each screw must carry')) +
-      t(d.post.ok ? 'good' : 'bad', pct(d.post.u), d.post.name + ' in bending' + (d.postLengthFt != null ? ' · needs ' + d.postLengthFt.toFixed(1) + ' ft of post' : '')) + '</div>';
+      t(d.post.ok ? 'good' : 'bad', pct(d.post.u), d.post.name + ' in bending' + (d.postLengthFt != null ? ' · needs ' + d.postLengthFt.toFixed(1) + ' ft of post' : '')) +
+      (function () {
+        const m = d.members, r = m.rail, b = m.pivotBolt, c = k && k.concrete;
+        return t(r.ok == null ? '' : r.ok ? 'good' : 'bad', r.u == null ? nn(r.momentLbFt) + ' lb-ft' : pct(r.u), 'rail in bending' + (r.u == null ? (r.SxNeeded ? ' · needs ' + r.SxNeeded.toFixed(2) + ' cu in' : ' · enter the rail data to check it') : ' · ' + nn(r.momentLbFt) + ' lb-ft')) +
+          t(b.ok == null ? '' : b.ok ? 'good' : 'bad', b.u == null ? nn(b.forceLb) + ' lb' : pct(b.u), 'pivot bolt in shear' + (b.u == null ? ' · enter the bolt to check it' : ' · ' + b.diaIn + ' in ' + b.grade)) +
+          (c ? t(c.uPlain > 1 ? 'bad' : 'good', pct(c.uPlain), 'block bending without bars · least bars ' + c.asLongIn2.toFixed(2) + ' sq in along, ' + c.asCrossIn2.toFixed(2) + ' across') : '');
+      })() + '</div>';
     if (d.foundation.type === 'concrete-pier') h += '<div class="st-opts"><strong>Pier sizes that pass:</strong> ' + (d.pierOptions.length ? d.pierOptions.map(o => '<button type="button" class="st-pick" data-dia="' + o.diaIn + '">' + o.diaIn + ' in × ' + o.depthFt + ' ft (' + o.cuYd.toFixed(2) + ' cu yd)</button>').join(' ') : 'none up to 48 in × 20 ft with these soil values. Lower the tilt, choose a stronger soil value from a geotechnical report, or change the foundation type.') + '</div>';
     if (k) h += '<div class="st-opts"><strong>Blocks ' + k.widthIn + ' in wide that pass:</strong> ' + (d.blockOptions.length ? d.blockOptions.map(o => '<button type="button" class="st-pick" data-blk="' + o.lengthIn + ',' + o.heightIn + '">' + o.lengthIn + ' in long × ' + o.heightIn + ' in high (' + nn(o.weightLb) + ' lb, ' + o.cuYd.toFixed(2) + ' cu yd)</button>').join(' ') : 'none up to 30 ft long. Make the block wider.') + '</div>';
     h += '<div class="st-opts"><strong>Posts in bending:</strong> ' + d.postOptions.map(o => '<button type="button" class="st-pick' + (o.u > 1 ? ' st-over' : '') + '" data-post="' + o.id + '"' + ($('postType') && [...$('postType').options].some(x => x.value === o.id) ? '' : ' disabled') + '>' + o.name + ' ' + pct(o.u) + '</button>').join(' ') + '</div>';
@@ -93,7 +100,7 @@
   }
   document.addEventListener('DOMContentLoaded', () => {
     const b = $('btnStructPrint'); if (b) b.addEventListener('click', print);
-    ['stormCat', 'pierDiameter', 'pierDepth', 'isolatedPole', 'moduleWeight', 'pierProjection', 'concretePsi', 'geotechReport', 'concretePcf', 'blockLength', 'blockWidth', 'blockHeight', 'frictionCoeff', 'stabilityFS'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { if (typeof recalcAll === 'function') recalcAll(); }); });
+    ['stormCat', 'pierDiameter', 'pierDepth', 'isolatedPole', 'moduleWeight', 'pierProjection', 'concretePsi', 'geotechReport', 'concretePcf', 'blockLength', 'blockWidth', 'blockHeight', 'frictionCoeff', 'stabilityFS', 'railSx', 'railFb', 'pivotBoltDia', 'pivotBoltGrade'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { if (typeof recalcAll === 'function') recalcAll(); }); });
     /* The foundation and post choices here are the same settings as in the Configuration card: changing either one changes both. */
     const link = (mine, theirs) => { const a = $(mine), b = $(theirs); if (!a || !b) return; a.innerHTML = b.innerHTML; a.value = b.value;
       a.addEventListener('change', () => { b.value = a.value; b.dispatchEvent(new Event('change', { bubbles: true })); });

@@ -4,6 +4,9 @@
    POST /save      {password, changes:[{key, price|null}]}
    POST /password  {password, newPassword}
    POST /quote     {name, email, ...}         anyone on the SEMS website: leave a quote request
+   GET  /signoff                anyone        engineer sign-offs of the code values { updated, entries, log }
+   POST /signoff   {password, id, by, license, note, fingerprint}     record that an engineer checked one entry
+   POST /signoff/withdraw {password, id}
    POST /quotes | /quote/get | /quote/status | /quote/delete   {password, ...}   read and manage the requests
    The password is never stored: only a salted, stretched hash of it (PBKDF2-SHA256) in the PRICES store.
    Wrong guesses are counted per address: 8 in 15 minutes, then that address waits. */
@@ -60,7 +63,9 @@ export default {
 
     const doc = async () => (await env.PRICES.get('doc', 'json')) || { updated: null, prices: {}, log: [] };
     if (url.pathname === '/prices' && req.method === 'GET') return send(200, await doc(), { 'Cache-Control': 'public, max-age=30' });
-    const ADMIN = ['/check', '/save', '/password', '/quotes', '/quote/get', '/quote/status', '/quote/delete'];
+    const signoffs = async () => (await env.PRICES.get('signoff', 'json')) || { updated: null, entries: {}, log: [] };
+    if (url.pathname === '/signoff' && req.method === 'GET') return send(200, await signoffs(), { 'Cache-Control': 'public, max-age=30', 'Access-Control-Allow-Origin': '*' });
+    const ADMIN = ['/check', '/save', '/password', '/signoff', '/signoff/withdraw', '/quotes', '/quote/get', '/quote/status', '/quote/delete'];
     if (req.method !== 'POST' || !(ADMIN.includes(url.pathname) || url.pathname === '/quote')) return send(404, { error: 'Not found.' });
     /* writes only from the SEMS website itself */
     if (!allow) return send(403, { error: 'This page may not change prices.' });
@@ -100,6 +105,27 @@ export default {
       if (typeof np !== 'string' || np.length < 8 || np.length > 200) return send(400, { error: 'Use a new password of 8 to 200 characters.' });
       await env.PRICES.put('admin', JSON.stringify(await makeHash(np)));
       return send(200, { ok: true });
+    }
+    /* engineer sign-offs: who checked which code value, and the fingerprint of what they checked */
+    if (url.pathname === '/signoff' || url.pathname === '/signoff/withdraw') {
+      const id = body.id;
+      if (typeof id !== 'string' || !/^[a-z0-9.\-]{1,40}$/.test(id)) return send(400, { error: 'That entry is not known.' });
+      const d = await signoffs(), at = new Date().toISOString(); d.entries = d.entries || {}; d.log = d.log || [];
+      if (url.pathname === '/signoff/withdraw') {
+        if (!d.entries[id]) return send(200, d);
+        d.log.unshift({ id: id, action: 'withdrawn', by: d.entries[id].by, at: at }); delete d.entries[id];
+      } else {
+        const by = str(body.by, 120), license = str(body.license, 80), note = str(body.note, 500), fp = body.fingerprint;
+        if (by.length < 2) return send(400, { error: 'Enter the name of the engineer who checked this entry.' });
+        if (license.length < 2) return send(400, { error: 'Enter the engineer\u2019s licence number and state.' });
+        if (typeof fp !== 'string' || !/^[0-9a-f]{16}$/.test(fp)) return send(400, { error: 'The entry could not be identified. Reload the page and try again.' });
+        if (Object.keys(d.entries).length >= 100 && !d.entries[id]) return send(400, { error: 'Too many entries.' });
+        d.entries[id] = { by: by, license: license, note: note, fingerprint: fp, at: at };
+        d.log.unshift({ id: id, action: 'verified', by: by, at: at });
+      }
+      d.log = d.log.slice(0, 100); d.updated = at;
+      await env.PRICES.put('signoff', JSON.stringify(d));
+      return send(200, d);
     }
     /* quote requests: newest first, because the id counts down with time */
     if (url.pathname === '/quotes') {

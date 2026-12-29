@@ -86,6 +86,10 @@
       async signIn(pw) { await call('/check', { password: pw }); password = pw; return true; },
       async changePassword(np) { if (password === null) throw new Error('Unlock the page first.'); await call('/password', { password: password, newPassword: np }); password = np; return true; },
       async read() { const d = await call('/prices?t=' + Date.now()); return { prices: docMap(d), log: d.log || [], updated: d.updated }; },
+      /* engineer sign-offs of the code values */
+      async signoffs() { return call('/signoff?t=' + Date.now()); },
+      async signoff(x) { need(); return call('/signoff', { password: password, id: x.id, by: x.by, license: x.license, note: x.note, fingerprint: x.fingerprint }); },
+      async signoffWithdraw(id) { need(); return call('/signoff/withdraw', { password: password, id: id }); },
       /* quote requests left by visitors: only with the password */
       async quotes(cursor) { need(); return call('/quotes', { password: password, cursor: cursor || undefined }); },
       async quote(id) { need(); return call('/quote/get', { password: password, id: id }); },

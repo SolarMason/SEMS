@@ -56,6 +56,19 @@ td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:v
 .pill.new{background:#E3EEFB;color:var(--blue-700)}
 .pill.done{background:#E3F4EA;color:var(--ok)}
 #reqRows tr.open td{background:#F3F8FE}
+.pill.lapsed{background:#FDF0D5;color:#8A5A00}
+.pill.off{background:#EEF1F4;color:var(--gray-500)}
+.rev{border:1px solid #D7E0EA;border-radius:10px;padding:12px 14px;margin-top:10px}
+.rev h3{margin:0 0 2px;font-size:15px;color:var(--blue-900);display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.rev .cite{font-size:13px;color:var(--gray-500);margin:0 0 6px}
+.rev .uses{font-size:14px;margin:0 0 6px;overflow-wrap:anywhere}
+.rev table{font-size:13px}
+.rev .who{font-size:13px;margin:6px 0 0}
+.rev form{margin-top:10px;display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.rev form .wide{grid-column:1/-1}
+.rev form label.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.rev form label.chk input{width:auto;margin-top:3px}
+@media(max-width:560px){.rev form{grid-template-columns:1fr}}
 .req{border:1px solid #D7E0EA;border-radius:10px;padding:14px 16px;margin-top:14px}
 .req h3{margin:0 0 8px;font-size:16px;color:var(--blue-900)}
 .req dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0 0 10px;font-size:14px}
@@ -131,6 +144,15 @@ td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:v
       </div>
       <div id="reqDetail"></div>
     </div>
+    <div class="card" id="revCard">
+      <h2>Engineering review <span class="small" id="revCount"></span></h2>
+      <p>These are the code values the structural calculations use. Sheets and calculation packages are stamped PRELIMINARY until every value they use has been compared with the published standard by a licensed engineer and recorded here. A recorded check stops counting by itself if the value or the calculation later changes.</p>
+      <div class="msg" id="revMsg" role="status"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+        <button class="btn" type="button" id="revToggle">Show the code values</button>
+      </div>
+      <div id="revList" class="hide"></div>
+    </div>
     <div class="card">
       <h2>Prices</h2>
       <p>Type a price in US dollars. Leave a price empty to show &ldquo;on request&rdquo; on the website. After you save, visitors see the new prices the next time they open a page.</p>
@@ -152,7 +174,8 @@ td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:v
 
 <script src="js/sems-prices-config.js?v=3"></script>
 <script src="js/sems-engine.js?v=9"></script>
-<script src="js/sems-prices.js?v=3"></script>
+<script src="js/sems-structural.js?v=5"></script>
+<script src="js/sems-prices.js?v=4"></script>
 <script>
 (function () {
   'use strict';
@@ -281,9 +304,63 @@ td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:v
   $('reqRefresh').addEventListener('click', async () => { const b = $('reqRefresh'); b.disabled = true; b.textContent = 'Checking\u2026'; const ok = await loadReqs(false); b.disabled = false; b.textContent = 'Check for new requests'; if (ok) msg('reqMsg', 'ok', reqs.length ? 'Up to date.' : 'No requests yet.'); });
   $('reqMore').addEventListener('click', async () => { const b = $('reqMore'); b.disabled = true; await loadReqs(true); b.disabled = false; });
 
+  /* ───────── engineering review ───────── */
+  let revOpen = null, revLast = { by: '', license: '' };
+  function drawRev() {
+    const list = SEMSStruct.registerList(), ok = list.filter(e => e.status === 'verified').length, lapsed = list.filter(e => e.lapsed).length;
+    $('revCount').textContent = '(' + ok + ' of ' + list.length + ' checked' + (lapsed ? ', ' + lapsed + ' to check again' : '') + ')';
+    $('revList').innerHTML = list.map(e => {
+      const pill = e.status === 'verified' ? '<span class="pill done">Checked</span>' : e.lapsed ? '<span class="pill lapsed">Check again</span>' : '<span class="pill off">Not checked</span>';
+      const who = e.status === 'verified' ? '<p class="who">Checked by ' + esc(e.verifiedBy || '') + (e.verifiedOn ? ' on ' + esc(e.verifiedOn) : '') + (e.source === 'built-in' ? ' (built in)' : '') + (e.note ? '. ' + esc(e.note) : '') + '</p>'
+        : e.lapsed ? '<p class="who">An earlier check by ' + esc(e.lapsedBy || '') + ' no longer counts: the value or the calculation changed after it.</p>' : '';
+      const rows = e.rows.length ? '<div class="tw"><table><tbody>' + e.rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>').join('') + '</tbody></table></div>' : '';
+      const form = revOpen === e.id ? '<form data-rev="' + esc(e.id) + '"><div class="fld"><label>Engineer&rsquo;s name<input name="by" required minlength="2" maxlength="120" value="' + esc(revLast.by) + '"></label></div>' +
+        '<div class="fld"><label>Licence number and state<input name="license" required minlength="2" maxlength="80" placeholder="PE 12345, PA" value="' + esc(revLast.license) + '"></label></div>' +
+        '<div class="fld wide"><label>Note (optional)<input name="note" maxlength="500" placeholder="Edition and table checked against"></label></div>' +
+        '<label class="chk wide"><input type="checkbox" name="agree" required> This engineer compared the reference, the wording and every number shown above with the published standard, and they agree.</label>' +
+        '<div class="wide" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="submit">Record the check</button><button class="btn" type="button" data-rev-cancel="1">Cancel</button></div></form>' : '';
+      const act = e.source === 'built-in' ? '' : revOpen === e.id ? '' : '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-rev-open="' + esc(e.id) + '">' + (e.status === 'verified' ? 'Record a new check' : 'Record a check') + '</button>' + (e.status === 'verified' || e.lapsed ? '<button class="btn danger" type="button" data-rev-drop="' + esc(e.id) + '">Withdraw</button>' : '') + '</div>';
+      return '<div class="rev" data-id="' + esc(e.id) + '"><h3><span>' + esc(e.title) + '</span>' + pill + '</h3><p class="cite">' + esc(e.cite) + '</p><p class="uses">' + esc(e.text) + (e.note && e.status !== 'verified' ? ' <span class="small">' + esc(e.note) + '</span>' : '') + '</p>' + rows + who + act + form + '</div>';
+    }).join('');
+  }
+  function revFail(err, what) {
+    if (err.status === 401) return lock('The password was changed somewhere else. Unlock again with the new password.');
+    msg('revMsg', 'bad', what + ' ' + err.message);
+  }
+  async function loadRev() {
+    try { const d = await api.signoffs(); SEMSStruct.setSignoffs(d.entries || {}); msg('revMsg', '', ''); }
+    catch (err) { SEMSStruct.setSignoffs({}); msg('revMsg', 'bad', 'The recorded checks could not be loaded: ' + err.message + ' Nothing is shown as checked until they load.'); }
+    drawRev();
+  }
+  $('revToggle').addEventListener('click', () => { const l = $('revList'), on = l.classList.toggle('hide'); $('revToggle').textContent = on ? 'Show the code values' : 'Hide the code values'; });
+  $('revList').addEventListener('click', async e => {
+    const o = e.target.closest('[data-rev-open]'), c = e.target.closest('[data-rev-cancel]'), w = e.target.closest('[data-rev-drop]');
+    if (o) { revOpen = o.dataset.revOpen; drawRev(); const f = $('revList').querySelector('form [name=by]'); if (f) f.focus(); return; }
+    if (c) { revOpen = null; drawRev(); return; }
+    if (w) {
+      const id = w.dataset.revDrop, entry = SEMSStruct.registerList().find(x => x.id === id);
+      if (!confirm('Withdraw the recorded check of "' + (entry ? entry.title : id) + '"? Sheets that use it go back to PRELIMINARY.')) return;
+      w.disabled = true;
+      try { const d = await api.signoffWithdraw(id); SEMSStruct.setSignoffs(d.entries || {}); drawRev(); msg('revMsg', 'ok', 'The check of "' + (entry ? entry.title : id) + '" is withdrawn.'); }
+      catch (err) { w.disabled = false; revFail(err, 'The check was not withdrawn:'); }
+    }
+  });
+  $('revList').addEventListener('submit', async e => {
+    e.preventDefault(); const f = e.target, id = f.dataset.rev, entry = SEMSStruct.registerList().find(x => x.id === id); if (!entry) return;
+    const by = f.by.value.trim(), license = f.license.value.trim(), note = f.note.value.trim();
+    if (by.length < 2 || license.length < 2 || !f.agree.checked) return msg('revMsg', 'bad', 'Enter the engineer\u2019s name and licence, and tick the box, to record a check.');
+    const b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Recording\u2026';
+    try {
+      const d = await api.signoff({ id: id, by: by, license: license, note: note, fingerprint: entry.fingerprint });
+      revLast = { by: by, license: license }; revOpen = null; SEMSStruct.setSignoffs(d.entries || {}); drawRev();
+      msg('revMsg', 'ok', '"' + entry.title + '" is recorded as checked by ' + by + '. Visitors see the new status the next time they open the configurator.');
+    } catch (err) { b.disabled = false; b.textContent = 'Record the check'; revFail(err, 'The check was not recorded:'); }
+  });
+
   async function openEditor() {
     view('viewEdit'); msg('editMsg', '', ''); $('pwCard').classList.add('hide'); $('find').value = '';
     reqs = []; reqCursor = null; reqOpen = null; $('reqDetail').innerHTML = ''; drawReqs(); loadReqs(false);
+    revOpen = null; loadRev();
     try { const d = await api.read(); saved = d.prices; drawLog(d.log); }
     catch (e) { saved = {}; drawLog([]); msg('editMsg', 'bad', 'The current prices could not be loaded: ' + e.message + ' Reload the page before changing anything.'); }
     draw();
