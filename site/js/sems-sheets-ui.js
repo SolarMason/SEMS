@@ -12,6 +12,7 @@
       '.sh-tab[aria-selected=true]{background:#1B3A5C;color:#fff;border-color:#1B3A5C}',
       '.sh-view{border:1px solid rgba(27,58,92,.2);border-radius:10px;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch}',
       '.sh-view svg{display:block;width:100%;height:auto;min-width:720px}',
+      '.sh-tab{white-space:nowrap}',
       '.sh-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}',
       '.sh-actions span{font-size:.78rem;color:#4A5568}',
       '#sheetPrint{display:none}',
@@ -45,14 +46,14 @@
     const view = $('sheetView'), tabs = $('sheetTabs'); if (!view || !tabs) return;
     if (!sheets.length) { tabs.innerHTML = ''; view.innerHTML = '<p class="hint" style="padding:16px;margin:0">Add at least one section to produce the engineering sheets.</p>'; return; }
     if (active >= sheets.length) active = 0;
-    tabs.innerHTML = sheets.map((x, i) => '<button type="button" class="sh-tab" role="tab" aria-selected="' + (i === active) + '" data-i="' + i + '">' + x.id + ' · ' + x.title + '</button>').join('');
+    tabs.innerHTML = sheets.map((x, i) => '<button type="button" class="sh-tab" role="tab" aria-selected="' + (i === active) + '" data-i="' + i + '" title="' + x.title.replace(/"/g, '') + '">' + x.id + (i === active ? ' · ' + x.title : '') + '</button>').join('');
     view.innerHTML = sheets[active].svg;
   }
   function render(state, calc) {
     if (!$('sheetView') || !window.SEMSSheets) return;
     css();
     model = null;
-    try { if (calc && calc.sectionCount) { model = collect(state, calc); sheets = SEMSSheets.build(model); } else sheets = []; }
+    try { if (calc && calc.sectionCount) { model = collect(state, calc); if (window.SEMSQAUI) model.issue = SEMSQAUI.issueFor(model); sheets = SEMSSheets.build(model); } else sheets = []; }
     catch (e) { console.warn('Sheets:', e); sheets = []; const v = $('sheetView'); if (v) { $('sheetTabs').innerHTML = ''; v.innerHTML = '<p class="hint" style="padding:16px;margin:0">The sheets could not be drawn: ' + String(e.message || e).replace(/[<>&]/g, '') + '</p>'; } return; }
     stamp = (state.projectName || 'SEMS project').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'SEMS-project';
     show();
@@ -77,7 +78,7 @@
     css();
     let box = $('sheetPrint'); if (!box) { box = document.createElement('div'); box.id = 'sheetPrint'; document.body.appendChild(box); }
     box.innerHTML = sheets.map(x => '<div class="sh-page">' + x.svg + '</div>').join('');
-    const page = document.createElement('style'); page.id = 'sheetPage'; page.textContent = '@page{size:17in 11in;margin:0}'; document.head.appendChild(page);
+    const big = ($('sheetSize') || {}).value !== '17', page = document.createElement('style'); page.id = 'sheetPage'; page.textContent = '@page{size:' + (big ? '34in 22in' : '17in 11in') + ';margin:0}'; document.head.appendChild(page);
     document.body.classList.add('printing-sheets');
     let cleaned = false;
     const done = () => { if (cleaned) return; cleaned = true; document.body.classList.remove('printing-sheets'); const p = $('sheetPage'); if (p) p.remove(); box.innerHTML = ''; window.removeEventListener('afterprint', done); };

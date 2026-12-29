@@ -398,6 +398,12 @@ test('hand-off file: the structural design, no electrical', () => {
   assert.ok(f.module.weightLb > 20 && f.module.weightLb < 120, 'module weight is filled in');
   assert.ok(f.structural.unverifiedReferences.length > 0 && f.structural.unverifiedReferences.every(x => typeof x === 'string'));
   assert.equal(JSON.stringify(f), JSON.stringify(JSON.parse(JSON.stringify(f))), 'plain data');
+  /* the newer results travel too: stake-out for every post, code, seismic, along the row, brace, sway, post reactions */
+  assert.equal(f.stakeOut.posts.length, plan.postCount); assert.equal(new Set(f.stakeOut.posts.map(p => p.mark)).size, plan.postCount);
+  assert.deepEqual(SH.posts(plan).map(p => p.eastIn), f.stakeOut.posts.map(p => p.eastIn));
+  assert.equal(f.structural.adoptedCode.id, d.code.id); assert.equal(f.structural.alongTheRow.forceLb, Math.round(d.along.forceLb)); assert.equal(f.structural.brace.forceLb, Math.round(d.members.brace.forceLb));
+  assert.equal(f.structural.postTypes.length, 2); assert.equal(f.structural.postTypes[1].downLb, Math.round(d.postTypes[1].downLb)); assert.ok(f.structural.sway.atPivotIn > 0);
+  assert.equal(f.issue, undefined);
   assert.equal(H.build({}).array.rows.length, 0);
 });
 

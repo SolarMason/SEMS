@@ -6,9 +6,9 @@
    All lengths are inches unless the name says otherwise. Positions use x along the row (west to east) and
    y from the front row toward the back, both from the array's front-left corner. */
 (function (root, factory) {
-  if (typeof module !== 'undefined' && module.exports) module.exports = factory();
-  else root.SEMSHandoff = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./sems-sheets.js'));
+  else root.SEMSHandoff = factory(root.SEMSSheets);
+})(typeof self !== 'undefined' ? self : this, function (SH) {
   'use strict';
   const FORMAT = 'sems-structural-design', VERSION = 1;
   const r = (v, p) => (typeof v === 'number' && isFinite(v)) ? +v.toFixed(p == null ? 3 : p) : null;
@@ -48,6 +48,12 @@
           rail: { momentLbFt: r(d.members.rail.momentLbFt, 0), loadPlf: r(d.members.rail.wPlf, 1), spanFt: r(d.members.rail.spanFt), sectionModulusIn3: d.members.rail.Sx, allowableKsi: d.members.rail.FbKsi, use: d.members.rail.u == null ? null : r(d.members.rail.u, 3), checked: d.members.rail.u != null },
           pivotBolt: { forceLb: r(d.members.pivotBolt.forceLb, 0), shearPlanes: 2, diameterIn: d.members.pivotBolt.diaIn, grade: d.members.pivotBolt.diaIn ? d.members.pivotBolt.grade : null, use: d.members.pivotBolt.u == null ? null : r(d.members.pivotBolt.u, 3), checked: d.members.pivotBolt.u != null }
         } : null,
+        adoptedCode: d.code ? { id: d.code.id, label: d.code.label, loadsStandard: 'ASCE ' + d.code.asce, tablesUsed: 'ASCE ' + d.code.tables, tablesMatch: !!d.code.matches } : null,
+        seismic: d.seismic ? { sds: r(d.seismic.sds, 3), importance: d.seismic.Ie, responseFactor: d.seismic.R, coefficient: r(d.seismic.Cs, 4), forceLb: r(d.seismic.E, 0), allowableStressForceLb: r(d.seismic.asd, 0), governsLateral: !!d.seismic.governs } : null,
+        alongTheRow: d.along ? { forceLb: r(d.along.forceLb, 0), from: d.along.governs, momentLbFt: r(d.along.momentLbFt, 0), use: r(d.along.u, 3), passes: !!d.along.ok } : null,
+        brace: d.members && d.members.brace ? { forceLb: r(d.members.brace.forceLb, 0), legIn: r(d.members.brace.legIn, 2), allowableLb: d.members.brace.allowLb, use: d.members.brace.u == null ? null : r(d.members.brace.u, 3), checked: d.members.brace.u != null } : null,
+        sway: d.deflection ? { atPivotIn: r(d.deflection.swayIn, 2), heightOverSway: r(d.deflection.ratio, 0) } : null,
+        postTypes: (d.postTypes || []).map(t => ({ id: t.id, label: t.label, shareOfInterior: t.share, downLb: r(t.downLb, 0), upliftLb: r(t.upliftLb, 0), lateralLb: r(t.lateralLb, 0), momentLbFt: r(t.momentLbFt, 0), alongLb: r(t.alongLb, 0) })),
         blockConcrete: d.block && d.block.concrete ? { bendingLbFt: r(d.block.concrete.MuLbFt, 0), unreinforcedStrengthLbFt: r(d.block.concrete.plainLbFt, 0), use: r(d.block.concrete.uPlain, 3), minBarAreaAlongIn2: r(d.block.concrete.asLongIn2), minBarAreaAcrossIn2: r(d.block.concrete.asCrossIn2) } : null,
         velocityPressurePsf: r(d.qh, 2), tributary: { postSpacingFt: r(d.geometry.spacingFt), slopeLengthFt: r(d.geometry.slopeFt), areaSf: r(d.geometry.areaSf, 1) },
         loadsPerPost: { deadLb: r(d.loads.D, 0), snowLb: r(d.loads.snow, 0), windUpLb: r(d.loads.windUp, 0), windDownLb: r(d.loads.windDown, 0), windLateralLb: r(d.loads.H, 0), windBaseMomentLbFt: r(d.loads.Mbase, 0) },
@@ -58,6 +64,9 @@
         passes: !!d.ok, warnings: (d.warnings || []).slice()
       };
     }
+    /* every post, as on sheet S-2: mark, coordinates from the south-west post, and type */
+    if (SH && m.plan && m.plan.rows && m.plan.rows.length) { try { out.stakeOut = { origin: 'south-west post', unit: 'in', posts: SH.posts(m.plan).map(p => ({ mark: p.mark, eastIn: r(p.eastIn, 2), northIn: r(p.northIn, 2), type: p.type, foundationMark: p.fdn })) }; } catch (e) { /* the layout is still in array.rows */ } }
+    if (m.issue) out.issue = { revision: m.issue.open ? m.issue.open.rev : null, workingCopy: !m.issue.open, history: (m.issue.history || []).filter(x => x.rev).map(x => ({ revision: x.rev, date: x.date, description: x.desc })) };
     return out;
   }
   return { FORMAT: FORMAT, VERSION: VERSION, build: build };
