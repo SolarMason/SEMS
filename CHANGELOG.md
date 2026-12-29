@@ -1,5 +1,44 @@
 # Changelog
 
+## Engineering sign-off path, and three more checks
+
+- Admin page: an Engineering review section lists every code value the structural calculations use, with the
+  reference, the wording and the numbers. A licensed engineer who has compared one with the published standard
+  is recorded there by name, licence and date.
+- Sheets, the calculation package and the hand-off file show each reference as checked (by whom, when) or not.
+  The PRELIMINARY mark comes off only when every reference a calculation uses has been checked.
+- A recorded check carries a fingerprint of what was reviewed. If the value, its wording or the calculation
+  revision (`CALC_REVISION` in `sems-structural.js`) changes, the check stops counting and must be repeated.
+  Raise `CALC_REVISION` whenever the calculation logic changes.
+- New checks: bending in the east-west rail, shear in the pivot bolt, and the concrete block itself (bending
+  without bars, and the least bar area). The rail and bolt are judged only when their data is entered (rail
+  section modulus and allowable stress; bolt diameter and grade); otherwise the force they must carry is shown.
+- Sheet S-3 lays its tables across both columns and keeps notes inside the footer box.
+- Not checked, and said so on the package: bearing and tear-out at the bolt, bar layout in the block, wind
+  along the row, torsion, deflection, corrosion and seismic.
+
+## Quote requests arrive, and the summary carries the 3D picture
+
+- "Request a quote" now delivers the request to SEMS: it is kept by the SEMS price service and read on the
+  Admin page (semsus.com/prices) with the admin password. If the service cannot be reached, the form still
+  opens the visitor's email app as before.
+- Admin page: a Quote requests list (new / done), with contact details, message, system, foundation, priced
+  parts list and a button that reopens the exact design. Requests can be marked done or deleted.
+- Limits on the service: 60 KB per request, 6 per hour per connection, 400 kept; only the SEMS website can post.
+- The printable design summary now includes the 3D picture of the array.
+
+## 3D view shows the real structure
+
+- The 3D picture is now built from the same design as the sheets and the parts list: main, mid, side and
+  bearing rails, I-beam posts, journals, one diagonal brace and mount per post, and the foundation at the size
+  the structural design gives (concrete block, pier, driven post, ground screw).
+- Tap any part to see its name, part number, how many are in the design and its price when prices are set.
+- New switches: show or hide the panels to see the frame, and see below ground for piers and embedment.
+- Save the picture as a PNG with the camera button.
+- Drawing is much lighter on large arrays (one instruction per kind of part).
+- New tests check that the picture has exactly the parts the parts list counts, at their real lengths.
+- Nominal in the picture: rail cross-sections, where rails sit along the slope, and the brace-to-frame point.
+
 ## 3D view: looks like the real site
 
 - Light blue sky with clouds, grass out to the horizon with haze, and a sun with a glow. The sky warms toward

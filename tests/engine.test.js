@@ -472,3 +472,73 @@ test('structural: block sizing responds to every adjustable value', () => {
   // clay has no code friction value: assumed and flagged
   assert.ok(S.design(sbase({ foundationType: 'ballast', soilClass: 'CL', bearingPressure: 1500 })).warnings.some(w => /no sliding friction/.test(w)));
 });
+
+test('structural: an engineer sign-off verifies an entry, and lapses if the value changes', () => {
+  const run = () => S.design(sbase({ foundationType: 'concrete-pier' }));
+  S.setSignoffs(null);
+  const before = run(); assert.equal(before.preliminary, true);
+  const ids = before.unverified.map(x => x.id); assert.ok(ids.length > 5); assert.ok(ids.includes('asce7-kz'));
+  /* a sign-off with the right fingerprint verifies just that entry */
+  S.setSignoffs({ 'asce7-kz': { by: 'A. Engineer', license: 'PE 12345 PA', at: '2026-12-28T10:00:00Z', fingerprint: S.fingerprint('asce7-kz') } });
+  const one = run(), kz = one.register.find(x => x.id === 'asce7-kz');
+  assert.equal(kz.status, 'verified'); assert.equal(kz.verifiedBy, 'A. Engineer, PE 12345 PA'); assert.equal(kz.verifiedOn, '2026-12-28');
+  assert.equal(one.unverified.length, before.unverified.length - 1); assert.equal(one.preliminary, true, 'still preliminary while anything is unchecked');
+  assert.match(S.packageHtml(one), /A\. Engineer, PE 12345 PA, 2026-12-28/);
+  /* a sign-off for a different value does not count */
+  S.setSignoffs({ 'asce7-kz': { by: 'A. Engineer', at: '2026-12-28', fingerprint: 'deadbeefdeadbeef' } });
+  const stale = run().register.find(x => x.id === 'asce7-kz'); assert.equal(stale.status, 'unverified'); assert.equal(stale.lapsed, true);
+  assert.match(S.packageHtml(run()), /no longer applies/);
+  /* changing the number in the register changes its fingerprint */
+  const fp = S.fingerprint('asce7-kz'), keep = S.CODE_REGISTER['asce7-kz'].data.C;
+  try { S.CODE_REGISTER['asce7-kz'].data.C = 0.9; assert.notEqual(S.fingerprint('asce7-kz'), fp); } finally { S.CODE_REGISTER['asce7-kz'].data.C = keep; }
+  assert.equal(S.fingerprint('asce7-kz'), fp); assert.match(fp, /^[0-9a-f]{16}$/);
+  /* nameless or unknown sign-offs are ignored */
+  assert.equal(S.setSignoffs({ 'asce7-kz': { by: '  ', fingerprint: fp }, 'nope': { by: 'X', fingerprint: 'x' }, 'asce7-kd': 'yes' }), 0);
+  /* everything signed off: no longer preliminary, and the built-in verified entry keeps its own source */
+  const all = {}; S.registerList().forEach(e => { all[e.id] = { by: 'A. Engineer', license: 'PE 1', at: '2026-12-28', fingerprint: e.fingerprint }; });
+  S.setSignoffs(all); const done = run();
+  assert.equal(done.preliminary, false); assert.equal(done.unverified.length, 0); assert.match(S.packageHtml(done), /FOR REVIEW AND SEAL/);
+  assert.equal(done.register.find(x => x.id === 'sems-geom').verifiedBy, 'cut-sheet bolt lengths');
+  assert.equal(S.design(sbase({ foundationType: 'ballast' })).preliminary, false);
+  S.setSignoffs(null); assert.equal(run().preliminary, true);
+  /* the review list shows what the tool really uses */
+  const list = S.registerList(); assert.equal(list.length, Object.keys(S.CODE_REGISTER).length);
+  assert.deepEqual(list.find(e => e.id === 'asce7-kz').rows, [['B', '0.57'], ['C', '0.85'], ['D', '1.03']]);
+  assert.equal(list.find(e => e.id === 'asce7-cn').rows.length, 7); assert.match(list.find(e => e.id === 'asce7-cn').rows[4][1], /case A \(CNW -1\.8, CNL -1\.8\)/);
+  assert.equal(list.find(e => e.id === 'aisc-shapes').rows.length, Object.keys(S.POSTS).length);
+});
+
+test('structural: rail, pivot bolt and block concrete match hand calculations', () => {
+  S.setSignoffs(null);
+  const inp = sbase({ foundationType: 'ballast', blockLengthIn: 240, blockWidthIn: 60, blockHeightIn: 30 }), d = S.design(inp), th = 30 * Math.PI / 180;
+  /* rail: pressure square to the modules, half a module per rail, simple span of the main rail */
+  const dead = 71 / (89.7 * 44.6 / 144) * Math.cos(th), snowN = d.loads.snowPsf * Math.cos(th) ** 2;
+  const pD = Math.max(0, ...d.cases.map(c => Math.max(c.pw, c.pl))), pU = Math.max(0, ...d.cases.map(c => -Math.min(c.pw, c.pl)));
+  const q = Math.max(dead + snowN, dead + 0.6 * pD, dead + 0.45 * pD + 0.75 * snowN, 0.6 * pU - 0.6 * dead), w = q * (89.7 / 12) / 2, M = w * (242 / 12) ** 2 / 8;
+  assert.ok(Math.abs(d.members.rail.qPsf - q) < 1e-9); assert.ok(Math.abs(d.members.rail.momentLbFt - M) < 1e-6);
+  assert.equal(d.members.rail.ok, null, 'not judged without the section data'); assert.ok(d.warnings.some(x => /Rail bending is not judged/.test(x)));
+  const r1 = S.design(Object.assign({}, inp, { railSxIn3: 6, railFbKsi: 19 })).members.rail;
+  assert.ok(Math.abs(r1.u - M * 12 / 6 / 19000) < 1e-9); assert.ok(Math.abs(r1.SxNeeded - M * 12 / 19000) < 1e-9);
+  const weak = S.design(Object.assign({}, inp, { railSxIn3: 0.5, railFbKsi: 19 })); assert.equal(weak.members.rail.ok, false); assert.equal(weak.ok, false, 'an overstressed rail fails the design');
+  assert.equal(S.design(Object.assign({}, inp, { railSxIn3: 60, railFbKsi: 19 })).members.rail.ok, true);
+  /* pivot bolt: resultant over two shear planes */
+  const R = Math.hypot(Math.max(d.comb.down, d.comb.uplift), d.comb.lateral); assert.ok(Math.abs(d.members.pivotBolt.forceLb - R) < 1e-9); assert.equal(d.members.pivotBolt.ok, null);
+  const b1 = S.design(Object.assign({}, inp, { pivotBoltDiaIn: 0.75, pivotBoltGrade: 'A325' })).members.pivotBolt, allow = 54000 * Math.PI * 0.75 * 0.75 / 4 / 2 * 2;
+  assert.ok(Math.abs(b1.allowLb - allow) < 1e-6); assert.ok(Math.abs(b1.u - R / allow) < 1e-12);
+  assert.ok(S.design(Object.assign({}, inp, { pivotBoltDiaIn: 0.75, pivotBoltGrade: 'A307' })).members.pivotBolt.u > b1.u);
+  assert.equal(S.design(Object.assign({}, inp, { pivotBoltDiaIn: 0.75, pivotBoltGrade: 'made-up' })).members.pivotBolt.grade, 'A325');
+  assert.equal(S.design(Object.assign({}, inp, { pivotBoltDiaIn: 0.1 })).ok, false, 'a bolt that is too small fails the design');
+  /* block: cantilever each side of the post under the peak soil pressure less its own weight, ×1.6 */
+  const k = d.block, c = k.concrete, Mu = 1.6 * Math.max(0, k.qMax - 150 * 30 / 12) * 5 * 10 * 10 / 2, phiMn = 0.6 * 5 * Math.sqrt(3000) * (60 * 30 * 30 / 6) / 12;
+  assert.ok(Math.abs(c.MuLbFt - Mu) < 1e-6); assert.ok(Math.abs(c.plainLbFt - phiMn) < 1e-6); assert.ok(Math.abs(c.uPlain - Mu / phiMn) < 1e-12);
+  assert.ok(Math.abs(c.asLongIn2 - 0.0018 * 60 * 30) < 1e-12); assert.ok(Math.abs(c.asCrossIn2 - 0.0018 * 240 * 30) < 1e-12);
+  const thin = S.design(Object.assign({}, inp, { blockHeightIn: 8 }));
+  assert.ok(thin.block.concrete.uPlain > c.uPlain, 'a thinner block works harder'); if (thin.block.concrete.uPlain > 1) assert.ok(thin.warnings.some(x => /needs designed reinforcing/.test(x)));
+  /* the new references are used, unverified, and every member step is in the package */
+  ['mech-beam', 'aci-plain', 'aci-minsteel', 'asce7-lrfd'].forEach(id => assert.ok(d.unverified.some(u => u.id === id), id));
+  assert.ok(S.design(Object.assign({}, inp, { pivotBoltDiaIn: 0.75 })).unverified.some(u => u.id === 'aisc-bolt'));
+  const html = S.packageHtml(d); ['Bending moment in the rail', 'Force on the pivot bolt', 'Bending strength of the block without bars', 'Least bar area'].forEach(t => assert.ok(html.includes(t), t));
+  assert.ok(!/NaN|undefined|Infinity/.test(html));
+  /* a pier design has members but no block concrete */
+  const p = S.design(sbase({ foundationType: 'concrete-pier' })); assert.ok(p.members.rail.momentLbFt > 0); assert.equal(p.block, null);
+});

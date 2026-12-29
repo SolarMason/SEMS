@@ -43,6 +43,12 @@
       out.site = { windMph: r(d.V, 1), windFromAhjMph: r(d.Vahj, 1), stormCategory: i.stormCat || null, exposure: i.exposureCat || null, groundSnowPsf: r(+i.snowLoad, 1), frostDepthIn: r(+i.frostDepth, 1), soil: d.soil ? { class: d.soil.cls, bearingPsf: r(d.soil.bearingPsf, 0), lateralPsfPerFt: r(d.soil.lateralPsfPerFt, 0), fromGeotechReport: !!i.geotechReport } : null };
       out.structural = {
         preliminary: !!d.preliminary, unverifiedReferences: (d.unverified || []).map(u => u.cite || u.id || String(u)),
+        verifiedReferences: (d.register || []).filter(x => x.status === 'verified').map(x => ({ reference: x.cite, by: x.verifiedBy || null, on: x.verifiedOn || null })),
+        members: d.members ? {
+          rail: { momentLbFt: r(d.members.rail.momentLbFt, 0), loadPlf: r(d.members.rail.wPlf, 1), spanFt: r(d.members.rail.spanFt), sectionModulusIn3: d.members.rail.Sx, allowableKsi: d.members.rail.FbKsi, use: d.members.rail.u == null ? null : r(d.members.rail.u, 3), checked: d.members.rail.u != null },
+          pivotBolt: { forceLb: r(d.members.pivotBolt.forceLb, 0), shearPlanes: 2, diameterIn: d.members.pivotBolt.diaIn, grade: d.members.pivotBolt.diaIn ? d.members.pivotBolt.grade : null, use: d.members.pivotBolt.u == null ? null : r(d.members.pivotBolt.u, 3), checked: d.members.pivotBolt.u != null }
+        } : null,
+        blockConcrete: d.block && d.block.concrete ? { bendingLbFt: r(d.block.concrete.MuLbFt, 0), unreinforcedStrengthLbFt: r(d.block.concrete.plainLbFt, 0), use: r(d.block.concrete.uPlain, 3), minBarAreaAlongIn2: r(d.block.concrete.asLongIn2), minBarAreaAcrossIn2: r(d.block.concrete.asCrossIn2) } : null,
         velocityPressurePsf: r(d.qh, 2), tributary: { postSpacingFt: r(d.geometry.spacingFt), slopeLengthFt: r(d.geometry.slopeFt), areaSf: r(d.geometry.areaSf, 1) },
         loadsPerPost: { deadLb: r(d.loads.D, 0), snowLb: r(d.loads.snow, 0), windUpLb: r(d.loads.windUp, 0), windDownLb: r(d.loads.windDown, 0), windLateralLb: r(d.loads.H, 0), windBaseMomentLbFt: r(d.loads.Mbase, 0) },
         designForcesPerPost: d.comb ? { downLb: r(d.comb.down, 0), upliftLb: r(d.comb.uplift, 0), lateralLb: r(d.comb.lateral, 0), momentLbFt: r(d.comb.moment, 0) } : null,

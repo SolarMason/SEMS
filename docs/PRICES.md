@@ -28,3 +28,26 @@ The admin sets prices at **semsus.com/prices** with one password. Nothing else i
 
 Price keys are the parts-list keys in `site/js/sems-engine.js` (`BOM_ITEMS`) plus six `cost.*` lines for the
 rough cost card (dollars per watt). The module is priced per watt, so one price covers every module model.
+
+## Quote requests
+
+The same service keeps quote requests sent from the configurator.
+
+- A visitor's request is posted to `/quote`. No password is needed to leave one, but only the SEMS website can post,
+  each request is limited to 60 KB, each connection to 6 an hour, and 400 are kept in total. When any limit is hit
+  the form falls back to the visitor's email app.
+- Requests are read on the Admin page (`/prices`) after unlocking with the admin password: list, open, mark done,
+  delete. They are never part of the public price list.
+- A request holds the visitor's contact details. Delete requests you no longer need.
+- Stored under `quote:<id>` in the same `PRICES` store; the id counts down with time, so the newest lists first.
+
+## Engineering review
+
+The same service keeps the record of which code values an engineer has checked (one small document, `signoff`).
+
+- Anyone can read it (`GET /signoff`); the configurator does, so sheets show the right status.
+- Recording or withdrawing a check needs the admin password, on the Admin page under Engineering review.
+- Each record holds the engineer's name, licence, an optional note, the time, and a fingerprint of the entry as
+  it was reviewed. The website ignores a record whose fingerprint no longer matches the entry.
+- The record says a named engineer compared a value with the standard. It is not a seal: every package still
+  goes to the engineer of record for review and seal.

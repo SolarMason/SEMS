@@ -7,7 +7,8 @@
    ══════════════════════════════════════════════════════════════════════ */
 
 /* Where quote requests go.
-   endpoint: URL of a form service that accepts a JSON POST (leave '' to use email only).
+   endpoint: URL of a form service that accepts a JSON POST. Leave '' to use the SEMS price service
+             (js/sems-prices-config.js), which keeps requests for the admin page; with neither, email only.
    email:    address the visitor's email app is opened to when there is no endpoint,
              or when the endpoint cannot be reached. */
 const SEMS_QUOTE = {
@@ -162,7 +163,7 @@ const SEMS_QUOTE = {
   }
 
   /* ══════════ PRINTABLE DESIGN SUMMARY (print dialog → "Save as PDF") ══════════ */
-  function buildSheet() {
+  function buildSheet(picture) {
     const x = snapshot();
     if (!x || !x.c.sectionCount) return null;
     const st = x.st;
@@ -175,6 +176,7 @@ const SEMS_QUOTE = {
       ['Quote / job #', st.jobNumber], ['Prepared by', st.preparedBy], ['Date', st.projectDate]
     ].filter(r => r[1])) + '</table>';
     h += '<h3>System</h3><table class="qs-kv">' + tr(summaryRows(x)) + '</table>';
+    if (picture && /^data:image\/png;base64,/.test(picture)) h += '<h3>3D view</h3><img class="qs-pic" alt="3D view of the array" src="' + picture + '">';
     if (window.SEMSSite && typeof SEMSSite.sheetHtml === 'function') { try { h += SEMSSite.sheetHtml(); } catch (e) { /* the summary still prints without the drawing */ } }
     if (x.site) h += '<h3>Site conditions entered</h3><table class="qs-kv">' + tr(siteRows(x)) + '</table>';
     if (x.wind && x.fnd) {
@@ -204,15 +206,29 @@ const SEMS_QUOTE = {
     h += '<p class="qs-foot">Open this exact design: ' + esc(shareUrl()) + '</p>';
     return h;
   }
+  /* The 3D picture for the summary: taken quietly, and skipped if it cannot be made in a few seconds. */
+  function picture3d() {
+    if (!(window.SAAS && SAAS.viz3d && typeof SAAS.viz3d.capture === 'function')) return Promise.resolve(null);
+    return Promise.race([SAAS.viz3d.capture().catch(() => null), new Promise(r => setTimeout(() => r(null), 8000))]);
+  }
+  let printing = false;
   function printSummary() {
-    const html = buildSheet();
-    if (!html) { say('Add at least one section to the layout first'); return; }
-    $('quoteSheet').innerHTML = html;
-    document.body.classList.add('printing-quote');
-    const done = () => { document.body.classList.remove('printing-quote'); window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done);
-    track('summary_printed');
-    setTimeout(() => { window.print(); setTimeout(done, 1500); }, 50);
+    if (printing) return;
+    const x = snapshot();
+    if (!x || !x.c.sectionCount) { say('Add at least one section to the layout first'); return; }
+    printing = true; say('Preparing the summary\u2026');
+    picture3d().then(pic => {
+      const html = buildSheet(pic);
+      if (!html) { printing = false; say('Add at least one section to the layout first'); return; }
+      $('quoteSheet').innerHTML = html;
+      document.body.classList.add('printing-quote');
+      const done = () => { document.body.classList.remove('printing-quote'); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      track('summary_printed');
+      const img = $('quoteSheet').querySelector('.qs-pic');
+      const go = () => { printing = false; window.print(); setTimeout(done, 1500); };
+      if (img && !img.complete) { img.onload = img.onerror = () => setTimeout(go, 30); setTimeout(() => { if (printing) go(); }, 2500); } else setTimeout(go, 50);
+    }).catch(() => { printing = false; say('The summary could not be prepared. Try again.'); });
   }
 
   /* ══════════ QUOTE REQUEST ══════════ */
@@ -228,8 +244,17 @@ const SEMS_QUOTE = {
     lines.push('', 'Open the full design (layout, parts list, loads):', url);
     return lines.join('\n');
   }
+  /* Where a request is posted: the address above, else the SEMS price service, else nowhere (email). */
+  function quoteEndpoint() {
+    if (SEMS_QUOTE.endpoint) return SEMS_QUOTE.endpoint;
+    try { return (window.SEMSPrices && SEMSPrices.quoteEndpoint && SEMSPrices.quoteEndpoint()) || ''; } catch (e) { return ''; }
+  }
+  function foundationLine() {
+    try { return window.SEMSStruct && window.SEMSStructUI && SEMSStructUI.current() ? SEMSStruct.foundationText(SEMSStructUI.current()) : ''; } catch (e) { return ''; }
+  }
   function payload(x, contact, url) {
     return {
+      foundation: foundationLine(),
       subject: 'Quote request \u2014 ' + (x.st.projectName || 'Array') + ' \u2014 ' + num(x.c.totalDcKw, 1) + ' kW DC',
       name: contact.name, company: contact.company, email: contact.email, phone: contact.phone, timeline: contact.timeline, message: contact.message,
       project: x.st.projectName, customer: x.st.customerName, site_address: x.st.siteAddress, job_number: x.st.jobNumber,
@@ -290,9 +315,10 @@ const SEMS_QUOTE = {
       showDone('email', url, text);
       track('quote_email_opened', { kw: Math.round(x.c.totalDcKw) });
     };
-    if (!SEMS_QUOTE.endpoint) { viaEmail(); return; }
+    const endpoint = quoteEndpoint();
+    if (!endpoint) { viaEmail(); return; }
     const btn = $('qSend'); btn.disabled = true; btn.textContent = 'Sending\u2026';
-    fetch(SEMS_QUOTE.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(payload(x, contact, url)) })
+    fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(payload(x, contact, url)) })
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); showDone('sent', url, text); track('quote_sent', { kw: Math.round(x.c.totalDcKw) }); })
       .catch(() => { say('Could not reach the quote service \u2014 opening your email app instead'); viaEmail(); })
       .then(() => { btn.disabled = false; btn.textContent = 'Send request'; });
@@ -344,6 +370,7 @@ const SEMS_QUOTE = {
       ' #quoteSheet .qs-r{text-align:right;font-weight:700;white-space:nowrap}',
       ' #quoteSheet .qs-bom tr{page-break-inside:avoid}',
       ' #quoteSheet .qs-note{font-size:8.5pt;color:#444;margin:6px 0}',
+      ' #quoteSheet .qs-pic{display:block;width:100%;max-width:6.4in;max-height:4in;object-fit:contain;margin:4px 0 8px;border:1px solid #ccd;border-radius:4px;break-inside:avoid}',
       ' #quoteSheet .qs-foot{font-size:7.5pt;color:#666;margin-top:14px;word-break:break-all}',
       '}'
     ].join('\n');
