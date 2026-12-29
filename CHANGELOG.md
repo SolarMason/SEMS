@@ -1,5 +1,17 @@
 # Changelog
 
+## 3D view shows the real structure
+
+- The 3D picture is now built from the same design as the sheets and the parts list: main, mid, side and
+  bearing rails, I-beam posts, journals, one diagonal brace and mount per post, and the foundation at the size
+  the structural design gives (concrete block, pier, driven post, ground screw).
+- Tap any part to see its name, part number, how many are in the design and its price when prices are set.
+- New switches: show or hide the panels to see the frame, and see below ground for piers and embedment.
+- Save the picture as a PNG with the camera button.
+- Drawing is much lighter on large arrays (one instruction per kind of part).
+- New tests check that the picture has exactly the parts the parts list counts, at their real lengths.
+- Nominal in the picture: rail cross-sections, where rails sit along the slope, and the brace-to-frame point.
+
 ## 3D view: looks like the real site
 
 - Light blue sky with clouds, grass out to the horizon with haze, and a sun with a glow. The sky warms toward
