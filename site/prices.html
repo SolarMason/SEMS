@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="robots" content="noindex, nofollow"/>
-<title>Prices | SEMS Solar Equip</title>
+<title>Admin | SEMS Solar Equip</title>
 <style>
 :root{--blue-900:#1B3A5C;--blue-700:#2660A4;--blue-600:#2D78C4;--blue-50:#DFE7EE;--gray-900:#1A1E24;--gray-700:#353B44;--gray-500:#5A6578;--gray-200:#C8D0DC;--gray-100:#E4E9F0;--ok:#16794A;--bad:#B3261E;--warn:#8A5A00;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}
@@ -52,13 +52,25 @@ td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:v
 .price{width:120px;border:1px solid var(--gray-200);border-radius:8px;padding:8px 10px;min-height:40px;text-align:right;background:#fff}
 .price.bad{border-color:var(--bad);background:#FCE8E6}
 .per,.small{font-size:13px;color:var(--gray-500)}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.pill.new{background:#E3EEFB;color:var(--blue-700)}
+.pill.done{background:#E3F4EA;color:var(--ok)}
+#reqRows tr.open td{background:#F3F8FE}
+.req{border:1px solid #D7E0EA;border-radius:10px;padding:14px 16px;margin-top:14px}
+.req h3{margin:0 0 8px;font-size:16px;color:var(--blue-900)}
+.req dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0 0 10px;font-size:14px}
+.req dt{color:var(--gray-500)}
+.req dd{margin:0;overflow-wrap:anywhere}
+.req .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+@media(max-width:560px){.req dl{grid-template-columns:1fr}.req dt{margin-top:6px}}
 .hide{display:none!important}
 @media (max-width:640px){main{padding:10px}.card{padding:12px}.price{width:96px}.head .who{margin-left:0}}
 </style>
 </head>
 <body>
 <header class="head">
-  <h1>SEMS Prices</h1>
+  <h1>SEMS Admin</h1>
   <div class="who">
     <button type="button" id="btnPw" class="hide">Change password</button>
     <button type="button" id="btnOut" class="hide">Lock</button>
@@ -76,7 +88,7 @@ td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:v
 
   <section class="card narrow hide" id="viewSign">
     <h2>Admin password</h2>
-    <p>Enter the admin password to change prices.</p>
+    <p>Enter the admin password to change prices and read quote requests.</p>
     <div class="msg bad" id="signMsg" role="alert"></div>
     <form id="signForm">
       <input type="text" autocomplete="username" value="SEMS price admin" class="hide" aria-hidden="true" tabindex="-1">
@@ -104,6 +116,21 @@ td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:v
         <button class="btn" type="button" id="btnPwCancel">Cancel</button>
       </form>
     </div>
+    <div class="card" id="reqCard">
+      <h2>Quote requests <span class="small" id="reqCount"></span></h2>
+      <p>Requests sent from the configurator&rsquo;s &ldquo;Request a quote&rdquo; form. Only this page, with the password, can read them.</p>
+      <div class="msg" id="reqMsg" role="status"></div>
+      <div class="tw"><table>
+        <thead><tr><th>When</th><th>Name</th><th>Project</th><th>Size</th><th>List total</th><th>Status</th><th></th></tr></thead>
+        <tbody id="reqRows"></tbody>
+      </table></div>
+      <p class="small hide" id="reqNone" style="margin-top:12px">No requests yet.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" type="button" id="reqRefresh">Check for new requests</button>
+        <button class="btn hide" type="button" id="reqMore">Show older requests</button>
+      </div>
+      <div id="reqDetail"></div>
+    </div>
     <div class="card">
       <h2>Prices</h2>
       <p>Type a price in US dollars. Leave a price empty to show &ldquo;on request&rdquo; on the website. After you save, visitors see the new prices the next time they open a page.</p>
@@ -125,7 +152,7 @@ td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:v
 
 <script src="js/sems-prices-config.js?v=3"></script>
 <script src="js/sems-engine.js?v=9"></script>
-<script src="js/sems-prices.js?v=2"></script>
+<script src="js/sems-prices.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -183,13 +210,85 @@ td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:v
   function drawLog(l) {
     $('log').innerHTML = l && l.length ? l.map(r => '<tr><td class="small">' + esc(when(r.at)) + '</td><td>' + esc(label[r.key] || r.key) + '</td><td>' + (r.from == null ? '\u2014' : P.money(r.from)) + '</td><td>' + (r.to == null ? 'on request' : P.money(r.to)) + '</td></tr>').join('') : '<tr><td colspan="4" class="small">No changes recorded yet.</td></tr>';
   }
+  /* ───────── quote requests ───────── */
+  let reqs = [], reqCursor = null, reqOpen = null;
+  const kw = v => v == null ? '' : (+v).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' kW';
+  function drawReqs() {
+    const fresh = reqs.filter(r => r.status !== 'done').length;
+    $('reqCount').textContent = reqs.length ? '(' + fresh + ' new of ' + reqs.length + (reqCursor ? '+' : '') + ')' : '';
+    $('reqNone').classList.toggle('hide', reqs.length > 0);
+    $('reqMore').classList.toggle('hide', !reqCursor);
+    $('reqRows').innerHTML = reqs.map(r => '<tr data-id="' + esc(r.id) + '"' + (r.id === reqOpen ? ' class="open"' : '') + '><td class="small">' + esc(when(r.at)) + '</td><td>' + esc(r.name || '') + (r.company ? '<div class="small">' + esc(r.company) + '</div>' : '') + '</td><td>' + esc(r.project || '\u2014') + '</td><td>' + esc(kw(r.kw)) + '</td><td>' + (r.total == null ? '\u2014' : P.money(r.total)) + '</td><td><span class="pill ' + (r.status === 'done' ? 'done' : 'new') + '">' + (r.status === 'done' ? 'Done' : 'New') + '</span></td><td><button class="btn" type="button" data-open="' + esc(r.id) + '">' + (r.id === reqOpen ? 'Close' : 'Open') + '</button></td></tr>').join('');
+  }
+  function reqFail(err, what) {
+    if (err.status === 401) return lock('The password was changed somewhere else. Unlock again with the new password.');
+    msg('reqMsg', 'bad', what + ' ' + err.message);
+  }
+  async function loadReqs(more) {
+    if (!more) msg('reqMsg', '', '');
+    try {
+      const d = await api.quotes(more ? reqCursor : null);
+      reqs = more ? reqs.concat(d.quotes || []) : (d.quotes || []); reqCursor = d.more ? d.cursor : null;
+      if (reqOpen && !reqs.some(r => r.id === reqOpen)) closeReq();
+      drawReqs(); return true;
+    } catch (err) { reqFail(err, 'The requests could not be loaded:'); drawReqs(); return false; }
+  }
+  function closeReq() { reqOpen = null; $('reqDetail').innerHTML = ''; drawReqs(); }
+  /* a request is written by a visitor: everything is shown as text, and links are rebuilt here, never trusted */
+  function safeDesign(u) { try { const x = new URL(u); return (x.origin === location.origin || x.origin === 'https://semsus.com' || x.origin === 'https://www.semsus.com') ? x.href : ''; } catch (e) { return ''; } }
+  function drawReq(q) {
+    const row = (k, v) => v === '' || v == null ? '' : '<dt>' + esc(k) + '</dt><dd>' + v + '</dd>';
+    const tel = String(q.phone || '').replace(/[^0-9+]/g, ''), link = safeDesign(q.design_link);
+    let h = '<div class="req"><h3>' + esc(q.name) + (q.company ? ', ' + esc(q.company) : '') + '</h3><dl>' +
+      row('Sent', esc(when(q.at))) +
+      row('Email', '<a href="mailto:' + esc(encodeURIComponent(q.email)) + '">' + esc(q.email) + '</a>') +
+      row('Phone', q.phone ? (tel.length >= 7 ? '<a href="tel:' + esc(tel) + '">' + esc(q.phone) + '</a>' : esc(q.phone)) : '') +
+      row('Timeline', esc(q.timeline)) + row('Message', esc(q.message).replace(/\n/g, '<br>')) +
+      row('Project', esc([q.project, q.customer].filter(Boolean).join(' \u2014 '))) + row('Site', esc(q.site_address)) + row('Job #', esc(q.job_number)) +
+      row('System', esc([kw(q.system_kw_dc), q.modules != null ? q.modules + ' modules' : '', q.sections != null ? q.sections + ' sections' : '', q.rows != null ? q.rows + ' rows' : '', q.posts != null ? q.posts + ' posts' : ''].filter(Boolean).join(' \u00b7 '))) +
+      row('Foundation', esc(q.foundation)) +
+      row('List price', q.list_price_total == null ? '' : esc(P.money(q.list_price_total)) + (q.list_price_complete ? '' : ' <span class="small">(some lines had no price)</span>')) +
+      '</dl>';
+    if (q.bom && q.bom.length) {
+      h += '<div class="tw"><table><thead><tr><th>Item</th><th>Part #</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead><tbody>' +
+        q.bom.map(l => '<tr><td>' + esc(l.item) + (l.status ? ' <span class="small">' + esc(l.status) + '</span>' : '') + '</td><td class="pn">' + esc(l.part_number || '\u2014') + '</td><td>' + esc(l.qty == null ? '' : l.qty) + ' ' + esc(l.unit) + '</td><td>' + (l.unit_price == null ? '\u2014' : esc(P.money(l.unit_price))) + '</td><td>' + (l.total == null ? '\u2014' : esc(P.money(l.total))) + '</td></tr>').join('') + '</tbody></table></div>';
+    }
+    h += '<div class="acts">' + (link ? '<a class="btn primary" href="' + esc(link) + '" target="_blank" rel="noopener">Open the design</a>' : '<span class="small">This request has no design link.</span>') +
+      '<button class="btn" type="button" id="reqMark">' + (q.status === 'done' ? 'Mark as new' : 'Mark as done') + '</button>' +
+      '<button class="btn danger" type="button" id="reqDel">Delete</button><button class="btn" type="button" id="reqClose">Close</button></div></div>';
+    $('reqDetail').innerHTML = h;
+    $('reqClose').onclick = closeReq;
+    $('reqMark').onclick = async () => {
+      const b = $('reqMark'); b.disabled = true;
+      try { const n = await api.quoteStatus(q.id, q.status === 'done' ? 'new' : 'done'); const r = reqs.find(x => x.id === q.id); if (r) r.status = n.status; drawReqs(); drawReq(n); msg('reqMsg', '', ''); }
+      catch (err) { b.disabled = false; reqFail(err, 'The request was not changed:'); }
+    };
+    $('reqDel').onclick = async () => {
+      if (!confirm('Delete the request from ' + q.name + '? This cannot be undone.')) return;
+      const b = $('reqDel'); b.disabled = true;
+      try { await api.quoteDelete(q.id); reqs = reqs.filter(x => x.id !== q.id); closeReq(); msg('reqMsg', 'ok', 'The request from ' + q.name + ' is deleted.'); }
+      catch (err) { b.disabled = false; if (err.status === 404) { reqs = reqs.filter(x => x.id !== q.id); closeReq(); msg('reqMsg', 'ok', 'That request was already deleted.'); } else reqFail(err, 'The request was not deleted:'); }
+    };
+  }
+  $('reqRows').addEventListener('click', async e => {
+    const b = e.target.closest('[data-open]'); if (!b) return;
+    const id = b.dataset.open;
+    if (id === reqOpen) return closeReq();
+    b.disabled = true; b.textContent = 'Opening\u2026';
+    try { const q = await api.quote(id); reqOpen = id; drawReqs(); drawReq(q); msg('reqMsg', '', ''); $('reqDetail').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    catch (err) { if (err.status === 404) { reqs = reqs.filter(x => x.id !== id); drawReqs(); msg('reqMsg', 'bad', 'That request is no longer there.'); } else { drawReqs(); reqFail(err, 'The request could not be opened:'); } }
+  });
+  $('reqRefresh').addEventListener('click', async () => { const b = $('reqRefresh'); b.disabled = true; b.textContent = 'Checking\u2026'; const ok = await loadReqs(false); b.disabled = false; b.textContent = 'Check for new requests'; if (ok) msg('reqMsg', 'ok', reqs.length ? 'Up to date.' : 'No requests yet.'); });
+  $('reqMore').addEventListener('click', async () => { const b = $('reqMore'); b.disabled = true; await loadReqs(true); b.disabled = false; });
+
   async function openEditor() {
     view('viewEdit'); msg('editMsg', '', ''); $('pwCard').classList.add('hide'); $('find').value = '';
+    reqs = []; reqCursor = null; reqOpen = null; $('reqDetail').innerHTML = ''; drawReqs(); loadReqs(false);
     try { const d = await api.read(); saved = d.prices; drawLog(d.log); }
     catch (e) { saved = {}; drawLog([]); msg('editMsg', 'bad', 'The current prices could not be loaded: ' + e.message + ' Reload the page before changing anything.'); }
     draw();
   }
-  function lock(text) { api.signOut(); $('password').value = ''; view('viewSign'); msg('signMsg', 'bad', text || ''); }
+  function lock(text) { api.signOut(); $('password').value = ''; reqs = []; reqCursor = null; reqOpen = null; $('reqDetail').innerHTML = ''; $('reqRows').innerHTML = ''; view('viewSign'); msg('signMsg', 'bad', text || ''); }
 
   $('signForm').addEventListener('submit', async e => {
     e.preventDefault(); if (busy) return; working('btnIn', true, 'Unlocking\u2026'); msg('signMsg', '', '');

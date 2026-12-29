@@ -1,9 +1,16 @@
 /* The price service, run directly with an in-memory store. */
 import test from 'node:test';
 import assert from 'node:assert';
-import worker, { makeHash } from '../worker/prices-worker.mjs';
+import worker, { makeHash, cleanQuote } from '../worker/prices-worker.mjs';
 
-function store() { const m = new Map(); return { m, async get(k, t) { const v = m.get(k); return v == null ? null : (t === 'json' ? JSON.parse(v) : v); }, async put(k, v) { m.set(k, v); }, async delete(k) { m.delete(k); } }; }
+function store() {
+  const m = new Map(), meta = new Map();
+  return { m, meta, async get(k, t) { const v = m.get(k); return v == null ? null : (t === 'json' ? JSON.parse(v) : v); },
+    async put(k, v, o) { m.set(k, v); if (o && o.metadata) { assert.ok(JSON.stringify(o.metadata).length <= 1024, 'metadata fits the store limit'); meta.set(k, o.metadata); } else meta.delete(k); },
+    async delete(k) { m.delete(k); meta.delete(k); },
+    async list(o) { const all = [...m.keys()].filter(k => k.startsWith(o.prefix || '')).sort(), from = o.cursor ? +o.cursor : 0, lim = o.limit || 1000, part = all.slice(from, from + lim);
+      const done = from + lim >= all.length; return { keys: part.map(k => ({ name: k, metadata: meta.get(k) })), list_complete: done, cursor: done ? undefined : String(from + lim) }; } };
+}
 async function setup(pw) { const env = { PRICES: store() }; if (pw) await env.PRICES.put('admin', JSON.stringify(await makeHash(pw))); return env; }
 const call = async (env, path, body, o) => {
   o = o || {};
@@ -48,4 +55,64 @@ test('price service: wrong guesses run out, per address; password change', async
   assert.equal((await call(env, '/password', { password: 'open sesame 42', newPassword: 'new pass 9000' }, { ip: '2.2.2.2' })).status, 200);
   assert.equal((await call(env, '/check', { password: 'open sesame 42' }, { ip: '3.3.3.3' })).status, 401);
   assert.equal((await call(env, '/check', { password: 'new pass 9000' }, { ip: '3.3.3.3' })).status, 200, 'a right answer clears the count');
+});
+
+const quote = o => Object.assign({ name: 'Pat Example', company: 'Example Solar', email: 'pat@example.com', phone: '555-0100', timeline: '1-3 months', message: 'Call me',
+  project: 'North field', system_kw_dc: 99.4, modules: 200, sections: 20, rows: 4, posts: 24, design_link: 'https://semsus.com/configurator.html#d=abc',
+  list_price_total: 12345.67, list_price_complete: true, bom: [{ item: 'Main rail', part_number: 'A10', qty: 40, unit: 'ea', unit_price: 12.5, total: 500, status: '' }] }, o || {});
+
+test('quote requests: a visitor leaves one, only the password reads it', async () => {
+  const env = await setup('open sesame 42'), pw = 'open sesame 42';
+  let r = await call(env, '/quote', quote()); assert.equal(r.status, 200); assert.match(r.json.id, /^\d{13}-[0-9a-f]{6}$/); const id = r.json.id;
+  assert.equal((await call(env, '/quotes', {})).status, 401, 'no password, no list');
+  assert.equal((await call(env, '/quotes', { password: 'wrong' })).status, 401);
+  assert.equal((await call(env, '/quote/get', { password: 'wrong', id: id })).status, 401);
+  assert.equal((await call(env, '/quote', quote(), { method: 'GET' })).status, 200, 'still a POST when a body is sent');
+  assert.equal((await call(env, '/quotes')).status, 404, 'the list cannot be read with a plain GET');
+  r = await call(env, '/quotes', { password: pw }); assert.equal(r.status, 200); assert.equal(r.json.quotes.length, 2);
+  const row = r.json.quotes.find(q => q.id === id); assert.deepEqual([row.name, row.company, row.kw, row.total, row.status, row.project], ['Pat Example', 'Example Solar', 99.4, 12345.67, 'new', 'North field']);
+  r = await call(env, '/quote/get', { password: pw, id: id }); assert.equal(r.json.email, 'pat@example.com'); assert.equal(r.json.bom[0].total, 500); assert.equal(r.json.design_link, 'https://semsus.com/configurator.html#d=abc');
+  r = await call(env, '/quote/status', { password: pw, id: id, status: 'done' }); assert.equal(r.json.status, 'done');
+  assert.equal((await call(env, '/quotes', { password: pw })).json.quotes.find(q => q.id === id).status, 'done');
+  assert.equal((await call(env, '/quote/status', { password: pw, id: id, status: 'shipped' })).status, 400);
+  assert.equal((await call(env, '/quote/delete', { password: pw, id: id })).status, 200);
+  assert.equal((await call(env, '/quote/get', { password: pw, id: id })).status, 404);
+  assert.equal((await call(env, '/quote/get', { password: pw, id: '../admin' })).status, 400, 'an id cannot reach other records');
+  assert.equal((await call(env, '/quote/get', { password: pw, id: 'admin' })).status, 400);
+  assert.equal((await call(env, '/prices')).status, 200); assert.ok(!JSON.stringify((await call(env, '/prices')).json).includes('pat@example.com'), 'requests never appear in the public price list');
+});
+
+test('quote requests: newest first, and the limits hold', async () => {
+  const env = await setup('open sesame 42'), pw = 'open sesame 42', from = ip => ({ ip: ip });
+  const realNow = Date.now; let t = realNow();
+  try {
+    Date.now = () => t; await call(env, '/quote', quote({ name: 'First' }), from('1.1.1.9')); t += 5000; await call(env, '/quote', quote({ name: 'Second' }), from('1.1.1.2'));
+  } finally { Date.now = realNow; }
+  assert.deepEqual((await call(env, '/quotes', { password: pw })).json.quotes.map(q => q.name), ['Second', 'First']);
+  /* six an hour from one address */
+  for (let i = 0; i < 6; i++) assert.equal((await call(env, '/quote', quote(), from('2.2.2.2'))).status, 200);
+  assert.equal((await call(env, '/quote', quote(), from('2.2.2.2'))).status, 429);
+  assert.equal((await call(env, '/quote', quote(), from('2.2.2.3'))).status, 200, 'another address is not held back');
+  /* bad input */
+  assert.equal((await call(env, '/quote', quote({ email: 'not-an-email' }), from('3.3.3.3'))).status, 400);
+  assert.equal((await call(env, '/quote', quote({ name: '' }), from('3.3.3.3'))).status, 400);
+  assert.equal((await call(env, '/quote', quote({ message: 'x'.repeat(70000) }), from('3.3.3.3'))).status, 413);
+  assert.equal((await call(env, '/quote', quote(), Object.assign(from('3.3.3.3'), { origin: 'https://evil.example' }))).status, 403, 'other websites cannot post');
+  /* the inbox has a ceiling */
+  for (let i = 0; i < 400; i++) await env.PRICES.put('quote:9' + String(i).padStart(12, '0') + '-aaaaaa', '{}', { metadata: {} });
+  assert.equal((await call(env, '/quote', quote(), from('4.4.4.4'))).status, 507);
+  const l = await call(env, '/quotes', { password: pw }); assert.equal(l.json.quotes.length, 200); assert.equal(l.json.more, true);
+  assert.ok((await call(env, '/quotes', { password: pw, cursor: l.json.cursor })).json.quotes.length > 0);
+});
+
+test('quote requests: what is stored is trimmed and safe', () => {
+  const q = cleanQuote(quote({ name: ' Pat\u0000 ', message: 'm'.repeat(5000), design_link: 'javascript:alert(1)', extra: { deep: 1 }, list_price_total: 'abc', modules: '12',
+    bom: Array.from({ length: 200 }, () => ({ item: 'i'.repeat(500), qty: '3', unit_price: {}, total: true })) }));
+  assert.equal(q.name, 'Pat'); assert.equal(q.message.length, 2000); assert.equal(q.design_link, '', 'only links back to the SEMS website are kept');
+  assert.equal(q.extra, undefined); assert.equal(q.list_price_total, null); assert.equal(q.modules, 12);
+  assert.equal(q.bom.length, 80); assert.equal(q.bom[0].item.length, 160); assert.equal(q.bom[0].qty, 3); assert.equal(q.bom[0].unit_price, null); assert.equal(q.bom[0].total, null);
+  assert.equal(cleanQuote(quote({ design_link: 'https://semsus.com.evil.example/x' })).design_link, '');
+  assert.equal(cleanQuote(quote({ design_link: 'http://127.0.0.1:8933/configurator.html#d=x' })).design_link, '');
+  assert.equal(cleanQuote(quote({ design_link: 'http://127.0.0.1:8933/configurator.html#d=x' }), true).design_link, 'http://127.0.0.1:8933/configurator.html#d=x');
+  assert.equal(cleanQuote(null), null); assert.equal(cleanQuote([]), null); assert.equal(cleanQuote(quote({ email: 'a@b' })), null);
 });

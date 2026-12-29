@@ -78,6 +78,7 @@
       if (!res.ok) { const err = new Error((data && data.error) || ('The price service answered ' + res.status + '.')); err.status = res.status; err.left = data && data.left; throw err; }
       return data;
     }
+    function need() { if (password === null) { const e = new Error('Unlock the page first.'); e.status = 401; throw e; } }
     return {
       signedIn: () => password !== null,
       signOut() { password = null; },
@@ -85,6 +86,11 @@
       async signIn(pw) { await call('/check', { password: pw }); password = pw; return true; },
       async changePassword(np) { if (password === null) throw new Error('Unlock the page first.'); await call('/password', { password: password, newPassword: np }); password = np; return true; },
       async read() { const d = await call('/prices?t=' + Date.now()); return { prices: docMap(d), log: d.log || [], updated: d.updated }; },
+      /* quote requests left by visitors: only with the password */
+      async quotes(cursor) { need(); return call('/quotes', { password: password, cursor: cursor || undefined }); },
+      async quote(id) { need(); return call('/quote/get', { password: password, id: id }); },
+      async quoteStatus(id, status) { need(); return call('/quote/status', { password: password, id: id, status: status }); },
+      async quoteDelete(id) { need(); return call('/quote/delete', { password: password, id: id }); },
       async save(changes) {
         if (password === null) { const e = new Error('Unlock the page first.'); e.status = 401; throw e; }
         const d = await call('/save', { password: password, changes: changes }), map = docMap(d);
@@ -103,5 +109,5 @@
     return current;
   }
   return { COST_LINES: COST_LINES, catalogue: catalogue, apply: apply, totals: totals, costPerWatt: costPerWatt, money: money, toMap: toMap, priceOf: priceOf,
-    configured: configured, client: client, load: load, get: () => current, status: () => state, _set: p => { current = p || {}; } };
+    configured: configured, client: client, quoteEndpoint: () => configured() ? config().endpoint + '/quote' : '', load: load, get: () => current, status: () => state, _set: p => { current = p || {}; } };
 });

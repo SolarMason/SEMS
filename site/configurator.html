@@ -4910,7 +4910,7 @@ if ('IntersectionObserver' in window) {
 
 <script src="js/sems-engine.js?v=9"></script>
 <script src="js/sems-prices-config.js?v=3"></script>
-<script src="js/sems-prices.js?v=2"></script>
+<script src="js/sems-prices.js?v=3"></script>
 <script>
 /* ══════════ SEMS ARRAY CONFIGURATOR ENGINE ══════════ */
 const FOUNDATIONS=[{id:'ground-screw',name:'Ground Screw'},{id:'driven-pile',name:'Driven Pile (W-Beam)'},{id:'ballast',name:'Ballast Block'}];
@@ -9040,6 +9040,7 @@ ps = <em>Cs</em> × pf
   font-family: var(--font-body, 'Plus Jakarta Sans', sans-serif);
 }
 .saas-3d-modal.show { display: flex; animation: saas-fade-in 0.22s ease; }
+.saas-3d-modal.capturing { opacity: 0 !important; pointer-events: none; animation: none; }
 
 .saas-3d-head {
   padding: 14px 24px;
@@ -10750,6 +10751,18 @@ ps = <em>Cs</em> × pf
       window.removeEventListener('resize', this._onResize);
       disposeScene();
     },
+    /* A picture of the array without showing the 3D window (used by the printable summary). */
+    async capture() {
+      if (renderer) return view3d.snapshot();
+      const m = document.getElementById('saas-3d-modal');
+      m.classList.add('capturing');
+      try {
+        await this.open();
+        if (!renderer) return null;
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        return view3d.snapshot();
+      } finally { this.close(); m.classList.remove('capturing'); }
+    },
     _update() { if (renderer) updateSun(); },
     _onResize() {
       if (!renderer || !camera) return;
@@ -10808,7 +10821,7 @@ ps = <em>Cs</em> × pf
 <script src="js/sems-handoff.js?v=2"></script>
 <script src="js/sems-sheets-ui.js?v=3"></script>
 <script src="js/sems-mobile.js?v=2"></script>
-<script src="js/sems-quote.js?v=5"></script>
+<script src="js/sems-quote.js?v=6"></script>
 <script>
 /* Prices come from the price service after the page is up; redraw the parts list and cost card when they arrive. */
 (function () {

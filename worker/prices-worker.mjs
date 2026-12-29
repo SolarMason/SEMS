@@ -3,6 +3,8 @@
    POST /check     {password}                 is this the admin password?
    POST /save      {password, changes:[{key, price|null}]}
    POST /password  {password, newPassword}
+   POST /quote     {name, email, ...}         anyone on the SEMS website: leave a quote request
+   POST /quotes | /quote/get | /quote/status | /quote/delete   {password, ...}   read and manage the requests
    The password is never stored: only a salted, stretched hash of it (PBKDF2-SHA256) in the PRICES store.
    Wrong guesses are counted per address: 8 in 15 minutes, then that address waits. */
 const ORIGINS = ['https://semsus.com', 'https://www.semsus.com'];
@@ -25,6 +27,27 @@ async function matches(password, rec) {
   let d = 0; for (let i = 0; i < got.length; i++) d |= got[i] ^ want[i];
   return d === 0;
 }
+/* Quote requests: what a visitor may leave, and how much of it. */
+const QUOTE_MAX_BYTES = 60000, QUOTE_PER_HOUR = 6, QUOTE_KEEP = 400, QUOTE_ID = /^\d{13}-[0-9a-f]{6}$/;
+const str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, n).trim() : '';
+const amount = v => (v === null || v === undefined || v === '' || typeof v === 'boolean' || !isFinite(+v)) ? null : +v;
+export function cleanQuote(b, local) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
+  const q = {
+    name: str(b.name, 120), company: str(b.company, 160), email: str(b.email, 200), phone: str(b.phone, 60), timeline: str(b.timeline, 80), message: str(b.message, 2000),
+    project: str(b.project, 160), customer: str(b.customer, 160), site_address: str(b.site_address, 240), job_number: str(b.job_number, 80),
+    system_kw_dc: amount(b.system_kw_dc), modules: amount(b.modules), sections: amount(b.sections), rows: amount(b.rows), posts: amount(b.posts),
+    foundation: str(b.foundation, 200), design_link: str(b.design_link, 8000),
+    list_price_total: amount(b.list_price_total), list_price_complete: b.list_price_complete === true,
+    bom: (Array.isArray(b.bom) ? b.bom : []).slice(0, 80).map(l => ({ item: str(l && l.item, 160), part_number: str(l && l.part_number, 60), qty: amount(l && l.qty), unit: str(l && l.unit, 12), unit_price: amount(l && l.unit_price), total: amount(l && l.total), status: str(l && l.status, 80) }))
+  };
+  if (!q.name || q.email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q.email)) return null;
+  /* the design link is shown to the admin as a link, so it may only point back at the SEMS website */
+  if (!(/^https:\/\/(www\.)?semsus\.com\//.test(q.design_link) || (local && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(q.design_link)))) q.design_link = '';
+  return q;
+}
+const summary = (q, at, status) => ({ at: at, status: status, name: q.name.slice(0, 60), company: q.company.slice(0, 60), project: q.project.slice(0, 60), kw: q.system_kw_dc, total: q.list_price_total });
+
 const num = v => (v === null || v === undefined || v === '' || !isFinite(+v) || +v < 0 || +v >= 1e8) ? null : +(+v).toFixed(4);
 
 export default {
@@ -37,12 +60,30 @@ export default {
 
     const doc = async () => (await env.PRICES.get('doc', 'json')) || { updated: null, prices: {}, log: [] };
     if (url.pathname === '/prices' && req.method === 'GET') return send(200, await doc(), { 'Cache-Control': 'public, max-age=30' });
-    if (req.method !== 'POST' || !['/check', '/save', '/password'].includes(url.pathname)) return send(404, { error: 'Not found.' });
+    const ADMIN = ['/check', '/save', '/password', '/quotes', '/quote/get', '/quote/status', '/quote/delete'];
+    if (req.method !== 'POST' || !(ADMIN.includes(url.pathname) || url.pathname === '/quote')) return send(404, { error: 'Not found.' });
     /* writes only from the SEMS website itself */
     if (!allow) return send(403, { error: 'This page may not change prices.' });
+    const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
+
+    /* A visitor leaves a quote request. No password: limited by size, by address and by how many are kept. */
+    if (url.pathname === '/quote') {
+      const raw = await req.text();
+      if (raw.length > QUOTE_MAX_BYTES) return send(413, { error: 'That request is too large.' });
+      let q; try { q = cleanQuote(JSON.parse(raw), env.ALLOW_LOCAL === '1'); } catch (e) { q = null; }
+      if (!q) return send(400, { error: 'A name and a valid email address are needed.' });
+      const rk = 'qrate:' + ip, rate = (await env.PRICES.get(rk, 'json')) || { n: 0 };
+      if (rate.n >= QUOTE_PER_HOUR) return send(429, { error: 'Too many requests from this connection. Try again in an hour, or email SEMS.' });
+      const have = await env.PRICES.list({ prefix: 'quote:', limit: QUOTE_KEEP + 1 });
+      if (have.keys.length > QUOTE_KEEP - 1) return send(507, { error: 'The request inbox is full. Please email SEMS instead.' });
+      const at = new Date().toISOString(), id = String(9999999999999 - Date.now()).padStart(13, '0') + '-' + hex(crypto.getRandomValues(new Uint8Array(3)));
+      await env.PRICES.put('quote:' + id, JSON.stringify(Object.assign({ id: id, at: at, status: 'new' }, q)), { metadata: summary(q, at, 'new') });
+      await env.PRICES.put(rk, JSON.stringify({ n: rate.n + 1 }), { expirationTtl: 3600 });
+      return send(200, { ok: true, id: id });
+    }
 
     let body; try { body = await req.json(); } catch (e) { return send(400, { error: 'The request could not be read.' }); }
-    const ip = req.headers.get('CF-Connecting-IP') || 'unknown', gate = 'tries:' + ip;
+    const gate = 'tries:' + ip;
     const tries = (await env.PRICES.get(gate, 'json')) || { n: 0 };
     if (tries.n >= TRIES) return send(429, { error: 'Too many wrong passwords. Wait 15 minutes and try again.' });
     const rec = await env.PRICES.get('admin', 'json');
@@ -59,6 +100,22 @@ export default {
       if (typeof np !== 'string' || np.length < 8 || np.length > 200) return send(400, { error: 'Use a new password of 8 to 200 characters.' });
       await env.PRICES.put('admin', JSON.stringify(await makeHash(np)));
       return send(200, { ok: true });
+    }
+    /* quote requests: newest first, because the id counts down with time */
+    if (url.pathname === '/quotes') {
+      const l = await env.PRICES.list({ prefix: 'quote:', limit: 200, cursor: typeof body.cursor === 'string' ? body.cursor : undefined });
+      return send(200, { quotes: l.keys.map(k => Object.assign({ id: k.name.slice(6) }, k.metadata || {})), more: !l.list_complete, cursor: l.list_complete ? null : l.cursor });
+    }
+    if (url.pathname.startsWith('/quote/')) {
+      if (typeof body.id !== 'string' || !QUOTE_ID.test(body.id)) return send(400, { error: 'That request could not be found.' });
+      const key = 'quote:' + body.id, q = await env.PRICES.get(key, 'json');
+      if (!q) return send(404, { error: 'That request is no longer there.' });
+      if (url.pathname === '/quote/get') return send(200, q);
+      if (url.pathname === '/quote/delete') { await env.PRICES.delete(key); return send(200, { ok: true }); }
+      if (body.status !== 'new' && body.status !== 'done') return send(400, { error: 'A request is either new or done.' });
+      q.status = body.status;
+      await env.PRICES.put(key, JSON.stringify(q), { metadata: summary(q, q.at, q.status) });
+      return send(200, q);
     }
     /* /save */
     const changes = Array.isArray(body.changes) ? body.changes : null;

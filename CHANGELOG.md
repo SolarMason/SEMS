@@ -1,5 +1,15 @@
 # Changelog
 
+## Quote requests arrive, and the summary carries the 3D picture
+
+- "Request a quote" now delivers the request to SEMS: it is kept by the SEMS price service and read on the
+  Admin page (semsus.com/prices) with the admin password. If the service cannot be reached, the form still
+  opens the visitor's email app as before.
+- Admin page: a Quote requests list (new / done), with contact details, message, system, foundation, priced
+  parts list and a button that reopens the exact design. Requests can be marked done or deleted.
+- Limits on the service: 60 KB per request, 6 per hour per connection, 400 kept; only the SEMS website can post.
+- The printable design summary now includes the 3D picture of the array.
+
 ## 3D view shows the real structure
 
 - The 3D picture is now built from the same design as the sheets and the parts list: main, mid, side and
