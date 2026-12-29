@@ -42,7 +42,8 @@
       pierDiameterIn: num('pierDiameter') || 24, pierDepthFt: num('pierDepth'), isolatedPole: $('isolatedPole') ? $('isolatedPole').checked : false, postType: sp.postType,
       foundationType: sp.foundationType, geotechReport: $('geotechReport') ? $('geotechReport').checked : false, pierProjectionIn: num('pierProjection'), concretePsi: num('concretePsi'),
       concretePcf: num('concretePcf'), blockLengthIn: num('blockLength'), blockWidthIn: num('blockWidth'), blockHeightIn: num('blockHeight'), frictionCoeff: num('frictionCoeff'), stabilityFS: num('stabilityFS'),
-      railSxIn3: num('railSx'), railFbKsi: num('railFb'), pivotBoltDiaIn: num('pivotBoltDia'), pivotBoltGrade: $('pivotBoltGrade') ? $('pivotBoltGrade').value : 'A325'
+      railSxIn3: num('railSx'), railFbKsi: num('railFb'), pivotBoltDiaIn: num('pivotBoltDia'), pivotBoltGrade: $('pivotBoltGrade') ? $('pivotBoltGrade').value : 'A325',
+      braceAllowLb: num('braceAllow'), sds: sp.sds, designCode: sp.designCode
     };
   }
   function render(state, calc, sp) {
@@ -80,6 +81,9 @@
         const m = d.members, r = m.rail, b = m.pivotBolt, c = k && k.concrete;
         return t(r.ok == null ? '' : r.ok ? 'good' : 'bad', r.u == null ? nn(r.momentLbFt) + ' lb-ft' : pct(r.u), 'rail in bending' + (r.u == null ? (r.SxNeeded ? ' · needs ' + r.SxNeeded.toFixed(2) + ' cu in' : ' · enter the rail data to check it') : ' · ' + nn(r.momentLbFt) + ' lb-ft')) +
           t(b.ok == null ? '' : b.ok ? 'good' : 'bad', b.u == null ? nn(b.forceLb) + ' lb' : pct(b.u), 'pivot bolt in shear' + (b.u == null ? ' · enter the bolt to check it' : ' · ' + b.diaIn + ' in ' + b.grade)) +
+          t(m.brace.ok == null ? '' : m.brace.ok ? 'good' : 'bad', m.brace.u == null ? nn(m.brace.forceLb) + ' lb' : pct(m.brace.u), 'diagonal brace' + (m.brace.u == null ? ' · enter its allowable load to check it' : ' · ' + nn(m.brace.forceLb) + ' lb')) +
+          t(d.along.ok ? 'good' : 'bad', pct(d.along.u), 'post along the row · ' + d.along.governs + ' ' + nn(d.along.forceLb) + ' lb') +
+          t('', d.deflection.swayIn.toFixed(2) + ' in', 'sway of the post top' + (d.deflection.ratio ? ' · height/' + Math.round(d.deflection.ratio) : '')) +
           (c ? t(c.uPlain > 1 ? 'bad' : 'good', pct(c.uPlain), 'block bending without bars · least bars ' + c.asLongIn2.toFixed(2) + ' sq in along, ' + c.asCrossIn2.toFixed(2) + ' across') : '');
       })() + '</div>';
     if (d.foundation.type === 'concrete-pier') h += '<div class="st-opts"><strong>Pier sizes that pass:</strong> ' + (d.pierOptions.length ? d.pierOptions.map(o => '<button type="button" class="st-pick" data-dia="' + o.diaIn + '">' + o.diaIn + ' in × ' + o.depthFt + ' ft (' + o.cuYd.toFixed(2) + ' cu yd)</button>').join(' ') : 'none up to 48 in × 20 ft with these soil values. Lower the tilt, choose a stronger soil value from a geotechnical report, or change the foundation type.') + '</div>';
@@ -100,7 +104,7 @@
   }
   document.addEventListener('DOMContentLoaded', () => {
     const b = $('btnStructPrint'); if (b) b.addEventListener('click', print);
-    ['stormCat', 'pierDiameter', 'pierDepth', 'isolatedPole', 'moduleWeight', 'pierProjection', 'concretePsi', 'geotechReport', 'concretePcf', 'blockLength', 'blockWidth', 'blockHeight', 'frictionCoeff', 'stabilityFS', 'railSx', 'railFb', 'pivotBoltDia', 'pivotBoltGrade'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { if (typeof recalcAll === 'function') recalcAll(); }); });
+    ['stormCat', 'pierDiameter', 'pierDepth', 'isolatedPole', 'moduleWeight', 'pierProjection', 'concretePsi', 'geotechReport', 'concretePcf', 'blockLength', 'blockWidth', 'blockHeight', 'frictionCoeff', 'stabilityFS', 'railSx', 'railFb', 'pivotBoltDia', 'pivotBoltGrade', 'braceAllow'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { if (typeof recalcAll === 'function') recalcAll(); }); });
     /* The foundation and post choices here are the same settings as in the Configuration card: changing either one changes both. */
     const link = (mine, theirs) => { const a = $(mine), b = $(theirs); if (!a || !b) return; a.innerHTML = b.innerHTML; a.value = b.value;
       a.addEventListener('change', () => { b.value = a.value; b.dispatchEvent(new Event('change', { bubbles: true })); });

@@ -3446,12 +3446,15 @@ body.nav-locked {
           </div>
           <div class="fi"><label for="designCode">Design Code</label>
             <select id="designCode">
-              <option value="ASCE7-22" selected>ASCE 7-22 (current)</option>
+              <option value="IBC-2021" selected>IBC 2021 (ASCE 7-16)</option>
+              <option value="IBC-2018">IBC 2018 (ASCE 7-16)</option>
+              <option value="IBC-2024">IBC 2024 (ASCE 7-22)</option>
+              <option value="FBC-2023">Florida Building Code 2023 (ASCE 7-22)</option>
+              <option value="PRBC-2018">Puerto Rico Building Code 2018 (ASCE 7-16)</option>
               <option value="ASCE7-16">ASCE 7-16</option>
-              <option value="IBC-2021">IBC 2021</option>
-              <option value="FBC-2023">FBC 2023 (Florida Building Code)</option>
+              <option value="ASCE7-22">ASCE 7-22</option>
             </select>
-            <span class="hint-eng">Governing structural design code for jurisdiction</span>
+            <span class="hint-eng">The code your building department has adopted. Calculations use the ASCE 7-16 tables and say so when the adopted code differs.</span>
           </div>
         </div>
         <div class="eng-check-row">
@@ -3542,6 +3545,7 @@ body.nav-locked {
       <div class="fi"><label for="pivotBoltGrade">Pivot bolt grade</label>
         <select id="pivotBoltGrade"><option value="A307">A307</option><option value="A325" selected>A325 (Group A)</option><option value="A490">A490 (Group B)</option></select>
         <span class="hint">Used only when a diameter is entered.</span></div>
+      <div class="fi"><label for="braceAllow">Diagonal brace allowable load (lb)</label><input type="number" id="braceAllow" min="100" max="100000" step="50" placeholder="from the manufacturer" inputmode="numeric"><span class="hint">Optional. Empty shows the force the brace must carry.</span></div>
       <div class="fi"><label for="stormCat">Storm rating to design for</label>
         <select id="stormCat">
           <option value="" selected>None: use the site wind speed</option>
@@ -4932,7 +4936,7 @@ const STORAGE_KEY='sems_array_builder_v2';
 function getFormState(){return{projectName:$('projectName').value,customerName:$('customerName').value,siteName:$('siteName').value,siteAddress:$('siteAddress').value,jobNumber:$('jobNumber').value,preparedBy:$('preparedBy').value,projectDate:$('projectDate').value,projectNotes:$('projectNotes').value,panelModel:$('panelModel').value,panelWattage:numVal('panelWattage',430),panelLength:numVal('panelLength',74.8),panelWidth:numVal('panelWidth',41.3),orientation:$('orientation').value,tiltAngle:numVal('tiltAngle',25),groundClearance:numVal('groundClearance',24),rowSpacing:numVal('rowSpacing',6),sectionSpacing:numVal('sectionSpacing',6),layoutRowGap:numVal('layoutRowGap',300),foundationType:$('foundationType').value,postType:$('postType').value,postLength:$('postLength').value,beamType:$('beamType').value,wasteFactor:numVal('wasteFactor',3),extraHardware:$('extraHardware').checked,miscAdders:$('miscAdders').checked,engNotes:$('engNotes').value,site:getSiteFields(),v:3};}
 function setFormState(s){/* Before v3 a section was drawn only as wide as its modules and 60 in was the untouched default gap; a section is now as wide as its rail, with about a post width between rail ends. */if(s&&!(s.v>=3)&&Number(s.sectionSpacing)===60)s=Object.assign({},s,{sectionSpacing:6});$('projectName').value=s.projectName||'';$('customerName').value=s.customerName||'';$('siteName').value=s.siteName||'';$('siteAddress').value=s.siteAddress||'';$('jobNumber').value=s.jobNumber||'';$('preparedBy').value=s.preparedBy||'';$('projectDate').value=s.projectDate||'';$('projectNotes').value=s.projectNotes||'';$('panelModel').value=s.panelModel||PANELS[0].id;$('panelWattage').value=s.panelWattage||430;$('panelLength').value=s.panelLength||74.8;$('panelWidth').value=s.panelWidth||41.3;$('orientation').value=s.orientation||'portrait';$('tiltAngle').value=s.tiltAngle||25;$('groundClearance').value=s.groundClearance||24;$('rowSpacing').value=s.rowSpacing||6;$('sectionSpacing').value=(s.sectionSpacing===undefined||s.sectionSpacing===null||s.sectionSpacing==='')?6:s.sectionSpacing;$('layoutRowGap').value=s.layoutRowGap||300;$('foundationType').value=s.foundationType||'driven-pile';$('postType').value=s.postType||'w6x9';$('postLength').value=s.postLength||'series';$('beamType').value=s.beamType||'w-beam';$('wasteFactor').value=(s.wasteFactor===0||s.wasteFactor==='0')?0:(s.wasteFactor||3);$('extraHardware').checked=!!s.extraHardware;$('miscAdders').checked=!!s.miscAdders;$('engNotes').value=s.engNotes||'';if(s.site)setSiteFields(s.site);}
 /* Site-condition inputs are part of the project: saved, restored, undone and shared with everything else. */
-const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check','siteLatitude','stormCat','pierDiameter','pierDepth','moduleWeight','isolatedPole','pierProjection','concretePsi','geotechReport','concretePcf','blockLength','blockWidth','blockHeight','frictionCoeff','stabilityFS','railSx','railFb','pivotBoltDia','pivotBoltGrade'];
+const SITE_FIELD_IDS=['windSpeed','exposureCat','riskCategory','kzt','ke','soilClass','bearingPressure','lateralSoilPressure','soilUnitWeight','waterTableDepth','seismicCat','sds','snowLoad','frostDepth','designCode','hvhzCheck','floodZoneCheck','corrosionCheck','cat5Check','siteLatitude','stormCat','pierDiameter','pierDepth','moduleWeight','isolatedPole','pierProjection','concretePsi','geotechReport','concretePcf','blockLength','blockWidth','blockHeight','frictionCoeff','stabilityFS','railSx','railFb','pivotBoltDia','pivotBoltGrade','braceAllow'];
 let SITE_DEFAULTS=null;
 function getSiteFields(){const o={};SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(el)o[id]=el.type==='checkbox'?el.checked:el.value;});return o;}
 function setSiteFields(o){if(!o&&!SITE_DEFAULTS)return;/* a save or template that lacks a field gets the default, not whatever the last project left behind */o=Object.assign({},SITE_DEFAULTS||{},o||{});SITE_FIELD_IDS.forEach(id=>{const el=$(id);if(!el||o[id]===undefined)return;if(el.type==='checkbox')el.checked=!!o[id];else el.value=o[id];});}
@@ -5213,7 +5217,7 @@ function getSiteParams() {
     sds:               parseFloat(document.getElementById('sds').value) || 0.15,
     snowLoad:          (v => isNaN(v) ? 15 : Math.max(0, v))(parseInt(document.getElementById('snowLoad').value)),
     frostDepth:        (v => isNaN(v) ? 36 : Math.max(0, v))(parseInt(document.getElementById('frostDepth').value)),
-    designCode:        document.getElementById('designCode').value || 'ASCE7-22',
+    designCode:        document.getElementById('designCode').value || 'IBC-2021',
     hvhzCheck:         document.getElementById('hvhzCheck').checked,
     floodZoneCheck:    document.getElementById('floodZoneCheck').checked,
     corrosionCheck:    document.getElementById('corrosionCheck').checked,

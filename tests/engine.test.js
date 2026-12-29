@@ -542,3 +542,37 @@ test('structural: rail, pivot bolt and block concrete match hand calculations', 
   /* a pier design has members but no block concrete */
   const p = S.design(sbase({ foundationType: 'concrete-pier' })); assert.ok(p.members.rail.momentLbFt > 0); assert.equal(p.block, null);
 });
+
+test('structural: seismic, along the row, brace, sway and post reactions match hand calculations', () => {
+  S.setSignoffs(null);
+  const inp = sbase({ foundationType: 'concrete-pier', sds: 0.4, riskCategory: 'III' }), d = S.design(inp), th = 30 * Math.PI / 180, P = S.POSTS[inp.postType || 'w6x9'];
+  /* seismic: Cs = SDS Ie / R, on the dead load, × 0.7 */
+  const Cs = 0.4 * 1.25 / 1.25; assert.ok(Math.abs(d.seismic.Cs - Cs) < 1e-12); assert.ok(Math.abs(d.seismic.E - Cs * d.loads.D) < 1e-9); assert.ok(Math.abs(d.seismic.asd - 0.7 * Cs * d.loads.D) < 1e-9);
+  assert.equal(S.design(sbase({ sds: 0 })).seismic.asd, 0); assert.ok(!S.design(sbase({ sds: 0 })).steps.some(x => x.group === 'Seismic'));
+  /* a strong earthquake on a light wind site governs the lateral load and raises the moment */
+  const calm = sbase({ foundationType: 'concrete-pier', windSpeed: 85, exposureCat: 'B', tiltAngle: 5, sds: 2.5, riskCategory: 'IV', moduleLb: 90 }), q = S.design(calm), q0 = S.design(Object.assign({}, calm, { sds: 0 }));
+  assert.equal(q.seismic.governs, true); assert.ok(Math.abs(q.comb.lateral - q.seismic.asd) < 1e-9); assert.ok(q.comb.lateral > q0.comb.lateral); assert.ok(q.comb.moment >= q.seismic.asd * q.geometry.pivotFt - 1e-6);
+  assert.ok(q.pier.depthFt >= q0.pier.depthFt, 'the pier is not shallower with the earthquake');
+  /* along the row: 0.6 × 16 psf on the end-on area, or seismic; weak-axis bending */
+  const area = 6 / 12 * d.geometry.slopeFt + P.bf / 12 * d.geometry.pivotFt, wl = 0.6 * 16 * area, F = Math.max(wl, d.seismic.asd);
+  assert.ok(Math.abs(d.along.forceLb - F) < 1e-9); assert.ok(Math.abs(d.along.fb - F * d.geometry.pivotFt * 12 / P.Sy) < 1e-6); assert.ok(Math.abs(d.along.u - d.along.fb / (0.6 * P.Fy * 1000)) < 1e-12);
+  const weak = S.design(sbase({ sds: 3, riskCategory: 'IV', moduleLb: 120, postType: 'w6x9', groundClearance: 60 })); if (weak.along.u > 1) { assert.equal(weak.along.ok, false); assert.equal(weak.ok, false); assert.ok(weak.warnings.some(x => /overstressed along the row/.test(x))); }
+  assert.ok(d.postOptions.every(o => o.uAlong > 0));
+  /* brace: moment about the pivot over the lever arm of an isosceles brace triangle, 45 in brace */
+  const leg = 45 / Math.sqrt(2 * (1 + Math.sin(th))), arm = leg * Math.cos((Math.PI / 2 + th) / 2), M = 0.6 * Math.max(...d.cases.map(c => c.mPivot));
+  assert.ok(Math.abs(Math.sqrt(2 * leg * leg * (1 + Math.sin(th))) - 45) < 1e-9, 'the brace triangle closes at 45 in');
+  assert.ok(Math.abs(d.members.brace.forceLb - M * 12 / arm) < 1e-6); assert.equal(d.members.brace.ok, null);
+  assert.equal(S.design(Object.assign({}, inp, { braceAllowLb: 100 })).ok, false); assert.equal(S.design(Object.assign({}, inp, { braceAllowLb: 1e6 })).members.brace.ok, true);
+  /* sway: cantilever with a point load and a moment at the top */
+  const h = d.geometry.pivotFt * 12, sway = d.comb.lateral * h ** 3 / (3 * 29e6 * P.Ix) + M * 12 * h * h / (2 * 29e6 * P.Ix);
+  assert.ok(Math.abs(d.deflection.swayIn - sway) < 1e-9); assert.ok(Math.abs(d.deflection.ratio - h / sway) < 1e-6);
+  /* row-end posts carry half */
+  const [i, e] = d.postTypes; assert.equal(i.share, 1); assert.equal(e.share, 0.5); ['downLb', 'upliftLb', 'lateralLb', 'momentLbFt'].forEach(k => assert.ok(Math.abs(e[k] - i[k] / 2) < 1e-9));
+  assert.ok(Math.abs(i.downLb - d.comb.down) < 1e-9);
+  /* adopted code: same numbers, honest label */
+  const a = S.design(Object.assign({}, inp, { designCode: 'IBC-2021' })), f = S.design(Object.assign({}, inp, { designCode: 'FBC-2023' }));
+  assert.equal(a.code.matches, true); assert.equal(f.code.matches, false); assert.equal(f.comb.moment, a.comb.moment); assert.ok(f.warnings.some(x => /references ASCE 7-22/.test(x))); assert.ok(!a.warnings.some(x => /references ASCE/.test(x)));
+  assert.equal(S.design(Object.assign({}, inp, { designCode: 'nonsense' })).code.id, 'IBC-2021');
+  ['asce7-seismic', 'mech-cantilever', 'mech-brace', 'code-editions'].forEach(id => assert.ok(d.unverified.some(u => u.id === id), id));
+  const html = S.packageHtml(d); ['Seismic coefficient Cs', 'Weak-axis bending stress', 'Force in the diagonal brace', 'Sway of the post top', 'Row-end post', 'Adopted code'].forEach(t => assert.ok(html.includes(t), t)); assert.ok(!/NaN|undefined|Infinity/.test(html));
+});
