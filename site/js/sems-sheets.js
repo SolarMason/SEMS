@@ -1,6 +1,8 @@
-/* SEMS engineering sheets · a dimensioned drawing set generated from the design.
-   build(model) is pure (no page access) and returns [{ id, title, svg }], one 17 x 11 in sheet each:
-     G-1 design data · S-1 array plan · S-2 section and foundation · S-3 calculations
+/* SEMS engineering sheets · a structural plan set generated from the design.
+   build(model) is pure (no page access) and returns [{ id, title, svg, scale }]. One sheet is 34 × 22 in at full size
+   (ANSI D) and prints at exactly half scale on 17 × 11 in; views are drawn at standard scales.
+     G-1 cover · G-2 general notes · G-3 design data · S-1 array plan · S-2 foundation plan and stake-out (S-2.1 … when long)
+     S-3 section · S-4 details · S-5 bill of materials · C-1 … structural calculation
    Structural only: electrical design is handed off to Solar Mason (see handoff/solar-mason in the repository).
    Every number on a sheet comes from the engine (geometry) or the structural module (loads, foundation). Sheets are stamped PRELIMINARY while any code value used is unverified. */
 (function (root, factory) {
@@ -30,6 +32,8 @@
   function dimH(x1, x2, y, label, o) {
     o = o || {}; let s = L(x1, y, x2, y, { w: 0.8 }) + tick(x1, y) + tick(x2, y);
     if (o.from != null) s += L(x1, o.from, x1, y + (y > o.from ? 6 : -6), { w: 0.5, stroke: SOFT }) + L(x2, o.from2 == null ? o.from : o.from2, x2, y + (y > o.from ? 6 : -6), { w: 0.5, stroke: SOFT });
+    if (o.out === 'left') return s + T(x1 - 8, y + 4, label, { size: o.size || 11, anchor: 'end', weight: 600 });
+    if (o.out === 'right') return s + T(x2 + 8, y + 4, label, { size: o.size || 11, weight: 600 });
     return s + T((x1 + x2) / 2, y - 5, label, { size: o.size || 11, anchor: 'middle', weight: 600 });
   }
   function dimV(x, y1, y2, label, o) {
@@ -68,37 +72,181 @@
     return { svg: s, h: cy - y };
   }
   function northArrow(x, y) { return '<path d="M' + x + ' ' + (y - 22) + ' l8 26 l-8 -6 l-8 6 z" fill="' + INK + '"/>' + T(x, y + 20, 'N', { size: 13, weight: 700, anchor: 'middle' }); }
-  function scaleBar(x, y, pxPerIn) {
-    const targetFt = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(f => f * 12 * pxPerIn >= 90) || 500, w = targetFt * 12 * pxPerIn;
-    return R(x, y, w / 2, 6, { fill: INK }) + R(x + w / 2, y, w / 2, 6) + T(x, y - 4, '0', { size: 9, anchor: 'middle' }) + T(x + w / 2, y - 4, n(targetFt / 2, 1), { size: 9, anchor: 'middle' }) + T(x + w, y - 4, targetFt + ' ft', { size: 9, anchor: 'middle' }) +
-      T(x, y + 20, 'Scale on a 17 × 11 in print: 1 in = ' + n(96 / pxPerIn / 12, 1) + ' ft', { size: 9, fill: SOFT });
+  /* Standard drawing scales. A sheet is 34 × 22 in at full size (ANSI D) and prints at exactly half scale on 17 × 11 in.
+     fitScale(max) picks the largest standard scale that does not exceed `max` (px per real inch on the 1632 px sheet). */
+  const PAPER_PX_PER_IN = W / 34;
+  const SCALES = [[0.25, '3" = 1\'-0"', '1½" = 1\'-0"'], [0.5, '1½" = 1\'-0"', '¾" = 1\'-0"'], [1, '1" = 1\'-0"', '½" = 1\'-0"'], [4 / 3, '¾" = 1\'-0"', '⅜" = 1\'-0"'], [2, '½" = 1\'-0"', '¼" = 1\'-0"'], [8 / 3, '⅜" = 1\'-0"', '3/16" = 1\'-0"'], [4, '¼" = 1\'-0"', '⅛" = 1\'-0"'], [16 / 3, '3/16" = 1\'-0"', '3/32" = 1\'-0"'], [8, '⅛" = 1\'-0"', '1/16" = 1\'-0"'],
+    [10], [20], [30], [40], [50], [60], [80], [100], [150], [200], [300], [400], [500], [600], [800], [1000], [1500], [2000]];
+  function fitScale(max) {
+    const k = SCALES.find(x => PAPER_PX_PER_IN / (x[0] * 12) <= max) || SCALES[SCALES.length - 1], ft = k[0];
+    return { sc: PAPER_PX_PER_IN / (ft * 12), ftPerIn: ft, full: k[1] || '1" = ' + ft + '\'', half: k[2] || '1" = ' + ft * 2 + '\'' };
   }
+  const scaleText = f => 'SCALE ' + f.full + ' on 34 × 22  ·  ' + f.half + ' on 17 × 11';
+  function scaleBar(x, y, f) {
+    const pxPerIn = f.sc, targetFt = [0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(q => q * 12 * pxPerIn >= 90) || 1000, w = targetFt * 12 * pxPerIn;
+    return R(x, y, w / 2, 6, { fill: INK }) + R(x + w / 2, y, w / 2, 6) + T(x, y - 4, '0', { size: 9, anchor: 'middle' }) + T(x + w / 2, y - 4, n(targetFt / 2, 2), { size: 9, anchor: 'middle' }) + T(x + w, y - 4, n(targetFt, 1) + ' ft', { size: 9, anchor: 'middle' }) +
+      T(x, y + 20, scaleText(f), { size: 9, fill: SOFT });
+  }
+  /* Title under a view: number in a circle, name, scale. */
+  function viewTitle(x, y, num, sheet, name, scale) {
+    return '<circle cx="' + (x + 16) + '" cy="' + y + '" r="16" fill="#fff" stroke="' + INK + '" stroke-width="1.4"/>' + L(x, y, x + 32, y, { w: 0.8 }) + T(x + 16, y - 4, String(num), { size: 11, weight: 800, anchor: 'middle' }) + T(x + 16, y + 11, sheet, { size: 8, anchor: 'middle' }) +
+      T(x + 40, y - 2, name, { size: 12, weight: 800, fill: BLUE }) + L(x + 40, y + 3, x + 40 + Math.max(120, name.length * 7.4), y + 3, { w: 1 }) + T(x + 40, y + 15, scale || 'NOT TO SCALE', { size: 9, fill: SOFT });
+  }
+  /* A reference to a detail on another sheet. */
+  function callout(x, y, num, sheet, tx, ty) {
+    return (tx == null ? '' : L(tx, ty, x, y, { w: 0.6 })) + '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="13" fill="#fff" stroke="' + INK + '" stroke-width="1.1"/>' + L(x - 13, y, x + 13, y, { w: 0.6 }) + T(x, y - 3, String(num), { size: 9, weight: 800, anchor: 'middle' }) + T(x, y + 9, sheet, { size: 7, anchor: 'middle' });
+  }
+  const arrow = (x1, y1, x2, y2, col) => { const a = Math.atan2(y2 - y1, x2 - x1); return L(x1, y1, x2, y2, { w: 1.6, stroke: col || RED }) + '<polygon points="' + [x2, y2, x2 - 9 * Math.cos(a - 0.4), y2 - 9 * Math.sin(a - 0.4), x2 - 9 * Math.cos(a + 0.4), y2 - 9 * Math.sin(a + 0.4)].map(v => v.toFixed(1)).join(' ') + '" fill="' + (col || RED) + '"/>'; };
+  /* A note with a leader line to a point. */
+  const leader = (px, py, tx, ty, text, o) => { o = o || {}; return L(px, py, tx, ty, { w: 0.6, stroke: SOFT }) + '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="1.6" fill="' + SOFT + '"/>' + T(tx + (o.anchor === 'end' ? -4 : 4), ty + 3, text, { size: o.size || 9, anchor: o.anchor, weight: o.weight }); };
+  const hatchGround = (x1, x2, y) => { let s = L(x1, y, x2, y, { w: 1.4 }); const k = Math.max(6, Math.round((x2 - x1) / 26)); for (let i = 0; i <= k; i++) { const hx = x1 + 6 + i * (x2 - x1 - 6) / k; s += L(hx, y, hx - 8, y + 8, { w: 0.5, stroke: SOFT }); } return s; };
 
   /* ───────── sheet frame and title block ───────── */
   function frame(m, id, title, body, note) {
-    const x = W - M - TB, p = m.project || {}, prelim = !m.struct || m.struct.preliminary;
+    const x = W - M - TB, p = m.project || {}, prelim = !m.struct || m.struct.preliminary, iss = m.issue || null;
     let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family="' + FONT + '" role="img" aria-label="' + esc(id + ' ' + title) + '">';
     s += R(0, 0, W, H, { fill: '#fff', stroke: 'none' }) + R(M, M, W - 2 * M, H - 2 * M, { w: 2 }) + L(x, M, x, H - M, { w: 1.5 });
     s += body;
     let y = M + 14;
-    s += T(x + 14, y + 22, 'SEMS', { size: 26, weight: 800, fill: BLUE }) + T(x + 14, y + 40, 'Avans fixed-tilt ground mount', { size: 10, fill: SOFT }); y += 56;
-    const cell = (label, value, h) => { let c = L(x, y, W - M, y, { w: 0.6 }) + T(x + 14, y + 13, label, { size: 8, fill: SOFT }); wrap(value || '—', TB - 28, 11).slice(0, 3).forEach((t, i) => { c += T(x + 14, y + 28 + i * 13, t, { size: 11, weight: 600 }); }); y += h; return c; };
-    s += cell('PROJECT', p.name, 62) + cell('CUSTOMER', p.customer, 48) + cell('SITE', [p.site, p.address].filter(Boolean).join(' · '), 62) + cell('JOB NUMBER', p.job, 36) + cell('PREPARED BY', p.by, 36) + cell('DATE', p.date, 36);
+    s += T(x + 14, y + 22, 'SEMS', { size: 26, weight: 800, fill: BLUE }) + T(x + 14, y + 40, 'Avans fixed-tilt ground mount', { size: 10, fill: SOFT }); y += 52;
+    const cell = (label, value, h, lines) => { let c = L(x, y, W - M, y, { w: 0.6 }) + T(x + 14, y + 13, label, { size: 8, fill: SOFT }); wrap(value || '—', TB - 28, 11).slice(0, lines || 1).forEach((t, i) => { c += T(x + 14, y + 28 + i * 13, t, { size: 11, weight: 600 }); }); y += h; return c; };
+    s += cell('PROJECT', p.name, 49, 2) + cell('CUSTOMER', p.customer, 36) + cell('SITE', [p.site, p.address].filter(Boolean).join(' · '), 62, 3) + cell('JOB NUMBER', p.job, 36) + cell('PREPARED BY', p.by, 36) + cell('DATE', p.date, 36);
     s += L(x, y, W - M, y, { w: 0.6 });
-    s += R(x + 14, y + 14, TB - 28, 92, { stroke: RED, w: 2 });
-    (prelim ? ['PRELIMINARY', 'NOT FOR CONSTRUCTION', 'OR PERMIT'] : ['FOR REVIEW AND SEAL', 'BY THE ENGINEER', 'OF RECORD']).forEach((t, i) => { s += T(x + TB / 2, y + 34 + i * 15, t, { size: 12, weight: 800, fill: RED, anchor: 'middle' }); });
-    wrap(prelim ? 'Code values not yet verified against the published standards.' : 'Not valid without a seal.', TB - 60, 9).forEach((t, i) => { s += T(x + TB / 2, y + 84 + i * 11, t, { size: 9, fill: RED, anchor: 'middle' }); });
-    y += 120;
-    s += R(x + 14, y, TB - 28, 150, { dash: '4 3', stroke: SOFT, w: 0.8 }) + T(x + TB / 2, y + 78, 'ENGINEER\'S SEAL', { size: 10, fill: '#9ca3af', anchor: 'middle' });
-    if (note) wrap(note, TB - 28, 9).forEach((t, i) => { s += T(x + 14, y + 172 + i * 11, t, { size: 9, fill: SOFT }); });
-    const by = H - M - 118;
-    s += L(x, by, W - M, by, { w: 1 }) + T(x + 14, by + 16, 'SHEET TITLE', { size: 8, fill: SOFT });
-    wrap(title, TB - 28, 14).slice(0, 2).forEach((t, i) => { s += T(x + 14, by + 36 + i * 16, t, { size: 14, weight: 700 }); });
-    s += L(x, by + 62, W - M, by + 62, { w: 0.6 }) + T(x + 14, by + 76, 'SHEET', { size: 8, fill: SOFT }) + T(x + 14, by + 108, id, { size: 30, weight: 800, fill: BLUE }) + T(W - M - 14, by + 108, (m._index || '') , { size: 10, fill: SOFT, anchor: 'end' });
+    s += R(x + 14, y + 12, TB - 28, 84, { stroke: RED, w: 2 });
+    (prelim ? ['PRELIMINARY', 'NOT FOR CONSTRUCTION', 'OR PERMIT'] : ['FOR REVIEW AND SEAL', 'BY THE ENGINEER', 'OF RECORD']).forEach((t, i) => { s += T(x + TB / 2, y + 30 + i * 15, t, { size: 12, weight: 800, fill: RED, anchor: 'middle' }); });
+    wrap(prelim ? 'Code values not yet verified against the published standards.' : 'Not valid without a seal.', TB - 60, 8.5).forEach((t, i) => { s += T(x + TB / 2, y + 76 + i * 10, t, { size: 8.5, fill: RED, anchor: 'middle' }); });
+    y += 108;
+    s += R(x + 14, y, TB - 28, 138, { dash: '4 3', stroke: SOFT, w: 0.8 }) + T(x + TB / 2, y + 72, 'ENGINEER\'S SEAL', { size: 10, fill: '#9ca3af', anchor: 'middle' });
+    y += 150;
+    if (note) wrap(note, TB - 28, 9).slice(0, 5).forEach((t, i) => { s += T(x + 14, y + 8 + i * 11, t, { size: 9, fill: SOFT }); });
+    /* revisions: the last four issues of the set */
+    const by = H - M - 140, ry = by - 104, revs = (iss && iss.history ? iss.history : []).slice(-4);
+    s += L(x, ry, W - M, ry, { w: 1 }) + T(x + 14, ry + 13, 'ISSUES AND REVISIONS', { size: 8, fill: SOFT }) + L(x, ry + 18, W - M, ry + 18, { w: 0.6 });
+    [0, 1, 2, 3].forEach(i => { const r = revs[i], yy = ry + 18 + i * 21; s += L(x, yy + 21, W - M, yy + 21, { w: 0.4, stroke: '#9ca3af' }) + L(x + 40, yy, x + 40, yy + 21, { w: 0.4, stroke: '#9ca3af' }) + L(x + 108, yy, x + 108, yy + 21, { w: 0.4, stroke: '#9ca3af' });
+      if (r) s += T(x + 20, yy + 15, r.rev, { size: 10, weight: 800 }) + T(x + 46, yy + 15, r.date || '', { size: 8.5 }) + T(x + 113, yy + 15, wrap(r.desc || '', TB - 122, 8.5)[0], { size: 8.5 }); });
+    if (!revs.length) s += T(x + 113, ry + 33, 'Not issued: working copy', { size: 8.5, fill: SOFT });
+    s += L(x, by, W - M, by, { w: 1 }) + T(x + 14, by + 14, 'SHEET TITLE', { size: 8, fill: SOFT });
+    wrap(title, TB - 28, 14).slice(0, 2).forEach((t, i) => { s += T(x + 14, by + 33 + i * 16, t, { size: 14, weight: 700 }); });
+    s += L(x, by + 56, W - M, by + 56, { w: 0.6 }) + T(x + 14, by + 69, 'SCALE', { size: 8, fill: SOFT }) + T(x + 60, by + 70, m._scale || 'NONE', { size: 9.5, weight: 600 });
+    s += L(x, by + 78, W - M, by + 78, { w: 0.6 }) + T(x + 14, by + 91, 'SHEET', { size: 8, fill: SOFT }) + T(x + 14, by + 124, id, { size: 30, weight: 800, fill: BLUE }) + T(W - M - 14, by + 124, (m._index || ''), { size: 10, fill: SOFT, anchor: 'end' });
+    s += T(W - M - 14, by + 100, iss && iss.rev ? 'REV ' + iss.rev : 'REV —', { size: 11, weight: 800, anchor: 'end' });
     return s + '</svg>';
   }
+  /* small array plan, used as the key plan on the cover */
+  function keyPlan(m, x, y, w, h) {
+    const pl = m.plan, sc = Math.min(w / pl.widthIn, h / pl.depthIn), ox = x + (w - pl.widthIn * sc) / 2, oy = y + (h - pl.depthIn * sc) / 2; let s = '';
+    pl.rows.forEach(r => r.sections.forEach(sec => { s += R(ox + sec.moduleXIn * sc, oy + r.yIn * sc, sec.moduleWidthIn * sc, Math.max(1, r.depthIn * sc), { fill: '#dbe7f5', stroke: BLUE, w: 0.5 }); }));
+    return s;
+  }
 
-  /* ───────── G-1 design data ───────── */
+  /* ───────── G-1 cover ───────── */
+  function sheetCover(m) {
+    const st = m.state, d = m.struct, c = m.calc, pl = m.plan, p = m.project || {}; let s = '';
+    s += T(AX, AY + 26, 'STRUCTURAL PLAN SET', { size: 30, weight: 800, fill: BLUE });
+    s += T(AX, AY + 52, 'SEMS Avans fixed-tilt ground-mount solar racking', { size: 14, fill: SOFT });
+    s += L(AX, AY + 64, AX + AW, AY + 64, { w: 2, stroke: BLUE });
+    wrap(p.name || 'Untitled project', 620, 24).slice(0, 2).forEach((t, i) => { s += T(AX, AY + 100 + i * 28, t, { size: 24, weight: 800 }); });
+    let y = AY + 100 + Math.min(2, wrap(p.name || 'Untitled project', 620, 24).length) * 28 - 6;
+    [[p.customer, 'Customer'], [[p.site, p.address].filter(Boolean).join(' · '), 'Site'], [p.job, 'Job number'], [p.by, 'Prepared by'], [p.date, 'Date']].forEach(([v, k]) => { s += T(AX, y + 14, k.toUpperCase(), { size: 8, fill: SOFT }) + T(AX + 86, y + 14, wrap(v || '—', 520, 12)[0], { size: 12, weight: 600 }); y += 20; });
+    /* key plan */
+    const kx = AX, ky = y + 26, kw = 620, kh = AY + AH - ky - 40;
+    s += R(kx, ky, kw, kh, { stroke: SOFT, w: 0.8 }) + T(kx + 10, ky + 18, 'KEY PLAN', { size: 11, weight: 800, fill: BLUE }) + northArrow(kx + kw - 30, ky + 38);
+    s += keyPlan(m, kx + 40, ky + 70, kw - 80, kh - 120);
+    s += T(kx + 10, ky + kh - 12, n(c.modules) + ' modules · ' + n(c.dcKw, 1) + ' kW DC · ' + n(pl.sectionCount) + ' sections in ' + pl.rows.length + ' row' + (pl.rows.length === 1 ? '' : 's') + ' · ' + n(pl.postCount) + ' posts · ' + ftin(pl.widthIn) + ' × ' + ftin(pl.depthIn), { size: 10, fill: SOFT });
+    s += T(kx, ky + kh + 18, 'See sheet S-1 for the dimensioned array plan and S-2 for the foundation plan.', { size: 9, fill: SOFT });
+    /* right: index, criteria, scope, revisions */
+    const tx = AX + 660, tw = AX + AW - tx, half = Math.floor((tw - 14) / 2), xs = [tx, tx + half + 14], ys = [AY + 84, AY + 84];
+    const put = (col, title, cols, rows, o) => { const t = table(xs[col], ys[col], cols, rows, Object.assign({ title: title, size: 9.5 }, o || {})); s += t.svg; ys[col] += t.h + 12; };
+    put(0, 'SHEET INDEX', [56, half - 56], m.sheetList.map(x => [x.id, x.title]), { bold: [0] });
+    const a = Math.round(half * 0.48);
+    if (d) put(1, 'DESIGN CRITERIA', [a, half - a], [
+      ['Adopted code', d.code.label], ['Loads standard used', 'ASCE 7-16' + (d.code.matches ? '' : ' (adopted code references ' + d.code.asce + ')')],
+      ['Risk category', d.input.riskCategory || 'II'], ['Wind speed (3-second gust)', d.V + ' mph'], ['Exposure', d.input.exposureCat || 'C'],
+      ['Storm rating', d.stormFloor ? 'Category ' + d.input.stormCat : 'none selected'], ['Ground snow load', n(d.input.snowLoad || 0) + ' psf'],
+      ['Seismic SDS', d.seismic.sds ? n(d.seismic.sds, 2) + ' g' : 'not entered'], ['Frost depth', n(d.input.frostDepth || 0) + ' in'],
+      ['Soil bearing · lateral', n(d.soil.bearingPsf) + ' psf · ' + n(d.soil.lateralPsfPerFt) + ' psf/ft'], ['Soil basis', d.input.geotechReport ? 'geotechnical report' : 'presumptive (code table)']], { bold: [1] });
+    put(1, 'SYSTEM', [a, half - a], [
+      ['Modules', n(c.modules) + ' × ' + n(st.panelWattage) + ' W'], ['Module', m.panel.name || '—'], ['Array rating', n(c.dcKw, 2) + ' kW DC'], ['Tilt', st.tiltAngle + '°'],
+      ['Foundation', d ? d.foundation.label : '—'], ['As designed', m.foundationText || '—'], ['Post', d ? d.post.name : '—']], { bold: [1] });
+    put(0, 'SCOPE OF THIS SET', [86, half - 86], [['Included', 'Racking layout, foundation plan and stake-out, sections, details, bill of materials and the structural calculation.'],
+      ['Not included', 'Electrical design, grounding and bonding, interconnection, and the permit application. These are by Solar Mason (solarmason.com).'],
+      ['Status', (d && !d.preliminary ? 'Every code value used has been checked by an engineer. ' : 'PRELIMINARY: code values are not yet verified. ') + 'Not valid for permit or construction without the seal of a licensed Professional Engineer.']], { bold: [0] });
+    const hist = m.issue && m.issue.history ? m.issue.history : [];
+    put(0, 'ISSUES AND REVISIONS', [44, 78, half - 122], hist.length ? hist.slice(-8).map(r => [r.rev, r.date || '', r.desc || '']) : [['—', '', 'Working copy. Not yet issued.']], { head: ['Rev', 'Date', 'Description'], bold: [0] });
+    put(1, 'ABBREVIATIONS AND SYMBOLS', [70, half - 70], [['TYP', 'Typical'], ['O.C.', 'On centre'], ['CLR', 'Clear'], ['T.O.', 'Top of'], ['F1, F2', 'Foundation marks, see S-2 and S-4'], ['R2-P05', 'Post 5 of row 2, counted from the west'],
+      ['(n / S-4)', 'Detail n on sheet S-4'], ['psf · pcf', 'Pounds per square foot · per cubic foot'], ['f′c', 'Concrete strength at 28 days']], { bold: [0] });
+    return s;
+  }
+
+  /* ───────── G-2 general notes ───────── */
+  function generalNotes(m) {
+    const d = m.struct, st = m.state, f = d ? d.foundation : null, t = f ? f.type : '', N = [];
+    const sec = (title, items) => N.push({ title: title, items: items.filter(Boolean) });
+    sec('GENERAL', [
+      'This set covers the structure of the solar racking only. Electrical work is by others and is not shown.',
+      'Do not scale the drawings. Use the written dimensions. Report any conflict to the engineer before proceeding.',
+      'Dimensions are to post centres and rail ends unless noted. Posts stand ' + n(m.plan.sectionGapIn / 2, 1) + ' in beyond the frame at each row end and midway in the ' + n(m.plan.sectionGapIn, 1) + ' in gap between frames.',
+      'Verify all site conditions, property lines, setbacks, easements and underground utilities before layout. Call the utility locating service before any excavation or driving.',
+      'Install all SEMS Avans components to the current SEMS installation manual and cut sheets. Do not substitute parts.',
+      'The contractor is responsible for means, methods, temporary bracing and site safety.']);
+    if (d) sec('DESIGN CRITERIA', [
+      'Adopted code: ' + d.code.label + '. Loads calculated with ASCE 7-16.' + (d.code.matches ? '' : ' The engineer of record shall confirm the values against ASCE ' + d.code.asce + '.'),
+      'Risk category ' + (d.input.riskCategory || 'II') + '. Wind: ' + d.V + ' mph 3-second gust, exposure ' + (d.input.exposureCat || 'C') + ', velocity pressure ' + n(d.qh, 1) + ' psf.' + (d.stormFloor ? ' Storm rating: Category ' + d.input.stormCat + '.' : ''),
+      'Snow: ground snow load ' + n(d.input.snowLoad || 0) + ' psf; ' + n(d.loads.snowPsf, 1) + ' psf on the array.',
+      d.seismic.sds ? 'Seismic: SDS = ' + n(d.seismic.sds, 2) + ' g, R = ' + d.seismic.R + ', Ie = ' + d.seismic.Ie + '. ' + (d.seismic.governs ? 'Seismic governs the lateral load.' : 'Wind governs the lateral load.') : 'Seismic: no SDS value entered; seismic load is not included.',
+      'Design loads on an interior post (allowable stress): ' + n(d.comb.down) + ' lb down, ' + n(d.comb.uplift) + ' lb uplift, ' + n(d.comb.lateral) + ' lb lateral, ' + n(d.comb.moment) + ' lb-ft at grade. Row-end posts carry half.']);
+    if (d) sec('SOIL AND FOUNDATIONS', [
+      'Soil class ' + (d.soil.cls || '—') + ': allowable bearing ' + n(d.soil.bearingPsf) + ' psf, lateral bearing ' + n(d.soil.lateralPsfPerFt) + ' psf per ft of depth. ' + (d.input.geotechReport ? 'Values are from the geotechnical report on file.' : 'Values are presumptive, from the building code table. Confirm on site, or obtain a geotechnical report.'),
+      'Foundation: ' + f.label + ', ' + m.foundationText + '. See sheets S-2 and S-4.',
+      'Frost depth ' + n(d.input.frostDepth || 0) + ' in.' + (t === 'ballast' ? ' Blocks on grade are not founded below frost. Confirm acceptance with the building official.' : ' Foundations extend below the frost depth.'),
+      t === 'concrete-pier' ? 'Drill pier holes plumb, to the diameter and depth shown. Remove loose soil and water before placing concrete. Do not place concrete in a hole that has caved or holds water without the engineer\u2019s direction.' : '',
+      t === 'concrete-pier' ? 'Set the post plumb and centred in the hole, held 4 in clear of the bottom, and brace it until the concrete has set.' : '',
+      t === 'driven-pile' ? 'Drive posts plumb to the embedment shown. Record refusal or easy driving and report it to the engineer; do not cut off a post that refuses early without direction.' : '',
+      t === 'ground-screw' ? 'Ground screws are a rated product. Provide the manufacturer\u2019s allowable capacities or site load tests meeting the loads on sheet S-4 before installation.' : '',
+      t === 'ballast' ? 'Place blocks on level, firm, undisturbed or compacted ground with the full underside in contact.' : '',
+      'Slope finished grade away from foundations. Do not backfill with frozen or organic material.']);
+    if (d && (t === 'concrete-pier' || t === 'ballast')) sec('CONCRETE AND REINFORCING', [
+      'Concrete: f′c = ' + n(f.concretePsi) + ' psi at 28 days, ' + n(f.concretePcf) + ' pcf' + ((d.input.frostDepth || 0) > 0 ? ', air-entrained for freeze-thaw exposure' : '') + '. Work to ACI 318 and ACI 301.',
+      t === 'ballast' && d.block.concrete ? 'Block reinforcing: not less than ' + n(d.block.concrete.asLongIn2, 2) + ' sq in along the length and ' + n(d.block.concrete.asCrossIn2, 2) + ' sq in across. See the detail on S-4.' : '',
+      'Reinforcing bars: ASTM A615 Grade 60, deformed. Keep 3 in clear cover where concrete is cast against earth.',
+      'Slope the top of each pier or block to shed water away from the post.',
+      'Do not load the racking until the concrete has reached its design strength, or 7 days, whichever the engineer directs.']);
+    if (d) sec('STEEL, ALUMINIUM AND FASTENERS', [
+      'Posts: ' + d.post.name + (d.post.Fy >= 50 ? ', ASTM A992, Fy = 50 ksi' : ', ASTM A53 Grade B, Fy = 35 ksi') + ', hot-dip galvanized to ASTM A123. Set the web square to the row.',
+      'Rails, journals, braces and hardware: SEMS Avans parts as listed on sheet S-5.',
+      'Bolts and hardware: hot-dip galvanized to ASTM A153 or stainless steel, as supplied with the SEMS kits. Tighten to the SEMS installation manual.',
+      'Repair damaged galvanizing with zinc-rich paint to ASTM A780.',
+      'Keep dissimilar metals apart with the isolators supplied. Field welding and field cutting of structural members are not permitted without the engineer\u2019s approval.']);
+    sec('TOLERANCES', [
+      'Post position: within 1 in of the stake-out coordinate, along and across the row.', 'Post plumb: within 1 in over 10 ft.', 'Top of post: within ½ in of a straight line along each row.']);
+    sec('INSPECTIONS', [
+      'Provide the special inspections the building official requires under Chapter 17 of the building code. These normally include ' + (t === 'concrete-pier' ? 'pier excavations, concrete placement and concrete strength tests' : t === 'driven-pile' ? 'driven post installation records' : t === 'ballast' ? 'subgrade, reinforcing and concrete placement' : 'ground screw installation and load tests') + '.',
+      'Keep installation records for every post, numbered as on sheet S-2.']);
+    sec('LIMITS OF THIS SET', [
+      'Not checked here: torsion, bearing and tear-out at bolts, welds, module clamps, corrosion allowance, frost heave, and foundations for loads along the row.',
+      'Material standards on this sheet are the usual ones for this work. The engineer of record shall confirm them.',
+      'This set is produced by the SEMS Array Configurator as an aid to a licensed Professional Engineer. It is not valid for permit or construction without a seal.']);
+    return N;
+  }
+  function sheetNotes(m) {
+    const N = generalNotes(m), colW = Math.floor((AW - 28) / 3), size = 9.5, lh = 12.5; let s = T(AX, AY + 4, 'GENERAL NOTES', { size: 15, weight: 800, fill: BLUE }), col = 0, y = AY + 30;
+    const limit = AY + AH - 6;
+    N.forEach(g => {
+      const lines = g.items.map(t => wrap(t, colW - 30, size)), need = 24 + lines.reduce((a, l) => a + l.length * lh + 5, 0);
+      if (y + Math.min(need, 24 + lines[0].length * lh + 5) > limit && col < 2) { col++; y = AY + 30; }
+      const x = AX + col * (colW + 14);
+      s += R(x, y, colW, 18, { fill: BLUE, stroke: BLUE }) + T(x + 6, y + 13, g.title, { size: 10.5, weight: 700, fill: '#fff' }); y += 24;
+      lines.forEach((ls, i) => {
+        if (y + ls.length * lh > limit && col < 2) { col++; y = AY + 30; }
+        const xx = AX + col * (colW + 14);
+        s += T(xx + 6, y + 9, (i + 1) + '.', { size: size, weight: 700 }); ls.forEach((t, k) => { s += T(xx + 26, y + 9 + k * lh, t, { size: size }); }); y += ls.length * lh + 5;
+      });
+      y += 8;
+    });
+    return s;
+  }
+
+  /* ───────── G-3 design data ───────── */
   function sheetData(m) {
     const st = m.state, d = m.struct, c = m.calc, pl = m.plan, sh = m.shade; let s = '';
     const colW = Math.floor((AW - 28) / 3), xs = [AX, AX + colW + 14, AX + 2 * (colW + 14)], ys = [AY, AY, AY];
@@ -129,7 +277,7 @@
         ['Velocity pressure qh', n(d.qh, 1) + ' psf'], ['Ground snow · on array', n(d.input.snowLoad || 0) + ' psf · ' + n(d.loads.snowPsf, 1) + ' psf'],
         ['Frost depth', n(d.input.frostDepth || 0) + ' in'],
         ['Soil class', (d.soil.cls || '—')], ['Bearing · lateral', n(d.soil.bearingPsf) + ' psf · ' + n(d.soil.lateralPsfPerFt) + ' psf/ft' + (d.soil.isolatedPole ? ' (×2 isolated pole)' : '')],
-        ['Soil unit weight · friction angle', n(d.soil.unitWeightPcf) + ' pcf · ' + n(d.soil.frictionDeg) + '°']]);
+        ['Soil unit weight · friction angle', n(d.soil.unitWeightPcf) + ' pcf · ' + n(d.soil.frictionDeg) + '°'], ['Adopted code', d.code.label + (d.code.matches ? '' : ' (references ASCE ' + d.code.asce + '; calculated with 7-16)')]]);
       const f = d.foundation, rows = [['Type', f.label], ['As designed', m.foundationText]];
       if (d.pier) rows.push(['Result', d.pier.ok ? 'Adequate; governed by ' + d.pier.governs : 'NOT ADEQUATE (' + d.pier.governs + ')'], ['Use of capacity', 'lateral ' + pct(d.pier.uLateral) + ' · uplift ' + pct(d.pier.uUplift) + ' · bearing ' + pct(d.pier.uBearing)]);
       if (d.block) rows.push(['Result', d.block.ok ? 'Adequate; governed by ' + d.block.governs : 'NOT ADEQUATE (' + d.block.governs + ')'], ['Use of capacity', 'uplift ' + pct(d.block.uUplift) + ' · sliding ' + pct(d.block.uSliding) + ' · overturning ' + pct(d.block.uOverturn) + ' · soil ' + pct(d.block.uBearing)],
@@ -146,14 +294,16 @@
       ['Latitude', n(Math.abs(sh.latitude), 1) + '° ' + (sh.hemisphere === 'south' ? 'S' : 'N')], ['Noon sun, shortest day', n(sh.shortestDay.noonSunAltitudeDeg, 1) + '° above the horizon'],
       ['Rear row shaded at noon, shortest day', n(sh.shortestDay.noonShadedPct, 0) + '%'], ['Gap to stay clear 9 am to 3 pm', sh.minGapIn.nineToThree == null ? 'not reachable' : ftin(sh.minGapIn.nineToThree)],
       ['Gap as designed', ftin(sh.rowGapIn)], ['Yearly output lost to row shading', n(sh.arrayLossPct, 1) + '%']]);
-    put(2, 'SCOPE', [['Structural', 'This set: racking layout, loads, foundation and post.'], ['Electrical', 'Not part of this set. Electrical design and the permit-ready plan set are by Solar Mason (solarmason.com).']]);
-    put(2, 'SHEET INDEX', m.sheetList.map(x => [x.id, x.title]), { bold: [0] });
-    put(2, 'NOTES', [
-      ['1', 'Dimensions are to rail ends and post centres. Posts stand 3 in beyond the frame at each row end and midway in the 6 in gap between frames.'],
-      ['2', 'Loads and foundation sizes are from the SEMS structural calculation, sheet S-3. Wind along the row, torsion, connections, corrosion, seismic and deflection are not checked.'],
-      ['3', 'Soil values are presumptive unless a geotechnical report is on file. Confirm on site before construction.'],
-      ['4', 'Electrical design is outside this set and is by Solar Mason. Module quantity and nameplate rating are shown for reference only.'],
-      ['5', 'This set is produced by the SEMS Array Configurator as an aid to a licensed Professional Engineer and is not valid for permit without a seal.']], { bold: [] });
+    if (d) {
+      put(2, 'POST REACTIONS (allowable stress)', [['Interior post: down / uplift', n(d.postTypes[0].downLb) + ' / ' + n(d.postTypes[0].upliftLb) + ' lb'], ['Interior post: lateral / moment', n(d.postTypes[0].lateralLb) + ' lb / ' + n(d.postTypes[0].momentLbFt) + ' lb-ft'],
+        ['Row-end post: down / uplift', n(d.postTypes[1].downLb) + ' / ' + n(d.postTypes[1].upliftLb) + ' lb'], ['Row-end post: lateral / moment', n(d.postTypes[1].lateralLb) + ' lb / ' + n(d.postTypes[1].momentLbFt) + ' lb-ft']]);
+      const jud = (u, ok) => u == null ? 'not judged (part data not entered)' : pct(u) + (ok === false ? ' NOT ADEQUATE' : '');
+      put(2, 'MEMBERS', [['Post across the row', pct(d.post.u) + (d.post.ok ? '' : ' overstressed')], ['Post along the row (' + d.along.governs + ', ' + n(d.along.forceLb) + ' lb)', pct(d.along.u) + (d.along.ok ? '' : ' overstressed')],
+        ['Rail bending, ' + n(d.members.rail.momentLbFt) + ' lb-ft', jud(d.members.rail.u, d.members.rail.ok)], ['Pivot bolt, ' + n(d.members.pivotBolt.forceLb) + ' lb', jud(d.members.pivotBolt.u, d.members.pivotBolt.ok)],
+        ['Diagonal brace, ' + n(d.members.brace.forceLb) + ' lb', jud(d.members.brace.u, d.members.brace.ok)], ['Sway of the post top', n(d.deflection.swayIn, 2) + ' in' + (d.deflection.ratio ? ' (height/' + Math.round(d.deflection.ratio) + ')' : '')]]);
+      put(2, 'SEISMIC', d.seismic.sds ? [['SDS · R · Ie', n(d.seismic.sds, 2) + ' · ' + d.seismic.R + ' · ' + d.seismic.Ie], ['Design seismic force, 0.7 E', n(d.seismic.asd) + ' lb per post'], ['Governs the lateral load', d.seismic.governs ? 'yes' : 'no, wind governs']] : [['SDS', 'not entered: seismic load not included']]);
+      put(2, 'CODE REFERENCES', [['Checked by an engineer', (d.register.length - d.unverified.length) + ' of ' + d.register.length], ['Not yet checked', d.unverified.length ? d.unverified.length + ': PRELIMINARY until checked' : 'none']]);
+    }
     return s;
   }
 
@@ -169,7 +319,8 @@
     const stnCols = [50, 100, 50, 100], stnHead = ['Post', 'From west post', 'Post', 'From west post'];
     const tblH = Math.max(table(0, 0, schedCols, schedRows, { title: 'x', head: schedHead, size: 10 }).h, table(0, 0, stnCols, stnRows, { title: 'x', head: stnHead, size: 10 }).h);
     const schedY = AY + AH - tblH, dw = AW - 190, dh = schedY - AY - 190;
-    const sc = Math.min(dw / pl.widthIn, dh / pl.depthIn), ox = AX + 90 + (dw - pl.widthIn * sc) / 2, oy = AY + 80 + (dh - pl.depthIn * sc) / 2;
+    const f = fitScale(Math.min(dw / pl.widthIn, dh / pl.depthIn)), sc = f.sc, ox = AX + 90 + (dw - pl.widthIn * sc) / 2, oy = AY + 80 + (dh - pl.depthIn * sc) / 2;
+    m._scale = f.full + ' (34 × 22)';
     const X = v => ox + v * sc, Y = v => oy + v * sc;
     const labelEvery = Math.max(1, Math.ceil(12 / Math.max(0.01, pl.pitchIn * sc)));
     pl.rows.forEach((r, i) => {
@@ -196,7 +347,7 @@
     }
     s += T(X(0), Y(pl.depthIn) + 20, 'Table depth on the ground ' + ftin(pl.tableDepthIn) + ' (' + ftin(pl.tableSlopeIn) + ' up the slope at ' + st.tiltAngle + '°). Low edge faces ' + (m.shade && m.shade.hemisphere === 'south' ? 'north' : 'south') + '.', { size: 10, fill: SOFT });
     s += T(X(0), Y(pl.depthIn) + 36, n(pl.moduleCount) + ' modules · ' + n(pl.sectionCount) + ' sections · ' + n(pl.postCount) + ' posts (red) · footprint ' + n(pl.footprintSqFt) + ' sq ft (' + n(pl.acres, 2) + ' acres)', { size: 10, fill: SOFT });
-    s += northArrow(AX + 34, AY + 40) + scaleBar(AX + 10, schedY - 44, sc);
+    s += northArrow(AX + 34, AY + 40) + scaleBar(AX + 10, schedY - 44, f);
     s += T(AX, AY + 4, 'ARRAY PLAN', { size: 15, weight: 800, fill: BLUE });
     s += table(AX, schedY, schedCols, schedRows, { title: 'ROW SCHEDULE', head: schedHead, size: 10 }).svg;
     s += table(AX + 754, schedY, stnCols, stnRows, { title: 'POST STATIONS, ROW ' + (pl.rows.indexOf(wideRow) + 1) + (wideRow.postsIn.length > 24 ? ' (first 24)' : ''), head: stnHead, size: 10 }).svg;
@@ -208,20 +359,19 @@
     const st = m.state, pl = m.plan, d = m.struct; let s = '';
     const tilt = st.tiltAngle * Math.PI / 180, slope = pl.tableSlopeIn, clr = +st.groundClearance, top = clr + pl.tableRiseIn, piv = clr + pl.tableRiseIn / 2, depthOnGround = pl.tableDepthIn;
     const calc = d && d.pier, blk = d && d.block, isPier = d && d.foundation.type === 'concrete-pier', embed = calc ? d.pier.depthFt * 12 : (blk ? 30 : 48), wIn = calc ? d.pier.widthFt * 12 : 30, proj = d ? d.foundation.projectionIn : 0;
-    const dw = 740, dh = (m.shade && pl.rows.length > 1 ? AH - 420 : AH - 200), sc = Math.min(dw / (Math.max(depthOnGround, blk ? blk.lengthIn : 0) + 150), dh / (top + embed + 40));
+    const dw = 740, dh = (m.shade && pl.rows.length > 1 ? AH - 420 : AH - 200), f = fitScale(Math.min(dw / (Math.max(depthOnGround, blk ? blk.lengthIn : 0) + 150), dh / (top + embed + 40))), sc = f.sc;
+    m._scale = f.full + ' (34 × 22)';
     const gx = AX + 150, gy = AY + 60 + top * sc + 20;                  /* ground line; x of the low edge */
     const X = v => gx + v * sc, Y = v => gy - v * sc, px = depthOnGround / 2;
     s += T(AX, AY + 4, 'SECTION THROUGH A TABLE, LOOKING ' + (m.shade && m.shade.hemisphere === 'south' ? 'EAST' : 'WEST'), { size: 15, weight: 800, fill: BLUE });
-    s += L(AX + 30, gy, AX + dw + 60, gy, { w: 1.4 });
-    for (let k = 0; k < 28; k++) { const hx = AX + 36 + k * (dw + 20) / 28; s += L(hx, gy, hx - 8, gy + 8, { w: 0.5, stroke: SOFT }); }
+    s += hatchGround(AX + 30, AX + dw + 60, gy);
     /* foundation */
     if (blk) {
       /* the block sits on grade, centred under the post; its length runs up the slope */
       const bl = blk.lengthIn, bh = Math.min(blk.heightIn, Math.max(6, clr + pl.tableRiseIn / 2 - 6));
       s += R(X(px - bl / 2), Y(bh), bl * sc, bh * sc, { fill: '#e5e7eb', w: 1 });
       s += dimH(X(px - bl / 2), X(px + bl / 2), gy + 30, ftin(bl) + ' block length', { from: gy, size: 10 });
-      s += T(X(px + bl / 2) + 8, Y(bh / 2) + 4, ftin(blk.heightIn) + ' high × ' + ftin(blk.widthIn) + ' wide (along the row)', { size: 10 });
-      s += T(X(px - bl / 2), gy + 62, 'CONCRETE BLOCK ON GRADE: ' + n(blk.weightLb) + ' lb each, ' + n(blk.pcf) + ' pcf', { size: 10, weight: 700 });
+      s += T(X(px - bl / 2), gy + 62, 'CONCRETE BLOCK ON GRADE: ' + ftin(blk.heightIn) + ' high × ' + ftin(blk.widthIn) + ' wide along the row', { size: 10, weight: 700 }) + T(X(px - bl / 2), gy + 76, n(blk.weightLb) + ' lb each, ' + n(blk.pcf) + ' pcf', { size: 10 });
     }
     else if (isPier) s += R(X(px) - wIn / 2 * sc, Y(proj), wIn * sc, (embed + proj) * sc, { fill: '#e5e7eb', w: 1 });
     else if (d && d.foundation.type === 'ground-screw') s += L(X(px), gy, X(px), Y(-embed), { w: 3, stroke: SOFT }) + T(X(px) + 10, Y(-embed / 2), 'ground screw, rated product', { size: 10 });
@@ -233,13 +383,14 @@
     s += '<polygon points="' + [ax, ay, bx, by, bx - nx, by - ny, ax - nx, ay - ny].map(v => v.toFixed(1)).join(' ') + '" fill="#dbe7f5" stroke="' + BLUE + '" stroke-width="1"/>';
     const mx = X(depthOnGround / 2) - nx, my = Y(piv) - ny; s += L(mx - 4 * Math.sin(tilt), my - 4 * Math.cos(tilt), mx + 6 * Math.sin(tilt), my + 6 * Math.cos(tilt), { w: 1, stroke: BLUE });
     s += '<circle cx="' + X(px).toFixed(1) + '" cy="' + Y(piv).toFixed(1) + '" r="4" fill="#fff" stroke="' + INK + '" stroke-width="1.4"/>';
-    /* diagonal brace, schematic */
-    const bu = 45 * 0.7, bxp = px + bu * Math.cos(tilt), byp = piv + bu * Math.sin(tilt);
-    s += L(X(px), Y(piv - 45 * 0.72), X(bxp), Y(byp), { w: 1.4, stroke: SOFT }) + T(X(bxp) + 8, Y(byp - 14), 'diagonal brace (schematic)', { size: 9, fill: SOFT });
+    /* diagonal brace: 45 in, meeting the post and the frame at equal distances from the pivot */
+    const bu = d ? d.members.brace.legIn : 45 / Math.sqrt(2 * (1 + Math.sin(tilt))), bxp = px + bu * Math.cos(tilt), byp = piv + bu * Math.sin(tilt);
+    s += L(X(px), Y(piv - bu), X(bxp), Y(byp), { w: 1.6, stroke: SOFT });
+    s += callout(X(bxp) + 54, Y(piv - bu) + 6, 2, 'S-4', X(px + bu * 0.5 * Math.cos(tilt)) , Y(piv - bu * 0.5 + bu * 0.5 * Math.sin(tilt)));
     /* dimensions */
     s += dimV(ax - 26, gy, ay, ftin(clr), { from: ax, size: 10 });
     s += dimV(bx + 40, gy, by, ftin(top) + ' top edge', { from: bx });
-    s += dimV(X(px) + 62, gy, Y(piv), ftin(piv) + ' pivot', { from: X(px), size: 10 });
+    s += dimV(bx + 76, gy, Y(piv), ftin(piv) + ' pivot', { from: X(px) + 8, size: 10 });
     s += dimH(ax, bx, gy + (calc || (d && d.foundation.type === 'ground-screw') ? 0 : 0) - top * sc - 46, ftin(depthOnGround) + ' on the ground', { from: ay, from2: by });
     const ux = -Math.sin(tilt) * 30, uy = -Math.cos(tilt) * 30;
     s += L(ax + ux, ay + uy, bx + ux, by + uy, { w: 0.8 }) + tick(ax + ux, ay + uy) + tick(bx + ux, by + uy) + T(ax + (bx - ax) * 0.24 + ux * 1.35, ay + (by - ay) * 0.24 + uy * 1.35, ftin(slope) + ' along the slope', { size: 11, weight: 600, anchor: 'middle', rot: -st.tiltAngle });
@@ -252,12 +403,13 @@
     }
     /* design forces at the post, drawn as arrows */
     if (d) {
-      const fx = X(px), fy = Y(piv), arrow = (x1, y1, x2, y2) => { const a = Math.atan2(y2 - y1, x2 - x1); return L(x1, y1, x2, y2, { w: 1.6, stroke: RED }) + '<polygon points="' + [x2, y2, x2 - 9 * Math.cos(a - 0.4), y2 - 9 * Math.sin(a - 0.4), x2 - 9 * Math.cos(a + 0.4), y2 - 9 * Math.sin(a + 0.4)].map(v => v.toFixed(1)).join(' ') + '" fill="' + RED + '"/>'; };
-      s += arrow(fx - 96, fy, fx - 40, fy) + T(fx - 100, fy + 4, 'H = ' + n(d.comb.lateral) + ' lb', { size: 10, fill: RED, anchor: 'end', weight: 600 });
-      s += arrow(fx + 22, fy - 30, fx + 22, fy - 80) + T(fx + 30, fy - 70, 'uplift ' + n(d.comb.uplift) + ' lb', { size: 10, fill: RED, weight: 600 });
-      s += T(X(px) - Math.max(wIn / 2 * sc, 6) - 8, gy - 8, 'M = ' + n(d.comb.moment) + ' lb-ft at grade', { size: 10, fill: RED, weight: 600, anchor: 'end' });
+      /* short red arrows at the pivot; the values are in the DESIGN LOADS table on this sheet */
+      const fx = X(px), fy = Y(piv);
+      s += arrow(fx - 64, fy, fx - 34, fy) + arrow(fx, fy - 10, fx, fy - 36);
+      if (blk) s += callout(X(px - blk.lengthIn / 2) - 34, gy + 84, 1, 'S-4', X(px - blk.lengthIn / 2), gy + 2);
+      else s += callout(X(px) + Math.max(wIn / 2 * sc, 8) + 150, Y(-embed * 0.8), 1, 'S-4', X(px) + (isPier ? wIn / 2 * sc : 2), Y(-embed * 0.8));
     }
-    s += scaleBar(AX + 10, gy + embed * sc + 70, sc);
+    s += scaleBar(AX + 10, Math.max(gy + embed * sc + 70, gy + 110), f);
     /* row to row: the noon shadow on the shortest day */
     if (m.shade && pl.rows.length > 1) {
       const sh = m.shade, alt = sh.shortestDay.noonSunAltitudeDeg * Math.PI / 180, pitch = pl.pitchIn, span = pitch + depthOnGround;
@@ -270,10 +422,10 @@
         let ex = hitX, ey = 0;
         if (onNext) { const k = (top - clr - (pitch - depthOnGround) * Math.tan(alt)) / (Math.tan(alt) + Math.tan(tilt)); ex = pitch + Math.max(0, k); ey = clr + Math.max(0, k) * Math.tan(tilt); if (k < 0) { ex = hitX; ey = 0; } }
         s += L(PX(depthOnGround), PY(top), PX(ex), PY(ey), { w: 1, stroke: '#d97706', dash: '6 3' }) + T(PX(depthOnGround) + 12, PY(top) - 6, 'sun ' + n(sh.shortestDay.noonSunAltitudeDeg, 1) + '° high', { size: 10, fill: '#b45309', weight: 600 });
-        s += T(PX(span) + 46, y0 - 26, 'shadow reaches ' + ftin(reach) + ' behind the top edge', { size: 10, fill: SOFT, anchor: 'end' });
+        m._shadeNote = 'Shadow reaches ' + ftin(reach) + ' behind the top edge.';
       }
       s += dimH(PX(0), PX(pitch), y0 + 24, ftin(pitch) + ' pitch', { from: y0, size: 10 }) + dimH(PX(depthOnGround), PX(pitch), y0 - 8, ftin(pl.rowGapIn) + ' clear', { size: 10 });
-      s += T(PX(span) + 46, y0 - 12, 'rear row shaded ' + n(sh.shortestDay.noonShadedPct, 0) + '% at noon · clear 9 to 3 needs ' + (sh.minGapIn.nineToThree == null ? 'more than is practical' : ftin(sh.minGapIn.nineToThree) + ' gap'), { size: 10, fill: SOFT, anchor: 'end' });
+      s += T(AX + 330, y0 - top * s2 - 62, (m._shadeNote ? m._shadeNote + ' ' : '') + 'Rear row shaded ' + n(sh.shortestDay.noonShadedPct, 0) + '% at noon. Clear 9 to 3 needs ' + (sh.minGapIn.nineToThree == null ? 'more than is practical' : 'a ' + ftin(sh.minGapIn.nineToThree) + ' gap') + '.', { size: 9.5, fill: SOFT });
     }
 
     /* right-hand tables */
@@ -309,61 +461,262 @@
     return s;
   }
 
-  /* ───────── S-3 calculations ───────── */
-  function sheetCalc(m) {
-    const d = m.struct; let s = T(AX, AY + 4, 'STRUCTURAL CALCULATION, STEP BY STEP', { size: 15, weight: 800, fill: BLUE });
-    if (!d) return s + T(AX, AY + 40, 'Add at least one section to run the calculation.', { size: 12 });
-    const cw = Math.floor((AW - 16) / 2), cols = [Math.round(cw * 0.27), Math.round(cw * 0.25), Math.round(cw * 0.23), Math.round(cw * 0.12), cw - Math.round(cw * 0.27) - Math.round(cw * 0.25) - Math.round(cw * 0.23) - Math.round(cw * 0.12)];
-    const short = id => { const r = d.register.find(x => x.id === id); return r ? r.cite.replace(/ \(.*$/, '').replace('Section ', '§').replace('Figure ', 'Fig. ').replace('Table ', 'Tbl. ').replace('Commentary ', '').replace(/, combination .*$/, '').replace(/^Statics of a simply supported beam.*$/, 'Beam statics').replace(/^Statics of a rigid footing.*$/, 'Footing statics').replace('AISC Steel Construction Manual, 15th ed.,', 'AISC Manual 15th ed.') : ''; };
-    const groups = []; d.steps.forEach(x => { let g = groups.find(q => q.name === x.group); if (!g) groups.push(g = { name: x.group, rows: [] }); g.rows.push([x.title, x.formula, x.sub, (typeof x.value === 'number' ? n(x.value, 2) : x.value) + (x.unit ? ' ' + x.unit : ''), short(x.cite)]); });
-    /* Two columns. A group goes where it fits whole: the current column, else the other one. If it fits nowhere,
-       as many rows as fit are drawn and the sheet says the rest is in the calculation package. */
-    const limit = AY + AH - 96, ys = [AY + 22, AY + 22], HEAD = ['Step', 'Formula', 'Numbers', 'Result', 'Reference'];
-    const draw = (c, rows, title) => table(AX + c * (cw + 16), ys[c], cols, rows, { title: title, head: HEAD, size: 8.5, bold: [3] });
-    let col = 0, cutAny = false;
-    groups.forEach(g => {
-      const title = g.name.toUpperCase();
-      let c = [col, 1 - col].find(k => ys[k] + draw(k, g.rows, title).h <= limit), rows = g.rows, title2 = '';
-      if (c == null) {
-        /* split: what fits goes in the roomier column, the rest continues in the other one */
-        c = limit - ys[0] > limit - ys[1] ? 0 : 1;
-        let k = g.rows.length - 1; while (k > 0 && ys[c] + draw(c, g.rows.slice(0, k), title).h > limit) k--;
-        if (k > 0) { const t0 = draw(c, g.rows.slice(0, k), title); s += t0.svg; ys[c] += t0.h + 8; }
-        const o = 1 - c, rest = g.rows.slice(k), t2 = k > 0 ? title + ' (CONTINUED)' : title;
-        const more = q => [['… ' + (rest.length - q) + ' more step' + (rest.length - q === 1 ? '' : 's') + ' in the calculation package', '', '', '', '']];
-        if (ys[o] + draw(o, rest, t2).h <= limit) { c = o; rows = rest; title2 = t2; }
-        else {
-          cutAny = true; let q = rest.length - 1; while (q > 0 && ys[o] + draw(o, rest.slice(0, q).concat(more(q)), t2).h > limit) q--;
-          if (q === 0 && ys[o] + draw(o, more(0), t2).h > limit) return;       /* no room even for the note: the footer says where the rest is */
-          c = o; rows = rest.slice(0, q).concat(more(q)); title2 = t2;
-        }
-      } else if (c === 1) col = 1;
-      const t = draw(c, rows, title2 || title); s += t.svg; ys[c] += t.h + 8;
+  /* ───────── posts: every post of the array, numbered, with stake-out coordinates ─────────
+     Origin is the south-west post. East is along the rows, north is across them. */
+  function posts(plan) {
+    const out = []; if (!plan || !plan.rows) return out;
+    const maxY = Math.max.apply(null, plan.rows.map(r => r.yIn + r.depthIn / 2)), wide = Math.max(2, String(Math.max.apply(null, plan.rows.map(r => r.postsIn.length))).length);
+    plan.rows.forEach((r, i) => r.postsIn.forEach((x, j) => {
+      const end = j === 0 || j === r.postsIn.length - 1;
+      out.push({ mark: 'R' + (i + 1) + '-P' + ('000' + (j + 1)).slice(-wide), row: i + 1, n: j + 1, xIn: x, yIn: r.yIn + r.depthIn / 2, eastIn: x, northIn: maxY - (r.yIn + r.depthIn / 2), type: end ? 'end' : 'interior', fdn: end ? 'F2' : 'F1' });
+    }));
+    return out;
+  }
+  const STAKE_COLS = [74, 80, 80, 40, 36], STAKE_HEAD = ['Post', 'East', 'North', 'Type', 'Fdn'], STAKE_W = 310;
+  const stakeRow = p => [p.mark, ftin(p.eastIn), ftin(p.northIn), p.type === 'end' ? 'END' : 'INT', p.fdn];
+  const stakeRowsPerCol = h => Math.max(4, Math.floor((h - 20 - 18) / 18));
+
+  /* ───────── S-2 foundation plan ───────── */
+  function sheetFoundation(m) {
+    const pl = m.plan, d = m.struct, P = m.posts, t = d ? d.foundation.type : ''; let s = '';
+    const perCol = stakeRowsPerCol(AH - 30), onSheet = P.slice(0, perCol), tblX = AX + AW - STAKE_W;
+    const dw = AW - STAKE_W - 200, dh = AH - 350, f = fitScale(Math.min(dw / Math.max(pl.widthIn, 60), dh / Math.max(pl.depthIn, 60))), sc = f.sc;
+    m._scale = f.full + ' (34 × 22)';
+    const ox = AX + 110 + (dw - pl.widthIn * sc) / 2, oy = AY + 120 + (dh - pl.depthIn * sc) / 2, X = v => ox + v * sc, Y = v => oy + v * sc;
+    s += T(AX, AY + 4, 'FOUNDATION PLAN AND STAKE-OUT', { size: 15, weight: 800, fill: BLUE }) + northArrow(AX + 34, AY + 60);
+    /* table outlines, light */
+    pl.rows.forEach(r => r.sections.forEach(sec => { s += R(X(sec.moduleXIn), Y(r.yIn), sec.moduleWidthIn * sc, r.depthIn * sc, { stroke: '#9ca3af', w: 0.5, dash: '4 3' }); }));
+    /* foundations to scale, with the post */
+    const dia = d && d.pier && d.pier.diaIn ? d.pier.diaIn : 0, blk = d && d.block;
+    P.forEach(p => {
+      const cx = X(p.xIn), cy = Y(p.yIn);
+      if (blk) s += R(cx - blk.widthIn / 2 * sc, cy - blk.lengthIn / 2 * sc, blk.widthIn * sc, blk.lengthIn * sc, { fill: '#e5e7eb', w: 0.7 });
+      else if (dia) s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + Math.max(2.2, dia / 2 * sc).toFixed(1) + '" fill="#e5e7eb" stroke="' + INK + '" stroke-width="0.7"/>';
+      s += p.type === 'end' ? R(cx - 2.2, cy - 2.2, 4.4, 4.4, { fill: RED, stroke: RED, w: 0.5 }) : '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="2" fill="' + RED + '"/>';
     });
-    const un = d.unverified.length, fy = AY + AH - 84;
+    /* post marks: every post when there is room, otherwise the two ends of each row */
+    const r0 = pl.rows[0], gap = r0.postsIn.length > 1 ? (r0.postsIn[1] - r0.postsIn[0]) * sc : 999, every = gap > 44, rowStep = Math.max(1, Math.ceil(14 / Math.max(0.01, pl.pitchIn * sc)));
+    pl.rows.forEach((r, i) => {
+      if (i % rowStep && i !== pl.rows.length - 1) return;
+      const mine = P.filter(p => p.row === i + 1), yy = Y(r.yIn + r.depthIn / 2);
+      (every ? mine : [mine[0], mine[mine.length - 1]]).forEach((p, k, arr) => { if (!p) return; const last = !every && k === arr.length - 1 && arr.length > 1; s += T(X(p.xIn) + (every ? 0 : last ? 8 : -8), yy + (every ? -Math.max(8, (blk ? blk.lengthIn / 2 : dia / 2) * sc + 5) : 3), p.mark, { size: 8, anchor: every ? 'middle' : last ? 'start' : 'end', weight: 600 }); });
+    });
+    /* dimensions: post spacing along the widest row, row to row down the side */
+    const wide = pl.rows.reduce((a, b) => (b.widthIn > a.widthIn ? b : a), pl.rows[0]), topY = Y(0) - 34;
+    s += dimH(X(0), X(pl.widthIn), topY - 28, ftin(pl.widthIn) + ' overall, post to post', { from: Y(wide.yIn + wide.depthIn / 2) });
+    if (every) for (let k = 0; k < wide.postsIn.length - 1; k++) s += dimH(X(wide.postsIn[k]), X(wide.postsIn[k + 1]), topY, ftin(wide.postsIn[k + 1] - wide.postsIn[k]), { size: 9 });
+    else if (wide.postsIn.length > 1) s += T(X(0) + 8, topY + 6, 'Post spacing ' + [...new Set(wide.postsIn.slice(1).map((v, k) => ftin(v - wide.postsIn[k])))].join(' and ') + ' typical. Every post is listed in the stake-out schedule.', { size: 9.5, fill: SOFT });
+    const sideX = X(pl.widthIn) + 84, lines = pl.rows.map(r => r.yIn + r.depthIn / 2);
+    if (pl.rows.length > 1) {
+      if (pl.pitchIn * sc > 34 && pl.rows.length <= 14) for (let k = 0; k < lines.length - 1; k++) s += dimV(sideX, Y(lines[k]), Y(lines[k + 1]), ftin(lines[k + 1] - lines[k]), { size: 9, from: X(pl.widthIn) + 56 });
+      s += dimV(sideX + 34, Y(lines[0]), Y(lines[lines.length - 1]), ftin(lines[lines.length - 1] - lines[0]) + ' first to last row of posts', { size: 10 });
+      /* squaring check */
+      const a = P[0], lastRow = P.filter(p => p.row === pl.rows.length), b = lastRow[lastRow.length - 1], diag = Math.hypot(b.xIn - a.xIn, b.yIn - a.yIn);
+      s += L(X(a.xIn), Y(a.yIn), X(b.xIn), Y(b.yIn), { w: 0.6, dash: '8 4', stroke: BLUE });
+      m._diag = { from: a.mark, to: b.mark, lengthIn: diag };
+    }
+    /* legend and notes under the plan */
+    const notes = ['Origin of the coordinates is the south-west post, ' + (P.length ? P.filter(p => p.row === pl.rows.length)[0].mark : '') + '. East is along the rows, north is across them.',
+      m._diag ? 'Squaring check: the diagonal from ' + m._diag.from + ' to ' + m._diag.to + ' measures ' + ftin(m._diag.lengthIn) + ' (dashed line).' : 'Single row: set the posts to a string line.',
+      'Foundation: ' + (d ? d.foundation.label + ', ' + m.foundationText : 'see sheet S-4') + '. Same size at F1 and F2. See detail 1 on S-4.',
+      'Set each post within 1 in of its coordinate. Number installation records as on this sheet.'];
+    /* legend and notes sit just above the scale bar, whatever the size of the plan */
+    const noteLines = []; notes.forEach((x, i) => wrap(x, dw + 60, 9.5).forEach((ln, k) => noteLines.push((k === 0 ? (i + 1) + '.  ' : '     ') + ln)));
+    const lx = AX + 10, ly = AY + AH - 62 - noteLines.length * 13 - 36;
+    s += R(lx, ly - 5, 4.4, 4.4, { fill: RED, stroke: RED }) + T(lx + 12, ly, 'Row-end post (F2): half the load of an interior post', { size: 9.5 });
+    s += '<circle cx="' + (lx + 2.2) + '" cy="' + (ly + 13) + '" r="2" fill="' + RED + '"/>' + T(lx + 12, ly + 16, 'Interior post (F1)', { size: 9.5 });
+    noteLines.forEach((ln, k) => { s += T(lx, ly + 40 + k * 13, ln, { size: 9.5, fill: SOFT }); });
+    s += callout(X(P[0].xIn) - 60, Y(P[0].yIn) - 40, 1, 'S-4', X(P[0].xIn) - 3, Y(P[0].yIn) - 3);
+    s += scaleBar(AX + 10, AY + AH - 30, f);
+    s += table(tblX, AY, STAKE_COLS, onSheet.map(stakeRow), { title: 'STAKE-OUT SCHEDULE' + (P.length > onSheet.length ? ' (1 to ' + onSheet.length + ' of ' + P.length + ')' : ''), head: STAKE_HEAD, size: 9, bold: [0] }).svg;
+    return s;
+  }
+  /* continuation sheets of the stake-out schedule: four columns each */
+  function stakePages(m) {
+    const P = m.posts, perCol = stakeRowsPerCol(AH - 30), rest = P.slice(perCol), per = stakeRowsPerCol(AH - 40), pages = [];
+    for (let i = 0; i < rest.length; i += per * 4) {
+      const chunk = rest.slice(i, i + per * 4); let s = T(AX, AY + 4, 'STAKE-OUT SCHEDULE, CONTINUED', { size: 15, weight: 800, fill: BLUE });
+      for (let c = 0; c < 4; c++) { const part = chunk.slice(c * per, (c + 1) * per); if (part.length) s += table(AX + c * (STAKE_W + 18), AY + 24, STAKE_COLS, part.map(stakeRow), { title: 'POSTS ' + part[0].mark + ' TO ' + part[part.length - 1].mark, head: STAKE_HEAD, size: 9, bold: [0] }).svg; }
+      pages.push(s);
+    }
+    return pages;
+  }
+
+  /* ───────── S-4 details ───────── */
+  function sheetDetails(m) {
+    const st = m.state, pl = m.plan, d = m.struct; let s = T(AX, AY + 4, 'DETAILS', { size: 15, weight: 800, fill: BLUE });
+    if (!d) return s + T(AX, AY + 40, 'Add at least one section to draw the details.', { size: 12 });
+    const t = d.foundation.type, post = d.post, pd = post.d || 6, bf = post.bf || 4, tilt = st.tiltAngle * Math.PI / 180, piv = +st.groundClearance + pl.tableRiseIn / 2;
+    const cw = 440, ch = 462, cells = [[AX, AY + 24], [AX + cw + 16, AY + 24], [AX, AY + 24 + ch + 16], [AX + cw + 16, AY + 24 + ch + 16]];
+    cells.forEach(c => { s += R(c[0], c[1], cw, ch, { stroke: '#9ca3af', w: 0.6 }); });
+    m._scale = 'AS NOTED';
+    /* 1: foundation, section */
+    (function () {
+      const [x0, y0] = cells[0], embed = d.pier ? d.pier.depthFt * 12 : d.block ? 0 : 48, wIn = d.pier && d.pier.diaIn ? d.pier.diaIn : d.block ? d.block.lengthIn : 12, proj = d.foundation.projectionIn || 0, above = d.block ? d.block.heightIn + 18 : 30;
+      const f = fitScale(Math.min((cw - 230) / Math.max(wIn, 24), (ch - 150) / (embed + above + 6))), sc = f.sc, cx = x0 + 150, gy = y0 + 46 + above * sc, X = v => cx + v * sc, Y = v => gy - v * sc;
+      s += hatchGround(x0 + 20, x0 + cw - 150, gy);
+      if (t === 'concrete-pier') {
+        s += R(X(-wIn / 2), Y(proj), wIn * sc, (embed + proj) * sc, { fill: '#e5e7eb', w: 1 }) + L(X(0), Y(-(embed - 4)), X(0), Y(above - 2), { w: Math.max(2.5, 0.25 * sc * 4), stroke: BLUE });
+        s += dimV(X(-wIn / 2) - 28, gy, Y(-embed), ftin(embed) + ' pier depth', { from: X(-wIn / 2), size: 10 }) + dimH(X(-wIn / 2), X(wIn / 2), Y(-embed) + 26, wIn + ' in dia', { from: Y(-embed), size: 10 });
+        s += leader(X(0), Y(-(embed - 4)), X(wIn / 2) + 26, Y(-(embed - 4)) - 8, '4 in clear under the post') + leader(X(0), Y(-embed / 2), X(wIn / 2) + 26, Y(-embed / 2), post.name + ' post cast in, ' + ftin(embed - 4) + ' embedded');
+        s += leader(X(wIn / 4), Y(-embed * 0.72), X(wIn / 2) + 26, Y(-embed * 0.72), 'Concrete f′c = ' + n(d.foundation.concretePsi) + ' psi');
+        if (proj > 0) s += leader(X(wIn / 2), Y(proj), X(wIn / 2) + 26, Y(proj) - 10, 'Top ' + ftin(proj) + ' above grade, sloped to drain');
+      } else if (t === 'driven-pile') {
+        s += L(X(0), Y(-embed), X(0), Y(above - 2), { w: 4, stroke: BLUE }) + dimV(X(0) - 40, gy, Y(-embed), ftin(embed) + ' embedment', { from: X(0), size: 10 });
+        s += leader(X(0), Y(-embed / 2), X(0) + 40, Y(-embed / 2), post.name + ' post, driven plumb') + leader(X(0), Y(-embed), X(0) + 40, Y(-embed) - 6, 'Tip: record driving resistance');
+      } else if (t === 'ballast') {
+        const b = d.block, c = b.concrete;
+        s += R(X(-b.lengthIn / 2), Y(b.heightIn), b.lengthIn * sc, b.heightIn * sc, { fill: '#e5e7eb', w: 1 }) + L(X(0), Y(3), X(0), Y(above - 2), { w: Math.max(2.5, sc * 1), stroke: BLUE });
+        s += dimH(X(-b.lengthIn / 2), X(b.lengthIn / 2), gy + 28, ftin(b.lengthIn) + ' length (across the row)', { from: gy, size: 10 }) + dimV(X(-b.lengthIn / 2) - 24, gy, Y(b.heightIn), ftin(b.heightIn), { from: X(-b.lengthIn / 2), size: 10 });
+        if (c && c.barsLong) {
+          const yb = Y(3), yt = Y(b.heightIn - 3); s += L(X(-b.lengthIn / 2 + 3), yb, X(b.lengthIn / 2 - 3), yb, { w: 1.6, stroke: RED }) + L(X(-b.lengthIn / 2 + 3), yt, X(b.lengthIn / 2 - 3), yt, { w: 1.6, stroke: RED });
+          const nb = Math.min(c.barsCross.count, 40); for (let k = 0; k < nb; k++) { const bx = X(-b.lengthIn / 2 + 3 + k * (b.lengthIn - 6) / Math.max(1, nb - 1)); s += '<circle cx="' + bx.toFixed(1) + '" cy="' + (yb - 3).toFixed(1) + '" r="1.5" fill="' + RED + '"/>'; }
+          s += T(x0 + 20, gy + 62, 'Bars along the length: ' + c.barsLong.count + ' ' + c.barsLong.size + ' top and bottom, at ' + n(c.barsLong.spacingIn, 1) + ' in.', { size: 9.5 });
+          s += T(x0 + 20, gy + 75, 'Bars across: ' + c.barsCross.count + ' ' + c.barsCross.size + ' bottom, at ' + n(c.barsCross.spacingIn, 1) + ' in. 3 in clear cover.', { size: 9.5 });
+          s += T(x0 + 20, gy + 88, c.uPlain > 1 ? 'Bending exceeds plain concrete strength: bars to be DESIGNED by the engineer.' : 'Minimum bars shown (0.0018 × area). Block width ' + ftin(b.widthIn) + ' along the row.', { size: 9.5, fill: c.uPlain > 1 ? RED : INK });
+        }
+        s += T(x0 + 20, gy + 101, 'Post anchorage into the block: by the engineer. ' + n(b.weightLb) + ' lb each.', { size: 9.5 });
+      } else {
+        s += L(X(0), Y(-embed), X(0), Y(above - 2), { w: 3, stroke: SOFT }); for (let k = 1; k < 6; k++) s += L(X(-5), Y(-embed + k * embed / 7), X(5), Y(-embed + k * embed / 7 + 3), { w: 1, stroke: SOFT });
+        s += leader(X(0), Y(-embed / 2), X(0) + 40, Y(-embed / 2), 'Ground screw, rated product') + T(x0 + 20, y0 + ch - 76, 'Each screw must provide (allowable): ' + m.foundationText, { size: 9.5 }) + T(x0 + 20, y0 + ch - 63, 'and ' + n(d.comb.moment) + ' lb-ft at grade. Length and size by the screw manufacturer.', { size: 9.5 });
+      }
+      if (d.input.frostDepth > 0 && t !== 'ballast' && d.input.frostDepth < embed) s += L(X(-wIn / 2) - 12, Y(-d.input.frostDepth), X(wIn / 2) + 150, Y(-d.input.frostDepth), { w: 0.6, dash: '6 3', stroke: SOFT }) + T(X(wIn / 2) + 154, Y(-d.input.frostDepth) + 3, 'frost depth ' + n(d.input.frostDepth) + ' in', { size: 8.5, fill: SOFT });
+      s += viewTitle(x0 + 14, y0 + ch - 26, 1, 'S-4', 'FOUNDATION, SECTION', f.full);
+    })();
+    /* 2: post top, pivot and brace */
+    (function () {
+      const [x0, y0] = cells[1], leg = d.members.brace.legIn, span = leg * 2.3, f = fitScale(Math.min((cw - 170) / span, (ch - 170) / (leg * 2.1))), sc = f.sc, px = x0 + cw * 0.42, py = y0 + 70 + leg * 0.95 * sc;
+      const ux = Math.cos(tilt), uy = -Math.sin(tilt), e = leg * 1.05 * sc;
+      s += '<polygon points="' + [px - ux * e, py - uy * e, px + ux * e, py + uy * e, px + ux * e + uy * 6, py + uy * e - ux * 6, px - ux * e + uy * 6, py - uy * e - ux * 6].map(v => v.toFixed(1)).join(' ') + '" fill="#dbe7f5" stroke="' + BLUE + '" stroke-width="1"/>';
+      s += R(px - pd / 2 * sc, py, pd * sc, leg * 1.25 * sc, { fill: '#eef2f7', stroke: BLUE, w: 1 }) + L(px, py + leg * 1.25 * sc, px, py + leg * 1.25 * sc + 12, { w: 0.6, dash: '3 2' });
+      const ax = px, ay = py + leg * sc, bx = px + ux * leg * sc, byy = py + uy * leg * sc;
+      s += L(ax, ay, bx, byy, { w: 3, stroke: SOFT }) + '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="5" fill="#fff" stroke="' + INK + '" stroke-width="1.6"/>' + '<circle cx="' + ax.toFixed(1) + '" cy="' + ay.toFixed(1) + '" r="3" fill="#fff" stroke="' + INK + '" stroke-width="1.2"/>' + '<circle cx="' + bx.toFixed(1) + '" cy="' + byy.toFixed(1) + '" r="3" fill="#fff" stroke="' + INK + '" stroke-width="1.2"/>';
+      s += dimV(px - pd / 2 * sc - 26, py, ay, ftin(leg), { from: px - pd / 2 * sc, size: 9.5 });
+      s += leader(px, py, px - 30, py - 46, 'Pivot: journal kit, one per post', { size: 9, anchor: 'end' }) + leader((ax + bx) / 2, (ay + byy) / 2, bx + 14, (ay + byy) / 2 + 26, 'Diagonal brace, 45 in');
+      s += leader(bx, byy, bx + 16, byy - 16, 'Brace to frame, ' + ftin(leg) + ' from pivot') + leader(ax, ay, ax + 40, ay + 20, 'Brace mount on the post');
+      const ty = y0 + ch - 104;
+      [['Tilt ' + st.tiltAngle + '°. Pivot ' + ftin(piv) + ' above grade.'], ['Brace force ' + n(d.members.brace.forceLb) + ' lb' + (d.members.brace.u != null ? ' = ' + pct(d.members.brace.u) + ' of allowable' : ' (allowable load not entered)') + '.'],
+        ['Pivot bolt force ' + n(d.members.pivotBolt.forceLb) + ' lb, two shear planes' + (d.members.pivotBolt.diaIn ? ': ' + d.members.pivotBolt.diaIn + ' in ' + d.members.pivotBolt.grade + ' = ' + pct(d.members.pivotBolt.u) : ' (bolt not entered)') + '.'],
+        ['Where the brace meets the frame is nominal; build to the SEMS cut sheet.']].forEach((r, i) => { s += T(x0 + 20, ty + i * 13, r[0], { size: 9.5 }); });
+      s += viewTitle(x0 + 14, y0 + ch - 26, 2, 'S-4', 'POST TOP, PIVOT AND BRACE', f.full);
+    })();
+    /* 3: post in its foundation, plan */
+    (function () {
+      const [x0, y0] = cells[2], b = d.block, wIn = d.pier && d.pier.diaIn ? d.pier.diaIn : b ? b.widthIn : 18, hIn = b ? b.lengthIn : wIn, f = fitScale(Math.min((cw - 200) / Math.max(wIn, 14), (ch - 190) / Math.max(hIn, 14))), sc = f.sc, cx = x0 + cw * 0.42, cy = y0 + 50 + (ch - 170) / 2;
+      if (b) s += R(cx - wIn / 2 * sc, cy - hIn / 2 * sc, wIn * sc, hIn * sc, { fill: '#e5e7eb', w: 1 }) + dimH(cx - wIn / 2 * sc, cx + wIn / 2 * sc, cy + hIn / 2 * sc + 26, ftin(wIn) + ' along the row', { from: cy + hIn / 2 * sc, size: 9.5 }) + dimV(cx - wIn / 2 * sc - 24, cy - hIn / 2 * sc, cy + hIn / 2 * sc, ftin(hIn), { from: cx - wIn / 2 * sc, size: 9.5 });
+      else if (d.pier && d.pier.diaIn) s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (wIn / 2 * sc).toFixed(1) + '" fill="#e5e7eb" stroke="' + INK + '" stroke-width="1"/>' + dimH(cx - wIn / 2 * sc, cx + wIn / 2 * sc, cy + wIn / 2 * sc + 26, wIn + ' in dia', { from: cy, size: 9.5 });
+      /* the post: web runs north-south (square to the row), flanges east-west */
+      const tw = Math.max(1.4, 0.25 * sc), hw = bf / 2 * sc, hd = pd / 2 * sc;
+      if (post.name.indexOf('pipe') >= 0) s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + hd.toFixed(1) + '" fill="none" stroke="' + BLUE + '" stroke-width="' + (tw * 1.2).toFixed(1) + '"/>';
+      else s += L(cx - hw, cy - hd, cx + hw, cy - hd, { w: tw * 1.4, stroke: BLUE }) + L(cx - hw, cy + hd, cx + hw, cy + hd, { w: tw * 1.4, stroke: BLUE }) + L(cx, cy - hd, cx, cy + hd, { w: tw, stroke: BLUE });
+      s += leader(cx + hw, cy - hd, cx + wIn / 2 * sc + 20, cy - hd - 18, post.name + ': ' + pd + ' in deep, ' + bf + ' in flange');
+      s += L(x0 + 30, cy, x0 + cw - 30, cy, { w: 0.5, dash: '10 3 2 3', stroke: SOFT }) + T(x0 + cw - 32, cy - 5, 'line of the row', { size: 8.5, fill: SOFT, anchor: 'end' });
+      s += northArrow(x0 + cw - 34, y0 + 44);
+      s += T(x0 + 20, y0 + ch - 76, 'Set the post web square to the row, so the strong axis resists wind on the table.', { size: 9.5 }) + T(x0 + 20, y0 + ch - 63, 'Centre the post in the foundation, plumb within 1 in over 10 ft.', { size: 9.5 });
+      s += viewTitle(x0 + 14, y0 + ch - 26, 3, 'S-4', 'POST IN ITS FOUNDATION, PLAN', f.full);
+    })();
+    /* 4: row end and the gap between frames, plan */
+    (function () {
+      const [x0, y0] = cells[3], g = pl.sectionGapIn, endOff = g / 2, show = 22, f = fitScale((cw - 130) / (show * 3 + g + endOff + 12)), sc = f.sc, cy = y0 + 150, depth = 30 * sc, X0 = x0 + 70;
+      const xa = X0, xp1 = xa, xf1 = xa + endOff * sc, xf1e = xf1 + show * sc, brk = 18, xf2 = xf1e + brk, xf2e = xf2 + show * sc, xp2 = xf2e + g / 2 * sc, xf3 = xf2e + g * sc, xf3e = xf3 + show * sc;
+      [[xf1, xf1e], [xf2, xf2e], [xf3, xf3e]].forEach(q => { s += R(q[0], cy - depth / 2, q[1] - q[0], depth, { fill: '#dbe7f5', stroke: BLUE, w: 0.9 }); });
+      [xf1e + brk / 2, xf3e].forEach(bx => { s += '<path d="M' + bx.toFixed(1) + ' ' + (cy - depth / 2 - 8).toFixed(1) + ' l-4 ' + (depth / 3 + 5).toFixed(1) + ' l8 ' + (depth / 3).toFixed(1) + ' l-4 ' + (depth / 3 + 11).toFixed(1) + '" fill="none" stroke="' + SOFT + '" stroke-width="0.8"/>'; });
+      [xp1, xp2].forEach(px => { s += '<circle cx="' + px.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="5" fill="' + RED + '"/>'; });
+      s += dimH(xp1, xf1, cy - depth / 2 - 22, ftin(endOff), { from: cy - depth / 2, size: 9.5, out: 'left' }) + dimH(xf2e, xf3, cy - depth / 2 - 22, ftin(g) + ' gap', { from: cy - depth / 2, size: 9.5, out: 'right' }) + dimH(xf2e, xp2, cy + depth / 2 + 30, ftin(g / 2), { from: cy + depth / 2, size: 9.5, out: 'left' });
+      s += T(xp1, cy + depth / 2 + 60, 'ROW-END POST', { size: 9, weight: 700, anchor: 'middle' }) + T(xp2, cy + depth / 2 + 60, 'SHARED POST', { size: 9, weight: 700, anchor: 'middle' });
+      s += T((xf1 + xf1e) / 2, cy + 3, 'frame', { size: 9, fill: BLUE, anchor: 'middle' }) + T((xf2 + xf2e) / 2, cy + 3, 'frame', { size: 9, fill: BLUE, anchor: 'middle' }) + T((xf3 + xf3e) / 2, cy + 3, 'next frame', { size: 9, fill: BLUE, anchor: 'middle' });
+      ['A row-end post stands ' + ftin(endOff) + ' beyond the end of the frame.', 'Two frames in a row share one post, midway in the ' + ftin(g) + ' gap between them.', 'Post spacing = main rail length + ' + ftin(g) + ': ' + [pl.rows.some(r => r.sections.some(x => x.type === '10')) ? ftin(242 + g) + ' (10.0)' : '', pl.rows.some(r => r.sections.some(x => x.type !== '10')) ? ftin(198 + g) + ' (8.0)' : ''].filter(Boolean).join(', ') + '.', 'One journal kit, one diagonal brace and one brace mount per post.']
+        .forEach((x, i) => { s += T(x0 + 20, y0 + ch - 116 + i * 13, x, { size: 9.5 }); });
+      s += viewTitle(x0 + 14, y0 + ch - 26, 4, 'S-4', 'ROW END AND SHARED POST, PLAN', f.full);
+    })();
+    /* schedules */
+    const tx = AX + 2 * cw + 32, tw = AX + AW - tx; let ty = AY + 24;
+    const put = (title, cols, rows, o) => { const q = table(tx, ty, cols, rows, Object.assign({ title: title, size: 9.5 }, o || {})); s += q.svg; ty += q.h + 12; };
+    const nEnd = m.posts.filter(p => p.type === 'end').length, nInt = m.posts.length - nEnd, c3 = [44, Math.round((tw - 44) * 0.5), tw - 44 - Math.round((tw - 44) * 0.5)];
+    put('FOUNDATION SCHEDULE', c3, [['F1', 'Interior post · ' + n(nInt) + ' off', m.foundationText], ['F2', 'Row-end post · ' + n(nEnd) + ' off', m.foundationText + ' (same size)']], { head: ['Mark', 'Where', 'Foundation'], bold: [0] });
+    const a = Math.round(tw * 0.4), b2 = Math.round(tw * 0.3);
+    put('DESIGN REACTIONS (allowable stress)', [a, b2, tw - a - b2], [['Down', n(d.postTypes[0].downLb) + ' lb', n(d.postTypes[1].downLb) + ' lb'], ['Uplift', n(d.postTypes[0].upliftLb) + ' lb', n(d.postTypes[1].upliftLb) + ' lb'], ['Lateral, across the row', n(d.postTypes[0].lateralLb) + ' lb', n(d.postTypes[1].lateralLb) + ' lb'],
+      ['Moment at grade', n(d.postTypes[0].momentLbFt) + ' lb-ft', n(d.postTypes[1].momentLbFt) + ' lb-ft'], ['Along the row', n(d.postTypes[0].alongLb) + ' lb', n(d.postTypes[1].alongLb) + ' lb']], { head: ['', 'F1 interior', 'F2 row end'], bold: [1, 2] });
+    const h2 = Math.round(tw * 0.52), jud = (u, ok) => u == null ? 'not judged' : pct(u) + (ok === false ? ' NOT ADEQUATE' : '');
+    put('MEMBER CHECKS', [h2, tw - h2], [['Post, bending across the row', pct(d.post.u) + (d.post.ok ? '' : ' overstressed')], ['Post, bending along the row', pct(d.along.u) + (d.along.ok ? '' : ' overstressed')], ['Rail, bending (' + n(d.members.rail.momentLbFt) + ' lb-ft)', jud(d.members.rail.u, d.members.rail.ok)],
+      ['Pivot bolt, shear (' + n(d.members.pivotBolt.forceLb) + ' lb)', jud(d.members.pivotBolt.u, d.members.pivotBolt.ok)], ['Diagonal brace (' + n(d.members.brace.forceLb) + ' lb)', jud(d.members.brace.u, d.members.brace.ok)], ['Sway of the post top', n(d.deflection.swayIn, 2) + ' in' + (d.deflection.ratio ? ' (height/' + Math.round(d.deflection.ratio) + ')' : '')]], { bold: [1] });
+    if (t === 'concrete-pier' || t === 'ballast') put('CONCRETE', [h2, tw - h2], [['Strength at 28 days', n(d.foundation.concretePsi) + ' psi'], ['Unit weight', n(d.foundation.concretePcf) + ' pcf'], ['Each', n((d.pier || d.block).cuYd, 2) + ' cu yd'], ['Total, ' + n(m.posts.length) + ' foundations', n((d.pier || d.block).cuYd * m.posts.length, 1) + ' cu yd']], { bold: [1] });
+    wrap('"Not judged" means the part data was not entered, so the force is shown for the engineer to check against the manufacturer\u2019s rating.', tw, 9).forEach((x, i) => { s += T(tx, ty + 8 + i * 11, x, { size: 9, fill: SOFT }); });
+    return s;
+  }
+
+  /* ───────── S-5 bill of materials ───────── */
+  function sheetBom(m) {
+    const lines = m.bom || []; let s = T(AX, AY + 4, 'BILL OF MATERIALS', { size: 15, weight: 800, fill: BLUE });
+    if (!lines.length) return s + T(AX, AY + 40, 'The parts list is not available.', { size: 12 });
+    const two = lines.length > 40, tw = two ? Math.floor((AW - 16) / 2) : Math.min(AW, 980), cols = [Math.round(tw * 0.17), Math.round(tw * 0.41), Math.round(tw * 0.2), Math.round(tw * 0.08), tw - Math.round(tw * 0.17) - Math.round(tw * 0.41) - Math.round(tw * 0.2) - Math.round(tw * 0.08)];
+    const rows = lines.map(l => [l.category || '', l.item || '', l.partNumber || '—', l.unit || 'ea', n(l.finalQty)]), head = ['Category', 'Item', 'Part number', 'Unit', 'Quantity'], per = two ? Math.ceil(rows.length / 2) : rows.length;
+    const t1 = table(AX, AY + 24, cols, rows.slice(0, per), { title: 'PARTS' + (two ? ' (1 of 2)' : ''), head: head, size: 10, bold: [4] }); s += t1.svg;
+    let endY = AY + 24 + t1.h;
+    if (two) { const t2 = table(AX + tw + 16, AY + 24, cols, rows.slice(per), { title: 'PARTS (2 of 2)', head: head, size: 10, bold: [4] }); s += t2.svg; endY = Math.max(endY, AY + 24 + t2.h); }
+    const notes = ['Quantities include the waste allowance set in the configurator' + (m.state.wasteFactor ? ' (' + m.state.wasteFactor + '%)' : '') + '.', 'Total racking weight ' + (m.calc.rackLb ? n(m.calc.rackLb) + ' lb' : 'not available') + ', without modules or concrete.',
+      'Modules are listed for quantity only. Electrical parts are not part of this set.', 'Order against SEMS part numbers. Where a part number shows "—", confirm it with SEMS before ordering.'];
+    notes.forEach((x, i) => { s += T(AX, Math.min(endY + 26, AY + AH - 60) + i * 14, (i + 1) + '.  ' + x, { size: 10, fill: SOFT }); });
+    return s;
+  }
+
+  /* ───────── C-1 … calculations, as many sheets as the steps need ───────── */
+  function calcPages(m) {
+    const d = m.struct, head = pg => T(AX, AY + 4, 'STRUCTURAL CALCULATION, STEP BY STEP' + (pg ? ', CONTINUED' : ''), { size: 15, weight: 800, fill: BLUE });
+    if (!d) return [head(0) + T(AX, AY + 40, 'Add at least one section to run the calculation.', { size: 12 })];
+    const cw = Math.floor((AW - 16) / 2), cols = [Math.round(cw * 0.27), Math.round(cw * 0.25), Math.round(cw * 0.23), Math.round(cw * 0.12), cw - Math.round(cw * 0.27) - Math.round(cw * 0.25) - Math.round(cw * 0.23) - Math.round(cw * 0.12)];
+    const short = id => { const r = d.register.find(x => x.id === id); return r ? r.cite.replace(/ \(.*$/, '').replace('Section ', '§').replace('Sections ', '§').replace('Figure ', 'Fig. ').replace('Table ', 'Tbl. ').replace('Commentary ', '').replace(/, combination .*$/, '').replace(/^Statics of a simply supported beam.*$/, 'Beam statics').replace(/^Statics of a rigid footing.*$/, 'Footing statics').replace(/^Statics of a cantilever$/, 'Cantilever statics').replace(/^Statics of the brace triangle$/, 'Brace statics').replace(/^Adopted building codes.*$/, 'Adopted code').replace('AISC Steel Construction Manual, 15th ed.,', 'AISC Manual 15th ed.').replace(/, Tbl\. 15\.4-2.*$/, '') : ''; };
+    const groups = []; d.steps.forEach(x => { let g = groups.find(q => q.name === x.group); if (!g) groups.push(g = { name: x.group, rows: [] }); g.rows.push([x.title, x.formula, x.sub, (typeof x.value === 'number' ? n(x.value, 2) : x.value) + (x.unit ? ' ' + x.unit : ''), short(x.cite)]); });
+    const HEAD = ['Step', 'Formula', 'Numbers', 'Result', 'Reference'], top = AY + 22, limit = AY + AH - 4, FOOT = 96;
+    const pages = []; let s = '', ys = [top, top], col = 0;
+    const draw = (c, y, rows, title) => table(AX + c * (cw + 16), y, cols, rows, { title: title, head: HEAD, size: 8.5, bold: [3] });
+    const newPage = () => { pages.push({ svg: s, ys: ys.slice() }); s = ''; ys = [top, top]; col = 0; };
+    /* a group goes whole into the current column, else the next column, else it is split row by row across columns and sheets */
+    groups.forEach(g => {
+      let rows = g.rows, title = g.name.toUpperCase(), guard = 0;
+      while (rows.length && guard++ < 60) {
+        if (ys[col] + draw(col, ys[col], rows, title).h <= limit) { const t = draw(col, ys[col], rows, title); s += t.svg; ys[col] += t.h + 8; rows = []; break; }
+        if (ys[col] === top || rows.length > 3) {             /* fill what fits here, carry the rest */
+          let k = rows.length - 1; while (k > 0 && ys[col] + draw(col, ys[col], rows.slice(0, k), title).h > limit) k--;
+          if (k > 0 && (k >= 2 || ys[col] === top)) { const t = draw(col, ys[col], rows.slice(0, k), title); s += t.svg; ys[col] += t.h + 8; rows = rows.slice(k); if (title.indexOf('(CONTINUED)') < 0) title += ' (CONTINUED)'; }
+        }
+        if (col === 0) col = 1; else newPage();
+      }
+    });
+    /* closing box: what is and is not verified, and the notes */
+    if (Math.max(ys[0], ys[1]) > limit - FOOT) newPage();
+    const fy = AY + AH - 84, un = d.unverified.length;
     s += R(AX, fy, AW, 84, { stroke: RED, w: 1 });
     s += T(AX + 10, fy + 18, un ? un + ' of ' + d.register.length + ' code references used here are not yet verified against the published standard:' : 'All code references used here are marked verified.', { size: 10, weight: 700, fill: RED });
     const ul = wrap(d.unverified.map(x => x.cite.replace(/ \(.*$/, '')).join('  ·  '), AW - 20, 9), ulShown = ul.slice(0, 3);
     if (ul.length > 3) ulShown[2] = ulShown[2].slice(0, Math.max(0, ulShown[2].length - 50)) + ' … (full list in the calculation package, section 5)';
     ulShown.forEach((t, i) => { s += T(AX + 10, fy + 34 + i * 12, t, { size: 9 }); });
-    /* notes follow the list above, whatever its length, and stop inside the box */
-    const wl = wrap((d.warnings || []).join('  ') + (cutAny ? '  Some steps are shown only in the calculation package.' : ''), AW - 20, 8.5), wy = fy + 34 + ulShown.length * 12 + (ulShown.length ? 0 : -6);
+    const wl = wrap((d.warnings || []).join('  '), AW - 20, 8.5), wy = fy + 34 + ulShown.length * 12 + (ulShown.length ? 0 : -6);
     const room = Math.max(1, Math.floor((fy + 81 - wy) / 11) + 1), cut = wl.length > room, shown = wl.slice(0, room);
     if (cut) shown[room - 1] = shown[room - 1].slice(0, Math.max(0, shown[room - 1].length - 60)) + ' … (more in the calculation package, section 4)';
     shown.forEach((t, i) => { s += T(AX + 10, wy + i * 11, t, { size: 8.5, fill: SOFT }); });
-    return s;
+    pages.push({ svg: s });
+    return pages.map((p, i) => head(i) + p.svg);
   }
 
-  const SHEETS = [
-    { id: 'G-1', title: 'Design data', fn: sheetData },
-    { id: 'S-1', title: 'Array plan', fn: sheetPlan, note: 'Posts shown red. Dashed outline is the rail frame; shaded area is the modules.' },
-    { id: 'S-2', title: 'Section and foundation', fn: sheetSection, note: 'Drawn to scale from the design values. Red arrows are design forces on one interior post.' },
-    { id: 'S-3', title: 'Structural calculation', fn: sheetCalc }
-  ];
+  /* The set: fixed sheets, plus as many stake-out and calculation sheets as the design needs. */
   function build(model) {
-    const m = Object.assign({}, model); m.sheetList = SHEETS.map(x => ({ id: x.id, title: x.title }));
+    const m = Object.assign({}, model);
     if (!m.plan || !m.plan.rows || !m.plan.rows.length) return [];
-    return SHEETS.map((x, i) => { m._index = (i + 1) + ' of ' + SHEETS.length; return { id: x.id, title: x.title, svg: frame(m, x.id, x.title, x.fn(m), x.note) }; });
+    m.posts = posts(m.plan);
+    const list = [], add = (id, title, fn, note) => list.push({ id: id, title: title, fn: fn, note: note });
+    add('G-1', 'Cover sheet', sheetCover);
+    add('G-2', 'General notes', sheetNotes);
+    add('G-3', 'Design data', sheetData);
+    add('S-1', 'Array plan', sheetPlan, 'Posts shown red. Dashed outline is the rail frame; shaded area is the modules.');
+    add('S-2', 'Foundation plan and stake-out', sheetFoundation, 'Foundations drawn to scale. Square marks are row-end posts, round marks are interior posts.');
+    const stake = stakePages(m); stake.forEach((body, i) => add('S-2.' + (i + 1), 'Stake-out schedule, continued', () => body));
+    add('S-3', 'Section and foundation checks', sheetSection, 'Drawn to scale from the design values. Red arrows at the pivot are the design forces on one interior post; see DESIGN LOADS.');
+    add('S-4', 'Details', sheetDetails, 'Each view is drawn to the scale under its title.');
+    add('S-5', 'Bill of materials', sheetBom);
+    const calc = calcPages(m); calc.forEach((body, i) => add('C-' + (i + 1), 'Structural calculation' + (calc.length > 1 ? ' (' + (i + 1) + ' of ' + calc.length + ')' : ''), () => body));
+    m.sheetList = list.map(x => ({ id: x.id, title: x.title }));
+    return list.map((x, i) => { m._index = (i + 1) + ' of ' + list.length; m._scale = 'NONE'; const body = x.fn(m); return { id: x.id, title: x.title, scale: m._scale, svg: frame(m, x.id, x.title, body, x.note) }; });
   }
-  return { build: build, ftin: ftin, SHEETS: SHEETS.map(x => ({ id: x.id, title: x.title })), W: W, H: H };
+  return { build: build, ftin: ftin, posts: posts, fitScale: fitScale, generalNotes: generalNotes, W: W, H: H, FULL_SIZE_IN: [34, 22] };
 });

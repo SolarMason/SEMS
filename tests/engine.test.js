@@ -324,7 +324,8 @@ test('structural: a heavier post section lowers bending use, and the list is lig
   assert.ok(S.design(sbase({ pierDepthFt: 8, pierProjectionIn: 18 })).pier.upliftResist > S.design(sbase({ pierDepthFt: 8, pierProjectionIn: 0 })).pier.upliftResist);
 });
 
-test('sheets: four structural sheets are produced with the design numbers on them', () => {
+const sheet = (out, id) => out.find(x => x.id === id).svg;
+test('sheets: the plan set is produced with the design numbers on it', () => {
   const st = state({ panelWattage: 585, panelLength: 89.7, panelWidth: 44.6, tiltAngle: 30, groundClearance: 19, rowSpacing: 1, layoutRowGap: 180 });
   const layout = [row(8), row(7)], c = E.calculateProjectTotals(st, layout), plan = E.buildSitePlan(st, layout);
   const d = S.design(sbase({ isolatedPole: true }));
@@ -332,15 +333,16 @@ test('sheets: four structural sheets are produced with the design numbers on the
     foundationText: S.foundationText(f || d), stockPostFt: 15,
     calc: { modules: c.totalPanels, dcKw: c.totalDcKw, count8: 0, count10: 15, rackLb: 0 } });
   const out = SH.build(model());
-  assert.deepEqual(out.map(x => x.id), ['G-1', 'S-1', 'S-2', 'S-3']);
+  assert.deepEqual(out.map(x => x.id).filter(id => !/^C-/.test(id)), ['G-1', 'G-2', 'G-3', 'S-1', 'S-2', 'S-3', 'S-4', 'S-5']);
+  assert.ok(out.filter(x => /^C-/.test(x.id)).length >= 1);
   out.forEach(x => { assert.ok(x.svg.startsWith('<svg') && x.svg.endsWith('</svg>')); assert.ok(!/NaN|undefined|Infinity/.test(x.svg), x.id + ' has a bad number'); assert.match(x.svg, /PRELIMINARY/); assert.ok(!x.svg.includes('<job>'), 'text is escaped'); });
-  assert.match(out[1].svg, /165'-4&quot; post to post/);          // 8 × 248 in
-  assert.match(out[1].svg, /20'-8&quot;/);
-  assert.match(out[2].svg, /9'-1¼&quot; top edge/);
-  assert.match(out[2].svg, /36 in dia/);
+  assert.match(sheet(out, 'S-1'), /165'-4&quot; post to post/);          // 8 × 248 in
+  assert.match(sheet(out, 'S-1'), /20'-8&quot;/);
+  assert.match(sheet(out, 'S-3'), /9'-1¼&quot; top edge/);
+  assert.match(sheet(out, 'S-3'), /36 in dia/);
   // structural only: nothing electrical is drawn or calculated
   out.forEach(x => assert.ok(!/inverter|breaker|single-line|optimizer| A each/i.test(x.svg), x.id + ' mentions electrical equipment'));
-  assert.match(out[0].svg, /Solar Mason/);
+  assert.match(sheet(out, 'G-1'), /Solar Mason/);
   assert.equal(SH.electrical, undefined);
   // every foundation type draws, and no plan means no sheets
   ['driven-pile', 'ground-screw', 'ballast'].forEach(f => SH.build(model(S.design(sbase({ foundationType: f })))).forEach(x => assert.ok(!/NaN|undefined|Infinity/.test(x.svg), f + ' ' + x.id)));
@@ -355,13 +357,13 @@ test('review fixes: shading on a single row, hemisphere, section gap', () => {
   const mk = (layout, lat) => { const plan = E.buildSitePlan(st, layout), c = E.calculateProjectTotals(st, layout);
     return SH.build({ project: {}, state: st, panel: { name: 'p' }, plan: plan, struct: d, shade: E.calcShading({ latitude: lat, tiltAngle: 25, panelLength: 74.8, rowSpacing: 6, layoutRowGap: 60, rearShare: E.rearRowShare(plan) }), foundationText: S.foundationText(d),
       calc: { modules: c.totalPanels, dcKw: c.totalDcKw, count8: 0, count10: c.count10, rackLb: 0 } }); };
-  assert.ok(!/ROW SHADING/.test(mk([row(3)], 41.4)[0].svg));
-  assert.ok(/ROW SHADING/.test(mk([row(3), row(3)], 41.4)[0].svg));
-  assert.match(mk([row(3), row(3)], 41.4)[2].svg, /LOOKING WEST/);
-  assert.match(mk([row(3), row(3)], -33)[2].svg, /LOOKING EAST/);
+  assert.ok(!/ROW SHADING/.test(sheet(mk([row(3)], 41.4), 'G-3')));
+  assert.ok(/ROW SHADING/.test(sheet(mk([row(3), row(3)], 41.4), 'G-3')));
+  assert.match(sheet(mk([row(3), row(3)], 41.4), 'S-3'), /LOOKING WEST/);
+  assert.match(sheet(mk([row(3), row(3)], -33), 'S-3'), /LOOKING EAST/);
   // a section gap other than 6 in is called out on G-1
   const odd = state({ sectionSpacing: 12 }), plan = E.buildSitePlan(odd, [row(3)]);
-  const g1 = SH.build({ project: {}, state: odd, panel: { name: 'p' }, plan: plan, struct: d, shade: null, foundationText: '', calc: { modules: 30, dcKw: 12.9, count8: 0, count10: 3, rackLb: 0 } })[0].svg;
+  const g1 = SH.build({ project: {}, state: odd, panel: { name: 'p' }, plan: plan, struct: d, shade: null, foundationText: '', calc: { modules: 30, dcKw: 12.9, count8: 0, count10: 3, rackLb: 0 } }).find(x => x.id === 'G-3').svg;
   assert.match(g1, /21'-2&quot; \(10\.0: 242 in rail \+ 12 in\)/); assert.match(g1, /ADEQUATE:/);
 });
 
@@ -575,4 +577,42 @@ test('structural: seismic, along the row, brace, sway and post reactions match h
   assert.equal(S.design(Object.assign({}, inp, { designCode: 'nonsense' })).code.id, 'IBC-2021');
   ['asce7-seismic', 'mech-cantilever', 'mech-brace', 'code-editions'].forEach(id => assert.ok(d.unverified.some(u => u.id === id), id));
   const html = S.packageHtml(d); ['Seismic coefficient Cs', 'Weak-axis bending stress', 'Force in the diagonal brace', 'Sway of the post top', 'Row-end post', 'Adopted code'].forEach(t => assert.ok(html.includes(t), t)); assert.ok(!/NaN|undefined|Infinity/.test(html));
+});
+
+test('plan set: post numbering, stake-out coordinates, standard scales, long arrays', () => {
+  const st = state({ layoutRowGap: 300 }), layout = [row(3), row(3), row(1)], plan = E.buildSitePlan(st, layout), P = SH.posts(plan);
+  /* one mark per post, numbered from the west, ends marked */
+  assert.equal(P.length, plan.postCount); assert.equal(new Set(P.map(p => p.mark)).size, P.length);
+  assert.deepEqual(P.filter(p => p.row === 1).map(p => p.mark), ['R1-P01', 'R1-P02', 'R1-P03', 'R1-P04']);
+  assert.deepEqual(P.filter(p => p.row === 1).map(p => p.type), ['end', 'interior', 'interior', 'end']); assert.deepEqual(P.filter(p => p.row === 3).map(p => p.fdn), ['F2', 'F2']);
+  /* coordinates: origin at the south-west post; east is the post station; north is the distance up to each row */
+  const sw = P.find(p => p.mark === 'R3-P01'); assert.equal(sw.eastIn, 0); assert.equal(sw.northIn, 0);
+  assert.deepEqual(P.filter(p => p.row === 1).map(p => p.eastIn), [0, 248, 496, 744]);
+  assert.ok(Math.abs(P[0].northIn - 2 * plan.pitchIn) < 1e-9); assert.ok(Math.abs(P.find(p => p.row === 2).northIn - plan.pitchIn) < 1e-9);
+  assert.deepEqual(SH.posts(null), []);
+  /* scales: the largest standard scale that fits, exact at full size and half size */
+  const f = SH.fitScale(0.25); assert.equal(f.ftPerIn, 20); assert.ok(Math.abs(f.sc - 48 / 240) < 1e-12); assert.equal(f.full, '1" = 20\''); assert.equal(f.half, '1" = 40\'');
+  assert.equal(SH.fitScale(4).full, '1" = 1\'-0"'); assert.ok(SH.fitScale(0.0001).sc > 0);
+  [0.001, 0.07, 0.3, 1.7, 5, 50].forEach(m => assert.ok(SH.fitScale(m).sc <= m || m < 0.002));
+  /* the set: the cover lists exactly the sheets produced, and each sheet says where it sits */
+  const d = S.design(sbase()), c = E.calculateProjectTotals(st, layout);
+  const mk = (pl, extra) => SH.build(Object.assign({ project: { name: 'P' }, state: st, panel: { name: 'M' }, plan: pl, struct: d, shade: null, foundationText: S.foundationText(d), bom: [{ category: 'Rails', item: 'Main rail', partNumber: 'X1', unit: 'ea', finalQty: 6 }], calc: { modules: c.totalPanels, dcKw: c.totalDcKw, count8: 0, count10: 7, rackLb: 100 } }, extra || {}));
+  const out = mk(plan), ids = out.map(x => x.id);
+  ids.forEach(id => assert.ok(sheet(out, 'G-1').includes('>' + id + '<'), id + ' is in the index')); out.forEach((x, i) => assert.ok(x.svg.includes((i + 1) + ' of ' + out.length)));
+  assert.match(sheet(out, 'S-2'), /R3-P01/); assert.match(sheet(out, 'S-2'), /Squaring check: the diagonal from R1-P01 to R3-P02 measures/); assert.match(sheet(out, 'S-5'), /Main rail/); assert.match(sheet(out, 'G-2'), /GENERAL NOTES/);
+  assert.match(sheet(out, 'S-4'), /FOUNDATION SCHEDULE/); assert.match(sheet(out, 'S-1'), /SCALE .* on 34 × 22 .* on 17 × 11/); assert.equal(out.find(x => x.id === 'S-4').scale, 'AS NOTED'); assert.ok(out.find(x => x.id === 'S-2').scale.endsWith('(34 × 22)'));
+  const diag = Math.hypot(248, 2 * plan.pitchIn); assert.ok(sheet(out, 'S-2').includes(SH.ftin(diag).replace(/"/g, '&quot;')));
+  /* a long array: the stake-out schedule continues on extra sheets and loses no post */
+  const big = E.buildSitePlan(st, Array.from({ length: 30 }, () => row(10))), bo = mk(big), cont = bo.filter(x => /^S-2\./.test(x.id));
+  assert.equal(big.postCount, 330); assert.equal(cont.length, 2);
+  const all = bo.filter(x => /^S-2/.test(x.id)).map(x => x.svg).join(''); SH.posts(big).forEach(p => assert.ok(all.includes('>' + p.mark + '<'), p.mark + ' is listed'));
+  bo.forEach(x => assert.ok(!/NaN|undefined|Infinity/.test(x.svg), x.id));
+  /* issues show in the title block and on the cover */
+  const iss = mk(plan, { issue: { rev: 'B', history: [{ rev: 'A', date: '2026-12-01', desc: 'Issued for review' }, { rev: 'B', date: '2026-12-29', desc: 'Tilt changed <x>' }] } });
+  iss.forEach(x => { assert.match(x.svg, /REV B/); assert.match(x.svg, /Issued for review/); assert.ok(!x.svg.includes('<x>')); }); assert.match(sheet(out, 'S-1'), /Not issued: working copy/);
+  /* notes follow the design */
+  const flat = t => SH.generalNotes({ struct: t, state: st, plan: plan, foundationText: S.foundationText(t) }).map(g => g.items.join(' ')).join(' ');
+  assert.match(flat(S.design(sbase({ foundationType: 'driven-pile' }))), /Drive posts plumb/); assert.match(flat(S.design(sbase({ foundationType: 'ballast' }))), /Blocks on grade are not founded below frost/);
+  assert.match(flat(S.design(sbase({ designCode: 'FBC-2023' }))), /confirm the values against ASCE 7-22/); assert.ok(!/Drive posts/.test(flat(d)));
+  assert.ok(!/inverter|breaker|conduit|wire size/i.test(flat(d)));
 });

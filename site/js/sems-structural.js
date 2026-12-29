@@ -62,6 +62,7 @@
     'aisc-bolt': { cite: 'AISC 360-16 Table J3.2 and Section J3.6 (allowable stress design, Ω = 2.00)', title: 'Bolt shear', text: 'Allowable shear per shear plane = Fnv Ab / Ω. Nominal shear stress Fnv, threads in the shear plane: A307 27 ksi; Group A (A325) 54 ksi; Group B (A490) 68 ksi.', data: { A307: 27, A325: 54, A490: 68, omega: 2 }, status: 'unverified' },
     'aci-plain': { cite: 'ACI 318-19 Section 14.5.2.1 and Table 21.2.1 (structural plain concrete)', title: 'Bending strength of unreinforced concrete', text: 'φMn = φ × 5 λ √f′c × Sm, with φ = 0.60, λ = 1.0 for normal-weight concrete and Sm the elastic section modulus.', data: { phi: 0.6, coefficient: 5 }, status: 'unverified' },
     'aci-minsteel': { cite: 'ACI 318-19 Section 24.4.3.2', title: 'Minimum shrinkage and temperature steel', text: 'Area of deformed bars not less than 0.0018 × gross concrete area, each direction.', data: 0.0018, status: 'unverified' },
+    'astm-bars': { cite: 'ASTM A615, nominal bar areas', title: 'Reinforcing bar sizes', text: 'Bar area: #4 = 0.20 sq in, #5 = 0.31 sq in, #6 = 0.44 sq in. Bars spaced not more than 18 in apart.', data: { '#4': 0.20, '#5': 0.31, '#6': 0.44, maxSpacingIn: 18 }, status: 'unverified' },
     'asce7-lrfd': { cite: 'ASCE 7-16 Section 2.3.1 (strength design)', title: 'Service to strength factor for the block', text: 'Soil pressure from the allowable-stress combinations is multiplied by 1.6 to reach strength level (a conservative single factor).', data: 1.6, status: 'unverified' },
     'asce7-seismic': { cite: 'ASCE 7-16 Sections 12.8.1.1 and 15.4, Table 15.4-2, Table 1.5-2', title: 'Seismic base shear', text: 'V = Cs W with Cs = SDS Ie / R. Nonbuilding structure not similar to buildings, all other self-supporting structures: R = 1.25. Importance factor Ie = 1.00 (Risk Category I and II), 1.25 (III), 1.50 (IV). Allowable stress design uses 0.7 E.', data: { R: 1.25, Ie: { I: 1, II: 1, III: 1.25, IV: 1.5 }, asd: 0.7 }, status: 'unverified' },
     'mech-cantilever': { cite: 'Statics of a cantilever', title: 'Sway of the post top', text: 'Deflection = P h³ / (3 E I) + M h² / (2 E I), post taken as fixed at grade, E = 29,000 ksi for steel.', data: { E: 29000 }, status: 'unverified' },
@@ -124,6 +125,17 @@
     'ASCE7-22': { label: 'ASCE 7-22', asce: '7-22' }
   };
   const BRACE_LEN_IN = 45, FRAME_EDGE_IN = 6;      /* diagonal brace length (cut sheet); depth of frame and module seen end-on (nominal) */
+
+  /* Smallest standard bar that gives the area across a face without crowding: bars at 6 to 18 in. */
+  function pickBars(areaIn2, acrossIn) {
+    const t = CODE_REGISTER['astm-bars'].data, room = Math.max(6, acrossIn - 6); let best = null;
+    ['#4', '#5', '#6'].forEach(size => {
+      if (best) return;
+      const count = Math.max(2, Math.ceil(areaIn2 / t[size]), Math.ceil(room / t.maxSpacingIn) + 1), sp = room / (count - 1);
+      if (sp >= 6 || size === '#6') best = { size: size, count: count, spacingIn: sp, areaIn2: count * t[size] };
+    });
+    return best;
+  }
 
   const CONCRETE_PCF = 150;
   /* Steel post sections (AISC Steel Construction Manual, Table 1-1). d and bf in inches, Sx in in³, wt in lb/ft, Fy in ksi. */
@@ -375,10 +387,12 @@
           const mService = Math.max(0, qS - selfPsf) * Bb * (Lb / 2) * (Lb / 2) / 2, Mu = lrfd * mService;
           const Sm = block.widthIn * hb * hb / 6, phiMn = pc.phi * pc.coefficient * Math.sqrt(fc) * Sm / 12;
           block.concrete = { fc: fc, MuLbFt: Mu, plainLbFt: phiMn, uPlain: phiMn > 0 ? Mu / phiMn : 99, asLongIn2: rho * block.widthIn * hb, asCrossIn2: rho * block.lengthIn * hb };
+          block.concrete.barsLong = pickBars(block.concrete.asLongIn2, block.widthIn); block.concrete.barsCross = pickBars(block.concrete.asCrossIn2, block.lengthIn);
           step('Foundation', 'Bending in the block (strength level)', lrfd + ' × (soil pressure − block weight) × B × (L/2)² / 2', lrfd + ' × (' + r(qS, 0) + ' − ' + r(selfPsf, 0) + ') × ' + r(Bb) + ' × ' + r(Lb / 2) + '² / 2', r(Mu, 0), 'lb-ft', 'asce7-lrfd');
           step('Foundation', 'Bending strength of the block without bars', 'φ 5 √f′c Sm,  Sm = B h² / 6', pc.phi + ' × ' + pc.coefficient + ' × √' + fc + ' × ' + r(Sm, 0) + ' / 12', r(phiMn, 0), 'lb-ft', 'aci-plain');
           step('Foundation', 'Use of the unreinforced bending strength', 'Mu / φMn', r(Mu, 0) + ' / ' + r(phiMn, 0), Math.round(block.concrete.uPlain * 100) + '%', '', 'aci-plain');
           step('Foundation', 'Least bar area, along the length / across', '0.0018 × B × h  /  0.0018 × L × h', '0.0018 × ' + block.widthIn + ' × ' + hb + '  /  0.0018 × ' + block.lengthIn + ' × ' + hb, r(block.concrete.asLongIn2) + ' / ' + r(block.concrete.asCrossIn2), 'sq in', 'aci-minsteel');
+          step('Foundation', 'Bars that give that area', 'along the length / across', '', block.concrete.barsLong.count + ' ' + block.concrete.barsLong.size + ' / ' + block.concrete.barsCross.count + ' ' + block.concrete.barsCross.size, '', 'astm-bars');
           if (block.concrete.uPlain > 1) warn.push('The block needs designed reinforcing: bending is ' + Math.round(block.concrete.uPlain * 100) + '% of what unreinforced concrete can carry. Make the block deeper, or have the engineer design the bars.');
         }
         warn.push('Bar layout and development in the block, and how the post is anchored or cast in to carry ' + r(comb.moment, 0) + ' lb-ft, are by the engineer.');
@@ -390,7 +404,7 @@
     }
 
     /* post */
-    const fb = comb.moment * 12 / POST.Sx, Fb = 0.6 * POST.Fy * 1000, post = { name: postName, Sx: POST.Sx, Fy: POST.Fy, fb: fb, Fb: Fb, u: fb / Fb, ok: fb <= Fb };
+    const fb = comb.moment * 12 / POST.Sx, Fb = 0.6 * POST.Fy * 1000, post = { name: postName, Sx: POST.Sx, Sy: POST.Sy, Ix: POST.Ix, d: POST.d, bf: POST.bf, Fy: POST.Fy, fb: fb, Fb: Fb, u: fb / Fb, ok: fb <= Fb };
     step('Post', 'Post section', postName + ': Sx = ' + POST.Sx + ' in³, Fy = ' + POST.Fy + ' ksi', '', postName, '', 'aisc-shapes');
     step('Post', 'Bending stress in the post at grade', 'M / Sx', r(comb.moment, 0) + ' × 12 / ' + POST.Sx, r(fb, 0), 'psi', 'aisc-flex');
     step('Post', 'Allowable bending stress', '0.6 Fy', '0.6 × ' + POST.Fy + ' ksi', r(Fb, 0), 'psi', 'aisc-flex');
@@ -508,5 +522,5 @@
     return h;
   }
 
-  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, FOUNDATIONS: FOUNDATIONS, CALC_REVISION: CALC_REVISION, CODES: CODES, fingerprint: fingerprint, setSignoffs: setSignoffs, effective: effective, registerList: registerList, design: design, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
+  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, FOUNDATIONS: FOUNDATIONS, CALC_REVISION: CALC_REVISION, CODES: CODES, pickBars: pickBars, fingerprint: fingerprint, setSignoffs: setSignoffs, effective: effective, registerList: registerList, design: design, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
 });
