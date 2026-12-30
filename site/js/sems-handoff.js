@@ -231,7 +231,7 @@
     const d = ST.design(sIn), lat = imp.package && imp.package.semsInputs ? imp.package.semsInputs.latitude : parseFloat(st.site && st.site.siteLatitude);
     let shade = null; try { if (lat != null && isFinite(lat) && plan.rows.length) shade = en.calcShading({ latitude: lat, tiltAngle: st.tiltAngle, panelLength: st.panelLength, rowSpacing: st.rowSpacing, layoutRowGap: st.layoutRowGap, rearShare: en.rearRowShare(plan) }); } catch (e) { shade = null; }
     let stock = null; try { stock = en.postLengthFor(st, type); } catch (e) { stock = null; }
-    const bom = []; try { const g = en.aggregateBomLines(en.generateBom(st, c)); en.CATEGORY_ORDER.forEach(k => (g[k] || []).forEach(l => bom.push({ category: l.category, item: l.item, partNumber: l.partNumber, unit: l.unit, finalQty: l.finalQty }))); } catch (e) { /* the parts list is not part of the package */ }
+    const bom = []; try { const g = en.aggregateBomLines(en.generateBom(st, c)); en.CATEGORY_ORDER.forEach(k => (g[k] || []).forEach(l => bom.push({ key: l.key, category: l.category, item: l.item, partNumber: l.partNumber, unit: l.unit, baseQty: l.baseQty, wastePct: l.wastePct, finalQty: l.finalQty, weightLb: l.weightLb, qtyBasis: l.qtyBasis }))); } catch (e) { /* the parts list is not part of the package */ }
     return {
       project: { name: st.projectName, customer: st.customerName, site: st.siteName, address: st.siteAddress, job: st.jobNumber, by: st.preparedBy, date: st.projectDate },
       state: st, panel: { name: imp.moduleName || 'Custom module' }, plan: plan, struct: d, shade: shade, foundationText: ST.foundationText(d),

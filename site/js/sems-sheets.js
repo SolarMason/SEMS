@@ -729,17 +729,58 @@
   }
 
   /* ───────── S-5 bill of materials ───────── */
+  /* Material and finish as printed on the SEMS cut sheets in site/docs, and where each part appears in this set.
+     A part whose cut sheet was not read for this table says "see cut sheet"; nothing here is assumed. */
+  const AL = '6061 or 6005A aluminium, mill finish';
+  const PART_NOTES = {
+    post125: ['Steel ASTM A992, mill finish', '1/S-4, 3/S-4'], post150: ['Steel ASTM A992, mill finish', '1/S-4, 3/S-4'], postCustom: ['By the engineer', '1/S-4, 3/S-4'],
+    journalKit: ['Journals galvanized; ½"-13 Grade 5 bolts, zinc coated', '2/S-4, 5/S-4 (C2)'], diagBrace: ['Steel A36, galvanized, 2 × 2 × 3/16 tube', '2/S-4 (C4)'], diagBraceMount: ['Steel A36, galvanized', '2/S-4 (C3)'],
+    assemblyBracket: [AL, 'S-1'], bearingRail: [AL + ', 2 × 4 tube', 'S-1, S-3'], mainRail8: [AL + ', 2 × 4 tube', 'S-1'], mainRail10: [AL + ', 2 × 4 tube', 'S-1'],
+    midRail8: ['See cut sheet', 'S-1'], midRail10: ['See cut sheet', 'S-1'], sideRail: ['See cut sheet', 'S-1'],
+    endPoleHardware: ['1"-8 × 9" Grade 8 bolt and top lock nut, zinc finish', '5/S-4 (C1)'], midPoleHardware: ['1"-8 × 12" Grade 8 bolt and top lock nut, zinc finish', '5/S-4 (C1)'],
+    rackAssyHardware: ['⅜"-16 Grade 5 bolts, lock washers, lock nuts, zinc coated', 'S-1'], sideRailHardware: ['See cut sheet', 'S-1'], spacerKit: ['UHMW spacers, 2 in diameter', '5/S-4'],
+    strutMtgKit: ['Grade 5 and Grade 8 bolts, lock nuts, UHMW spacers, zinc coated', '2/S-4 (C3, C4)'], modules: ['By others', 'S-1']
+  };
   function sheetBom(m) {
-    const lines = m.bom || []; let s = T(AX, AY + 4, 'BILL OF MATERIALS', { size: 15, weight: 800, fill: BLUE });
+    const lines = m.bom || [], d = m.struct; let s = T(AX, AY + 4, 'BILL OF MATERIALS', { size: 15, weight: 800, fill: BLUE });
     if (!lines.length) return s + T(AX, AY + 40, 'The parts list is not available.', { size: 12 });
-    const two = lines.length > 40, tw = two ? Math.floor((AW - 16) / 2) : Math.min(AW, 980), cols = [Math.round(tw * 0.17), Math.round(tw * 0.41), Math.round(tw * 0.2), Math.round(tw * 0.08), tw - Math.round(tw * 0.17) - Math.round(tw * 0.41) - Math.round(tw * 0.2) - Math.round(tw * 0.08)];
-    const rows = lines.map(l => [l.category || '', l.item || '', l.partNumber || '—', l.unit || 'ea', n(l.finalQty)]), head = ['Category', 'Item', 'Part number', 'Unit', 'Quantity'], per = two ? Math.ceil(rows.length / 2) : rows.length;
-    const t1 = table(AX, AY + 24, cols, rows.slice(0, per), { title: 'PARTS' + (two ? ' (1 of 2)' : ''), head: head, size: 10, bold: [4] }); s += t1.svg;
-    let endY = AY + 24 + t1.h;
-    if (two) { const t2 = table(AX + tw + 16, AY + 24, cols, rows.slice(per), { title: 'PARTS (2 of 2)', head: head, size: 10, bold: [4] }); s += t2.svg; endY = Math.max(endY, AY + 24 + t2.h); }
-    const notes = ['Quantities include the waste allowance set in the configurator' + (m.state.wasteFactor ? ' (' + m.state.wasteFactor + '%)' : '') + '.', 'Total racking weight ' + (m.calc.rackLb ? n(m.calc.rackLb) + ' lb' : 'not available') + ', without modules or concrete.',
-      'Modules are listed for quantity only. Electrical parts are not part of this set.', 'Order against SEMS part numbers. Where a part number shows "—", confirm it with SEMS before ordering.'];
-    notes.forEach((x, i) => { s += T(AX, Math.min(endY + 26, AY + AH - 60) + i * 14, (i + 1) + '.  ' + x, { size: 10, fill: SOFT }); });
+    const rich = lines.some(l => l.key), basis = { sheet: 'cut sheet', layout: 'layout', assumed: 'ASSUMED' };
+    const cols = [30, 112, 226, 100, 262, 34, 52, 44, 58, 68, 78, 0]; cols[11] = AW - cols.reduce((a, b) => a + b, 0);
+    const head = ['No.', 'Category', 'Item', 'Part number', 'Material and finish (SEMS cut sheet)', 'Unit', 'Net qty', 'Waste', 'Order qty', 'Weight, lb', 'Qty from', 'Shown at; remarks'];
+    let lbKnown = 0, lbMissing = 0, confirm = 0;
+    const rows = lines.map((l, i) => {
+      const pn = PART_NOTES[l.key] || ['—', ''], pending = !l.partNumber || l.partNumber === '—', sems = l.key !== 'modules';
+      if (sems) { if (l.weightLb > 0) lbKnown += l.weightLb; else lbMissing++; }
+      const rem = [pn[1], l.qtyBasis === 'assumed' ? 'confirm quantity with SEMS' : '', pending ? 'part number not published' : ''].filter(Boolean).join('; '); if (l.qtyBasis === 'assumed' || pending) confirm++;
+      return [String(i + 1), l.category || '', l.item || '', l.partNumber || '—', rich ? pn[0] : '—', l.unit || 'ea', l.baseQty != null ? n(l.baseQty) : '—', l.wastePct ? l.wastePct + '%' : '—', n(l.finalQty), l.weightLb > 0 ? n(l.weightLb) : '—', basis[l.qtyBasis] || '—', rem];
+    });
+    const size = rows.length > 34 ? 8.5 : 9.5, t1 = table(AX, AY + 24, cols, rows, { title: 'PARTS: SEMS AVANS RACKING, ' + n(m.calc.modules) + ' MODULES, ' + n(m.posts ? m.posts.length : 0) + ' POSTS', head: head, size: size, bold: [8] }); s += t1.svg;
+    let y = AY + 24 + t1.h + 14; const half = Math.floor((AW - 16) / 2), put = (x, y0, title, cols2, rows2, o) => { const q = table(x, y0, cols2, rows2, Object.assign({ title: title, size: 9.5 }, o || {})); s += q.svg; return q.h; };
+    /* what the count is based on, and what is not a SEMS part */
+    const nEnd = m.posts ? m.posts.filter(p => p.type === 'end').length : 0, nPost = m.posts ? m.posts.length : 0, a = Math.round(half * 0.5);
+    const h1 = put(AX, y, 'BASIS OF THE COUNT', [a, half - a], [['Modules', n(m.calc.modules) + (m.calc.dcKw ? ' (' + n(m.calc.dcKw, 1) + ' kW DC)' : '')], ['Avans sections', [m.calc.count10 ? n(m.calc.count10) + ' × 10.0' : '', m.calc.count8 ? n(m.calc.count8) + ' × 8.0' : ''].filter(Boolean).join(', ') || '—'], ['Rows', n(m.plan && m.plan.rows ? m.plan.rows.length : 0)],
+      ['Posts (see S-2)', n(nPost) + ': ' + n(nPost - nEnd) + ' interior, ' + n(nEnd) + ' row-end'], ['Waste allowance', (m.state.wasteFactor ? m.state.wasteFactor + '%' : 'none') + ' on parts marked in the Waste column'],
+      ['Weight of the listed SEMS parts', n(Math.round(lbKnown)) + ' lb' + (lbMissing ? ', not counting ' + lbMissing + ' line' + (lbMissing === 1 ? '' : 's') + ' with no published weight' : '')]], { bold: [1] });
+    let fr = [['Foundations are not SEMS parts', 'Supplied and built by the contractor to S-3 and S-4']];
+    if (d) {
+      const t = d.foundation.type, q = d.pier || d.block;
+      fr = [['Foundation', n(nPost) + ' × ' + m.foundationText]];
+      if ((t === 'concrete-pier' || t === 'ballast') && q) fr.push(['Concrete, f′c = ' + n(d.foundation.concretePsi) + ' psi', n(q.cuYd, 2) + ' cu yd each, ' + n(q.cuYd * nPost, 1) + ' cu yd in all (no waste included)']);
+      if (t === 'ballast' && d.block.concrete && d.block.concrete.barsLong) { const c = d.block.concrete; fr.push(['Reinforcing, ASTM A615 Grade 60', 'per block: ' + (2 * c.barsLong.count) + ' ' + c.barsLong.size + ' along, ' + c.barsCross.count + ' ' + c.barsCross.size + ' across; ' + n(nPost) + ' blocks. Bar lengths by the detailer']); }
+      if (t === 'ground-screw') fr.push(['Ground screws', n(nPost) + ', a rated product chosen to the reactions on S-4']);
+      if (t === 'driven-pile') fr.push(['Driven posts', 'No concrete. Post length includes the embedment on S-3']);
+      if (m.stockPostFt) fr.push(['Post length ordered', m.stockPostFt + ' ft stock; check against the length on S-3']);
+      fr.push(['Supplied by', 'The contractor. Not SEMS parts']);
+    }
+    const h2 = put(AX + half + 16, y, 'FOUNDATION MATERIALS (by the contractor)', [a, half - a], fr, { bold: [1] });
+    y += Math.max(h1, h2) + 22;
+    s += T(AX, y, 'NOTES', { size: 11, weight: 800, fill: BLUE });
+    ['Order SEMS parts by part number. "Part number not published" and "confirm quantity" lines (' + confirm + ' on this sheet) must be confirmed with SEMS before ordering.',
+      '"Qty from": cut sheet = the quantity per kit printed on the SEMS cut sheet; layout = counted from this layout (one journal kit, brace, brace mount and strut kit per post); ASSUMED = no published rule.',
+      'Material and finish are as printed on the SEMS cut sheets. "See cut sheet" means that sheet was not read for this table. The W6x9 post is listed as mill finish: the engineer shall specify its corrosion protection.',
+      'Modules are listed for quantity only and are supplied by others. Electrical parts, wiring, grounding conductors and their design are not part of this set.',
+      'Quantities follow the layout on S-1 and S-2. If the layout changes, this sheet is recalculated; do not order from a superseded issue.'
+    ].forEach((x, i) => { wrap(x, AW - 30, 10).forEach((q, k) => { y += 14; s += (k ? '' : T(AX, y, (i + 1) + '.', { size: 10, weight: 700 })) + T(AX + 18, y, q, { size: 10 }); }); y += 3; });
     return s;
   }
 

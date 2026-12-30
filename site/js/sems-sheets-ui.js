@@ -42,7 +42,7 @@
       project: { name: state.projectName, customer: state.customerName, site: state.siteName, address: state.siteAddress, job: state.jobNumber, by: state.preparedBy, date: state.projectDate },
       state: state, panel: { name: panel ? panel.manufacturer + ' ' + panel.model : 'Custom module' }, plan: plan, struct: d, shade: shade,
       foundationText: d ? SEMSStruct.foundationText(d) : '', stockPostFt: d && d.foundation.type !== 'ballast' && d.foundation.type !== 'ground-screw' ? stock : null,
-      bom: (function () { try { const g = aggregateBomLines(generateBom(state, calc)), out = []; CATEGORY_ORDER.forEach(c => (g[c] || []).forEach(l => out.push({ category: l.category, item: l.item, partNumber: l.partNumber, unit: l.unit, finalQty: l.finalQty }))); return out; } catch (e) { return []; } })(),
+      bom: (function () { try { const g = aggregateBomLines(generateBom(state, calc)), out = []; CATEGORY_ORDER.forEach(c => (g[c] || []).forEach(l => out.push({ key: l.key, category: l.category, item: l.item, partNumber: l.partNumber, unit: l.unit, baseQty: l.baseQty, wastePct: l.wastePct, finalQty: l.finalQty, weightLb: l.weightLb, qtyBasis: l.qtyBasis }))); return out; } catch (e) { return []; } })(),
       calc: { modules: calc.totalPanels, dcKw: calc.totalDcKw, count8: calc.count8, count10: calc.count10, rackLb: rackLb }
     };
   }

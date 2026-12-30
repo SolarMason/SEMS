@@ -290,3 +290,14 @@ test('hand-off: the last card on the page sends to the Solar Mason design studio
   const at = page.indexOf('id="card-handoff"'), end = page.indexOf('<!-- /config-container -->');
   assert.ok(at > 0 && at < end); assert.equal((page.slice(at, end).match(/class="cfg-card[ "]/g) || []).length, 0, 'no card comes after the hand-off card');
 });
+
+test('plan set: the bill of materials S-5 gives material, weight, quantity basis and where each part is shown', () => {
+  const SH = require('../site/js/sems-sheets.js');
+  ['concrete-pier', 'ballast', 'ground-screw', 'driven-pile'].forEach(ft => {
+    const m = H.modelFrom(fresh({ foundationType: ft })), s5 = SH.build(m).find(x => x.id === 'S-5').svg;
+    ['Material and finish (SEMS cut sheet)', 'Net qty', 'Order qty', 'Qty from', 'BASIS OF THE COUNT', 'FOUNDATION MATERIALS (by the contractor)', 'Steel ASTM A992, mill finish', '6061 or 6005A aluminium', '5/S-4 (C1)', 'part number not published', 'supplied by others'].forEach(t => assert.ok(s5.includes(t), ft + ': ' + t));
+    assert.ok(m.bom.every(l => l.key && l.baseQty > 0 && l.finalQty >= l.baseQty), 'every line carries its key and both quantities');
+    assert.doesNotMatch(s5, /inverter|conductor size|breaker/i, 'no electrical content');
+  });
+  assert.match(SH.build(H.modelFrom(fresh({ foundationType: 'ballast' }))).find(x => x.id === 'S-5').svg, /Reinforcing, ASTM A615 Grade 60/);
+});

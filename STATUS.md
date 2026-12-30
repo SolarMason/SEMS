@@ -141,6 +141,12 @@ materials, **C-1 (and C-2) Calculation summary and code value trace**, then the 
   connection schedule C1 to C4 with part numbers, bolt sizes and grades as printed on the SEMS cut sheets in
   `site/docs`, the foundation schedule, design reactions, member checks, concrete quantities, and six detail notes.
   Checked by rendering the sheet for all four foundation types and looking at it, and by a test.
+- Sheet S-5 (bill of materials) was redrawn on Dec 29 2026: item numbers, material and finish as printed on the
+  SEMS cut sheets, net quantity, waste, order quantity, weight, where each quantity comes from (cut sheet, layout
+  or assumed), the detail where each part is shown, the basis of the count, and foundation materials by the
+  contractor (concrete volume, block reinforcing). Checked by rendering and by a test. Not on it: material for the
+  mid rail, side rail and side rail hardware (their cut sheets were not read: "See cut sheet"); weights for kits
+  and clamps (not published); five lines have no published part number.
 - What S-4 still does not have, stated on the sheet: no check of bolt bearing or tear-out, the journal, the brace
   mount and its bolts, welds or torsion ("Not checked here"); tightening torque (not on the cut sheets); the height
   of the pivot bolt above the post top and the brace pin positions are nominal; post anchorage into a ballast block
