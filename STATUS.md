@@ -141,6 +141,10 @@ materials, **C-1 (and C-2) Calculation summary and code value trace**, then the 
   connection schedule C1 to C4 with part numbers, bolt sizes and grades as printed on the SEMS cut sheets in
   `site/docs`, the foundation schedule, design reactions, member checks, concrete quantities, and six detail notes.
   Checked by rendering the sheet for all four foundation types and looking at it, and by a test.
+- Sheet S-1 (array plan) gained, on Dec 29 2026, a legend, six plan notes, a section mark A tied to S-3 and a detail
+  mark tied to S-4. It states what a permit site plan needs and this sheet does not have: property lines, setbacks,
+  easements, access, existing structures, underground utilities, grading and drainage. Those cannot be generated
+  from the configurator's inputs; the engineer or surveyor adds them.
 - Sheet S-5 (bill of materials) was redrawn on Dec 29 2026: item numbers, material and finish as printed on the
   SEMS cut sheets, net quantity, waste, order quantity, weight, where each quantity comes from (cut sheet, layout
   or assumed), the detail where each part is shown, the basis of the count, and foundation materials by the

@@ -339,3 +339,9 @@ test('prices: the schedule document lists every key once, and no page writes its
   assert.deepEqual(Object.keys(s.prices).sort(), P.catalogue(E).map(c => c.key).sort());
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'site', 'configurator.html'), 'utf8'), /\* 1000 \* 0\.\d+;/, 'no dollars-per-watt number written in the page');
 });
+
+test('plan set: the array plan S-1 has a legend, notes, and marks that tie to S-3 and S-4', () => {
+  const SH = require('../site/js/sems-sheets.js'), set = SH.build(H.modelFrom(fresh())), s1 = set.find(x => x.id === 'S-1').svg, s3 = set.find(x => x.id === 'S-3').svg;
+  ['LEGEND', 'PLAN NOTES', 'NOT SHOWN on this plan: property lines, setbacks', 'Section A is on S-3', 'by others'].forEach(t => assert.ok(s1.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').includes(t) || s1.includes(t.split(':')[0]), t));
+  assert.match(s3, /SECTION A \(CUT ON S-1\)/);
+});

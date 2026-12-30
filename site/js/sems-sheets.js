@@ -320,7 +320,7 @@
     for (let k = 0; k < per; k++) stnRows.push([String(k + 1), ftin(stn[k]), k + per < stn.length ? String(k + per + 1) : '', k + per < stn.length ? ftin(stn[k + per]) : '']);
     const stnCols = [50, 100, 50, 100], stnHead = ['Post', 'From west post', 'Post', 'From west post'];
     const tblH = Math.max(table(0, 0, schedCols, schedRows, { title: 'x', head: schedHead, size: 10 }).h, table(0, 0, stnCols, stnRows, { title: 'x', head: stnHead, size: 10 }).h);
-    const schedY = AY + AH - tblH, dw = AW - 190, dh = schedY - AY - 190;
+    const PANEL_W = 292, schedY = AY + AH - tblH, dw = AW - 190 - PANEL_W - 16, dh = schedY - AY - 190;
     const f = fitScale(Math.min(dw / pl.widthIn, dh / pl.depthIn)), sc = f.sc, ox = AX + 90 + (dw - pl.widthIn * sc) / 2, oy = AY + 80 + (dh - pl.depthIn * sc) / 2;
     m._scale = f.full + ' (34 × 22)';
     const X = v => ox + v * sc, Y = v => oy + v * sc;
@@ -349,6 +349,27 @@
     }
     s += T(X(0), Y(pl.depthIn) + 20, 'Table depth on the ground ' + ftin(pl.tableDepthIn) + ' (' + ftin(pl.tableSlopeIn) + ' up the slope at ' + st.tiltAngle + '°). Low edge faces ' + (m.shade && m.shade.hemisphere === 'south' ? 'north' : 'south') + '.', { size: 10, fill: SOFT });
     s += T(X(0), Y(pl.depthIn) + 36, n(pl.moduleCount) + ' modules · ' + n(pl.sectionCount) + ' sections · ' + n(pl.postCount) + ' posts (red) · footprint ' + n(pl.footprintSqFt) + ' sq ft (' + n(pl.acres, 2) + ' acres)', { size: 10, fill: SOFT });
+    /* section and detail marks: where the other sheets cut this plan */
+    { const s0 = r0.sections[0], cxm = X(s0.xIn + s0.widthIn * 0.5), yt = Y(r0.yIn), ybm = Y(r0.yIn + r0.depthIn), room = pl.rows.length < 2 || pl.rowGapIn * sc > 52;
+      if (room) s += L(cxm, yt - 6, cxm, ybm + 12, { w: 1, dash: '12 3 3 3' }) + '<polygon points="' + [cxm - 9, ybm + 4, cxm, ybm + 8, cxm, ybm].map(v => v.toFixed(1)).join(' ') + '" fill="' + INK + '"/>' + callout(cxm, ybm + 26, 'A', 'S-3');
+      s += callout(X(0) - 40, Y(r0.yIn + r0.depthIn / 2) - 30, 4, 'S-4', X(0) - 3, Y(r0.yIn + r0.depthIn / 2) - 3); }
+    /* legend and plan notes */
+    { const x0 = AX + AW - PANEL_W, w = PANEL_W; let y = AY + 24;
+      s += R(x0, y, w, 20, { fill: BLUE, stroke: BLUE }) + T(x0 + 5, y + 14, 'LEGEND', { size: 11, weight: 700, fill: '#fff' }); y += 20;
+      const leg = [[q => '<circle cx="' + (x0 + 22) + '" cy="' + q + '" r="4" fill="' + RED + '"/>', 'Post and foundation. Marks and coordinates on S-2'],
+        [q => R(x0 + 8, q - 7, 28, 14, { stroke: SOFT, w: 0.6, dash: '3 2' }), 'Rail frame of one Avans section'], [q => R(x0 + 8, q - 7, 28, 14, { fill: '#dbe7f5', stroke: BLUE, w: 0.8 }), 'Modules, two up the slope'],
+        [q => L(x0 + 8, q, x0 + 36, q, { w: 0.8, stroke: RED }), 'Clear distance between rows'], [q => callout(x0 + 22, q, 'A', 'S-3'), 'Section, drawn on the sheet named'], [q => callout(x0 + 22, q, 4, 'S-4'), 'Detail, drawn on the sheet named']];
+      const y0 = y; leg.forEach((g, i) => { const q = y + (i >= 4 ? 18 : 13); s += g[0](q) + T(x0 + 46, q + 3.5, g[1], { size: 9.5 }); y += i >= 4 ? 34 : 26; });
+      s += R(x0, y0, w, y - y0, { stroke: SOFT, w: 0.6 }); y += 14;
+      s += R(x0, y, w, 20, { fill: BLUE, stroke: BLUE }) + T(x0 + 5, y + 14, 'PLAN NOTES', { size: 11, weight: 700, fill: '#fff' }); y += 20; const y1 = y; y += 4;
+      ['Post numbers, stake-out coordinates and foundation marks are on S-2. Section A is on S-3. Details are on S-4.',
+        'Rows run east to west. The low edge faces ' + (m.shade && m.shade.hemisphere === 'south' ? 'north' : 'south') + '. Tilt ' + st.tiltAngle + '°. Dimensions are to post centres.',
+        'Post spacing is the main rail length plus ' + ftin(pl.sectionGapIn) + '. Row pitch is ' + ftin(pl.pitchIn) + ' front edge to front edge.',
+        'NOT SHOWN on this plan: property lines, setbacks, easements, access, fences, existing structures, underground utilities, grading and drainage. The engineer or surveyor shall add the site information the building official requires.',
+        'Electrical equipment, trenches and conduit are by others and are not shown.',
+        'Verify the layout on site before setting out. Report any conflict to the engineer.'
+      ].forEach((x, i) => { wrap(x, w - 34, 9.5).forEach((q, k) => { y += 12.5; s += (k ? '' : T(x0 + 6, y, (i + 1) + '.', { size: 9.5, weight: 700 })) + T(x0 + 22, y, q, { size: 9.5 }); }); y += 4; });
+      s += R(x0, y1, w, y - y1 + 4, { stroke: SOFT, w: 0.6 }); }
     s += northArrow(AX + 34, AY + 40) + scaleBar(AX + 10, schedY - 44, f);
     s += T(AX, AY + 4, 'ARRAY PLAN', { size: 15, weight: 800, fill: BLUE });
     s += table(AX, schedY, schedCols, schedRows, { title: 'ROW SCHEDULE', head: schedHead, size: 10 }).svg;
@@ -365,7 +386,7 @@
     m._scale = f.full + ' (34 × 22)';
     const gx = AX + 150, gy = AY + 60 + top * sc + 20;                  /* ground line; x of the low edge */
     const X = v => gx + v * sc, Y = v => gy - v * sc, px = depthOnGround / 2;
-    s += T(AX, AY + 4, 'SECTION THROUGH A TABLE, LOOKING ' + (m.shade && m.shade.hemisphere === 'south' ? 'EAST' : 'WEST'), { size: 15, weight: 800, fill: BLUE });
+    s += T(AX, AY + 4, 'SECTION A (CUT ON S-1): THROUGH A TABLE, LOOKING ' + (m.shade && m.shade.hemisphere === 'south' ? 'EAST' : 'WEST'), { size: 15, weight: 800, fill: BLUE });
     s += hatchGround(AX + 30, AX + dw + 60, gy);
     /* foundation */
     if (blk) {
