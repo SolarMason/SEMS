@@ -444,6 +444,10 @@
       /* short red arrows at the pivot; the values are in the DESIGN LOADS table on this sheet */
       const fx = X(px), fy = Y(piv);
       s += arrow(fx - 64, fy, fx - 34, fy) + arrow(fx, fy - 10, fx, fy - 36);
+      s += T(fx - 50, fy + 13, 'H', { size: 10, weight: 700, fill: RED, anchor: 'middle' }) + T(fx, fy - 41, 'V', { size: 10, weight: 700, fill: RED, anchor: 'middle' });
+      /* what the parts are */
+      if (slope * sc > 260) s += T(ax + (bx - ax) * 0.76 + ux * 0.42, ay + (by - ay) * 0.76 + uy * 0.42, 'PV MODULES ON AVANS FRAME', { size: 8.5, weight: 600, anchor: 'middle', rot: -st.tiltAngle, fill: SOFT });
+      s += T(AX + dw + 56, gy - 5, 'FINISHED GRADE', { size: 8.5, weight: 600, fill: SOFT, anchor: 'end' });
       if (blk) s += callout(X(px - blk.lengthIn / 2) - 34, gy + 84, 1, 'S-4', X(px - blk.lengthIn / 2), gy + 2);
       else s += callout(X(px) + Math.max(wIn / 2 * sc, 8) + 150, Y(-embed * 0.8), 1, 'S-4', X(px) + (isPier ? wIn / 2 * sc : 2), Y(-embed * 0.8));
     }
@@ -494,7 +498,16 @@
       else put('FOUNDATION: ' + d.foundation.label.toUpperCase(), [a, tw - a], [['Each foundation must resist', m.foundationText], ['Moment at grade', n(d.comb.moment) + ' lb-ft']], { bold: [1] });
       if (d.block && d.blockOptions.length) put('BLOCKS ' + d.block.widthIn + ' IN WIDE THAT PASS', [Math.round(tw * 0.22), Math.round(tw * 0.2), Math.round(tw * 0.3), tw - Math.round(tw * 0.22) - Math.round(tw * 0.2) - Math.round(tw * 0.3)], d.blockOptions.map(o => [o.lengthIn + ' in', o.heightIn + ' in', n(o.weightLb) + ' lb · ' + n(o.cuYd, 2) + ' cu yd', o.governs]), { head: ['Length', 'Height', 'Weight · volume', 'Governed by'] });
       if (d.pierOptions.length) put('PIER SIZES THAT PASS', [Math.round(tw * 0.22), Math.round(tw * 0.2), Math.round(tw * 0.26), tw - Math.round(tw * 0.22) - Math.round(tw * 0.2) - Math.round(tw * 0.26)], d.pierOptions.map(o => [o.diaIn + ' in', o.depthFt + ' ft', n(o.cuYd, 2) + ' cu yd', o.governs]), { head: ['Diameter', 'Depth', 'Concrete each', 'Governed by'] });
-      put('POST SECTIONS IN BENDING', [Math.round(tw * 0.34), Math.round(tw * 0.26), tw - Math.round(tw * 0.34) - Math.round(tw * 0.26)], d.postOptions.map(o => [o.name + (o.name === d.post.name ? ' (selected)' : ''), o.wt + ' lb/ft', pct(o.u) + (o.u > 1 ? ' overstressed' : '')]), { head: ['Section', 'Weight', 'Use of capacity'] });
+      put('POST SECTIONS IN BENDING (unbraced ' + (d.post.unbracedFt != null ? n(d.post.unbracedFt, 2) + ' ft' : 'height') + ', buckling included)', [Math.round(tw * 0.34), Math.round(tw * 0.26), tw - Math.round(tw * 0.34) - Math.round(tw * 0.26)], d.postOptions.map(o => [o.name + (o.name === d.post.name ? ' (selected)' : ''), o.wt + ' lb/ft', pct(o.u) + (o.u > 1 ? ' overstressed' : '')]), { head: ['Section', 'Weight', 'Use of capacity'] });
+      /* section notes, as many as fit under the tables */
+      { const notes = ['Section A is cut on S-1 through an interior post. Row-end posts carry half the load on the same foundation.',
+          'Red arrows: design forces on one interior post at the pivot, allowable stress. H = ' + n(d.comb.lateral) + ' lb. V = ' + n(d.comb.uplift) + ' lb up or ' + n(d.comb.down) + ' lb down.',
+          'Foundation: detail 1 on S-4. Pivot, brace and post top: details 2 and 5 on S-4. Post numbers: S-2. Every number is traced on C-1.',
+          'Grade is drawn level. On sloping ground keep the low-edge clearance and the ' + (d.block ? 'bearing' : 'embedment') + ' shown at every post.',
+          'Wind cases A and B in both directions are from ASCE 7-16 Figure 27.3-4. The largest of each effect is used.'];
+        let k = notes.length; const mk = q => table(tx, ty, [22, tw - 22], notes.slice(0, q).map((x, i) => [String(i + 1), x]), { title: 'SECTION NOTES', size: 9, bold: [0] });
+        while (k > 0 && ty + mk(k).h > AY + AH) k--;
+        if (k > 0) { const q = mk(k); s += q.svg; ty += q.h + 12; } }
     }
     return s;
   }

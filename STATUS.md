@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 102 of 102 pass (`node --test tests/`). |
+| Tests | 103 of 103 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -296,6 +296,17 @@ an electrical design riding along: 0 differences each.
   and a failing foundation raised no note. It now prints a note naming what is overstressed.
 - Step numbers run in the order shown, 1 to the end with no gaps, and each topic keeps its steps together.
   The trace table on C-1 and the hand-off package carry the same numbers. Tested for all four foundation types.
+
+## 9. S-3 section sheet (Dec 29 2026, night)
+
+- Added to the drawing: FINISHED GRADE label, PV MODULES ON AVANS FRAME label, and H and V letters on the
+  red force arrows.
+- Added a SECTION NOTES table (five notes): where the section is cut and row-end posts, what the arrows
+  are with their values, cross-references to S-2, S-4 and C-1, level grade assumption, wind cases used.
+- The post table heading now states the unbraced length and that buckling is included.
+- Rendered and looked at for all four foundation types. Left as is: on the row-to-row view the dashed
+  sun line crosses the "clear" dimension text.
+- Not changed: no engineering value. The sheet stays PRELIMINARY.
 
 ## Still open from before
 

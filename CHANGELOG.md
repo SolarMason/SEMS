@@ -1,5 +1,9 @@
 # Changelog
 
+## S-3 section sheet
+
+- Section notes, labelled force arrows, grade and module labels; post table states the unbraced length.
+
 ## Calculation sheets
 
 - Steps are numbered; notes, warnings and unchecked items are printed in full; the empty last sheet is gone.

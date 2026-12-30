@@ -394,3 +394,15 @@ test('a foundation that fails says so in the notes, with what is overstressed', 
   assert.equal(d.pier.ok, false); assert.ok(d.warnings.some(w => /foundation is NOT ADEQUATE.*bearing \d+%/.test(w)));
   const ok = H.modelFrom(fresh()).struct; assert.equal(ok.pier.ok, true); assert.ok(!ok.warnings.some(w => /NOT ADEQUATE/.test(w)));
 });
+
+test('S-3: every foundation type gets section notes, labelled forces, and the buckling length on the post table', () => {
+  const SH = require('../site/js/sems-sheets.js');
+  ['concrete-pier', 'driven-pile', 'ground-screw', 'ballast'].forEach(ft => {
+    const m = H.modelFrom(fresh({ foundationType: ft })), s3 = SH.build(m).find(x => x.id === 'S-3').svg, txt = s3.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(txt, /SECTION NOTES/, ft); assert.match(txt, /FINISHED GRADE/, ft);
+    assert.match(txt, /Wind cases A and B in both directions/, ft + ': all five notes fit');
+    assert.match(txt, /POST SECTIONS IN BENDING \(unbraced [\d.]+ ft, buckling included\)/, ft);
+    assert.ok(txt.indexOf('H = ' + Math.round(m.struct.comb.lateral).toLocaleString('en-US') + ' lb') > 0, ft + ': the note gives the lateral force');
+    assert.match(s3, /PRELIMINARY/, ft);
+  });
+});
