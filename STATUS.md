@@ -440,3 +440,17 @@ SEMS 3D engine in its main view. This section is the SEMS half.
   a breaking change, and are in the root Next.js app, which is not deployed.
 - `npm run lint` stops at an interactive setup prompt: the repo has no ESLint config.
 - `README.md` still describes the Next.js app as the site. Left alone because `mission-readme` edits it.
+
+## 19. 3D view: a site photo on the ground (Dec 30 2026)
+
+For the Solar Mason design studio, which shows the SEMS 3D view for every ground mount (section 18).
+
+- **Added** to `site/js/sems-view3d.js`: `view.ground(...)` lays a north-up picture of the site flat on the ground, the lawn stays
+  around it, and `view.ground(null)` takes it away. `SEMSView3D.webMapTile(lat, extentM)` gives the zoom and the ground size of a
+  square web-map picture that covers a site. `state().ground` says `photo` or `lawn`.
+- **SEMS fetches nothing.** The host page supplies the picture (the design studio uses the map service it already uses).
+- **Limits, stated in the view's note:** flat only (the engine has no terrain, so a sloping site is drawn level), and the photo is
+  not survey-accurate. The PRELIMINARY / human engineer review line is unchanged.
+- **Not changed:** the configurator and its own 3D view; any structural constant.
+- **Checked:** `node --test tests/` 116 of 116 pass (one new test for the picture sizing). Drawing the photo is checked in the
+  design studio's browser test, at desktop and phone size, and looked at from above against the map.
