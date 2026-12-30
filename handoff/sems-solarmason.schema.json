@@ -373,6 +373,10 @@
             "portrait",
             "landscape"
           ]
+        },
+        "origin": {
+          "$ref": "#/$defs/origin",
+          "description": "Origin of the module. Since 2.2."
         }
       },
       "required": [
@@ -1689,6 +1693,10 @@
               "additionalProperties": false
             }
           ]
+        },
+        "origin": {
+          "$ref": "#/$defs/origin",
+          "description": "Origin of the SEMS racking parts. Since 2.2."
         }
       },
       "required": [
@@ -2374,6 +2382,40 @@
       "required": [
         "currency",
         "sources"
+      ],
+      "additionalProperties": false
+    },
+    "origin": {
+      "type": "object",
+      "description": "Where an item is made. Shared by SEMS and Solar Mason for every part, module, inverter and other equipment. usMade is true only when the basis is written down; null means not recorded, and not recorded is never treated as US-made. The USA-made filter in both apps shows only items with usMade true.",
+      "properties": {
+        "country": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "ISO 3166-1 alpha-2 country of manufacture, or null when not recorded."
+        },
+        "usMade": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "description": "What the claim rests on: for example the maker's country-of-origin statement, or SEMS statement with its date."
+        }
+      },
+      "required": [
+        "country",
+        "usMade",
+        "basis"
       ],
       "additionalProperties": false
     }

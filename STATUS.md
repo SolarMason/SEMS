@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 90 of 90 pass (`node --test tests/`). |
+| Tests | 94 of 94 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -160,7 +160,7 @@ materials, **C-1 (and C-2) Calculation summary and code value trace**, then the 
 
 | | |
 |---|---|
-| Schema | `handoff/sems-solarmason.schema.json` (version 2.1.0, owned by SEMS) |
+| Schema | `handoff/sems-solarmason.schema.json` (version 2.2.0, owned by SEMS) |
 | Spec | `handoff/README.md` |
 | Export | Configurator button "Send to Solar Mason for electrical" (last control on the page), or `node handoff/sems-handoff-cli.js export <project.json> -o <package.json>` |
 | Import | Configurator button "Open a hand-off package", or `node handoff/sems-handoff-cli.js import <package.json>` |
@@ -203,6 +203,27 @@ an electrical design riding along: 0 differences each.
 - **Solar Mason does not read either price source yet.** "The same number in both apps" holds only once it does.
 - **Labour, overhead, contingency and foundation rates** on the rough cost card stay on the admin page (decided by Noel Dec 29 2026).
 - **Vocabulary gaps** (`geometry` should be `array`, `members` should be `racking`, and others) are listed in the document and left for schema 3.0, because renaming breaks readers.
+
+## 5. Site-wide prices, USA-made filter, guidance feed (direction of Dec 29 2026, evening)
+
+| | |
+|---|---|
+| Prices site-wide | Every SEMS page that shows a price reads the one schedule. A hardcoded $0.95 per watt fallback in the configurator was removed. `SEMSPrices.current()` gives the schedule as one document for Solar Mason to match. Admin page: manufactured parts and the cost card rates only. |
+| USA-made filter | Red, white and blue "USA-made" button at the top of all 27 pages. On: anything not recorded as US-made is removed from view (module list, parts-list lines, content marked with another origin). SEMS parts are US-made and stay. |
+| Origin fields | `origin: { country, usMade, basis }` in the schema (2.2.0) on the module and the racking, and in the vocabulary for all equipment. |
+| Guidance feed | Home page section drawn only from `site/data/policy-feed.json` (address set in `site/js/sems-site-config.js`). No guidance text in any page. |
+
+**Not finished, and why:**
+
+- **No module is marked US-made, so with the filter on the module list is empty.** Where a module is made depends on
+  the factory, not the brand, and nothing in this repo establishes it. SEMS has to record the maker's
+  country-of-origin statement per model (`origin` on the entry in `PANELS`, `site/js/sems-engine.js`).
+- **The guidance section shows nothing yet.** The feed file has no items, and the address of the feed Solar Mason
+  uses is not known here. No guidance text was written, as directed.
+- **"Both apps" is half done.** Everything here is the SEMS side. Solar Mason has to read the same price sources,
+  the same origin fields and the same feed; nothing in this repo can make it do so.
+- **Not seen in a browser.** The button, the filter and the feed section are covered by tests of their logic only.
+- The cost card's default rates (used when the admin has set none) are still numbers in `site/js/sems-prices.js`.
 
 ## Still open from before
 

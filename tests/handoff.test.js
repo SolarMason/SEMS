@@ -258,7 +258,7 @@ test('unified IDs: one scheme for both apps, minted once and kept through the ro
   ['project', 'site', 'array', 'module', 'inverter', 'racking', 'load', 'conductor', 'bom', 'vendor', 'permit', 'inspection'].forEach(k => assert.ok(H.ID_PREFIXES[k], k));
   const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'UNIFIED-BACKEND.md'), 'utf8');
   Object.keys(H.ID_PREFIXES).forEach(k => assert.ok(doc.includes('`' + H.ID_PREFIXES[k] + '_`'), 'docs/UNIFIED-BACKEND.md lists the prefix ' + H.ID_PREFIXES[k]));
-  const p = pkgOf(); assert.equal(p.project.id, inputs.projectId); assert.equal(p.schemaVersion, '2.1.0');
+  const p = pkgOf(); assert.equal(p.project.id, inputs.projectId); assert.equal(p.schemaVersion, '2.2.0');
   assert.equal(H.importPackage(p).projectId, inputs.projectId); assert.deepEqual(H.roundTrip(p).differences, []);
   /* a 2.0 package without a project ID still opens; reserved EPC slots and the pricing pointer are carried back unchanged */
   const old = clone(p); delete old.project.id; old.schemaVersion = '2.0.0'; assert.equal(H.importPackage(old).projectId, null);
@@ -300,4 +300,42 @@ test('plan set: the bill of materials S-5 gives material, weight, quantity basis
     assert.doesNotMatch(s5, /inverter|conductor size|breaker/i, 'no electrical content');
   });
   assert.match(SH.build(H.modelFrom(fresh({ foundationType: 'ballast' }))).find(x => x.id === 'S-5').svg, /Reinforcing, ASTM A615 Grade 60/);
+});
+
+test('origin: SEMS parts are US-made, a module is US-made only when recorded, and the filter never shows the unknown', () => {
+  const E = require('../site/js/sems-engine.js'), SITE = require('../site/js/sems-site.js');
+  assert.deepEqual(E.originOf('mainRail10'), { country: 'US', usMade: true, basis: 'SEMS statement, Dec 29 2026' });
+  assert.equal(E.originOf('modules').usMade, null); assert.equal(E.isUsMade('no-such-part'), false);
+  /* no module is called US-made without a recorded basis: brand is not origin */
+  E.PANELS.forEach(p => { const o = E.originOf(p); assert.ok(o.usMade !== true || (p.origin && p.origin.basis), p.id + ' needs a written basis to be US-made'); });
+  assert.equal(E.isUsMade({ origin: { country: 'US', usMade: true, basis: 'maker statement' } }), true); assert.equal(E.isUsMade({ manufacturer: 'Any', origin: { country: 'US' } }), false);
+  assert.equal(E.lineOrigin({ key: 'modules' }, { panelModel: E.PANELS[0].id }).usMade, E.originOf(E.PANELS[0]).usMade); assert.equal(E.lineOrigin({ key: 'journalKit' }, {}).usMade, true);
+  assert.equal(SITE.visibleOrigin(null, false), true); assert.equal(SITE.visibleOrigin(null, true), false); assert.equal(SITE.visibleOrigin({ usMade: null }, true), false);
+  assert.equal(SITE.visibleOrigin({ usMade: true }, true), true); assert.equal(SITE.visibleOrigin('US', true), true); assert.equal(SITE.visibleOrigin('CN', true), false);
+  /* the package carries origin in the shared form; a module origin that came from Solar Mason is written back */
+  const p = pkgOf(); assert.deepEqual(p.members.origin, { country: 'US', usMade: true, basis: 'SEMS statement, Dec 29 2026' }); assert.deepEqual(p.module.origin, { country: null, usMade: null, basis: 'not recorded' });
+  const q = clone(p); q.module.origin = { country: 'US', usMade: true, basis: 'maker statement, model X' }; assert.ok(H.validate(q).ok); assert.deepEqual(H.roundTrip(q).differences, []);
+  q.module.origin = { country: 'usa', usMade: true, basis: '' }; assert.ok(!H.validate(q).ok);
+  /* every page has the button script, once */
+  fs.readdirSync(path.join(__dirname, '..', 'site')).filter(f => f.endsWith('.html')).forEach(f => assert.equal((fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8').match(/js\/sems-site\.js\?/g) || []).length, 1, f));
+});
+
+test('guidance feed: drawn only from the feed document, and the home page holds no guidance text', () => {
+  const SITE = require('../site/js/sems-site.js'), read = f => fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8');
+  const file = JSON.parse(read('data/policy-feed.json')); assert.deepEqual(SITE.checkFeed(file).items, []);
+  const f = SITE.checkFeed({ format: 'policy-guidance-feed', schemaVersion: '1.0.0', title: 'T', items: [{ id: 'a', title: 'One', summary: '<b>plain</b>', sourceUrl: 'javascript:alert(1)', appliesTo: ['US'] }, { title: '', summary: 'x' }, { title: 'Two', summary: 'y', sourceUrl: 'https://example.gov/rule' }] });
+  assert.equal(f.items.length, 2); assert.equal(f.items[0].sourceUrl, '', 'only https links are kept'); assert.equal(f.items[0].summary, '<b>plain</b>', 'kept as text'); assert.equal(f.items[1].sourceUrl, 'https://example.gov/rule');
+  assert.equal(SITE.checkFeed({ format: 'other', items: [] }), null); assert.equal(SITE.checkFeed(null), null);
+  const home = read('index.html'), sec = home.slice(home.indexOf('<section class="section" id="guidance" hidden>'), home.indexOf('<section class="cta-band">'));
+  assert.ok(sec.length > 0); assert.equal(sec.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').trim(), '', 'the section has no text of its own');
+  assert.doesNotMatch(read('js/sems-site.js'), /innerHTML/, 'feed text is never treated as markup');
+});
+
+test('prices: the schedule document lists every key once, and no page writes its own price', () => {
+  const P = require('../site/js/sems-prices.js'), E = require('../site/js/sems-engine.js');
+  const eq = P.checkEquipment({ format: 'sems-equipment-prices', schemaVersion: '1.0.0', source: 'feed', asOf: '2026-12-29', currency: 'USD', prices: { modules: { price: 0.3, unit: 'watt' } } });
+  const s = P.schedule(E, P.toMap([{ key: 'mainRail10', price: 85.5 }, { key: 'modules', price: 9 }]), eq);
+  assert.equal(s.format, 'sems-price-schedule'); assert.equal(s.prices.modules.price, 0.3); assert.equal(s.prices.modules.priceClass, 'equipment'); assert.equal(s.prices.mainRail10.price, 85.5); assert.equal(s.prices.sideRail.price, null);
+  assert.deepEqual(Object.keys(s.prices).sort(), P.catalogue(E).map(c => c.key).sort());
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'site', 'configurator.html'), 'utf8'), /\* 1000 \* 0\.\d+;/, 'no dollars-per-watt number written in the page');
 });

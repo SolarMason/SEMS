@@ -40,7 +40,7 @@
     const rackLb = d && d.input && d.input.rackLbPerSection ? Math.round(d.input.rackLbPerSection * calc.sectionCount) : 0;
     return {
       project: { name: state.projectName, customer: state.customerName, site: state.siteName, address: state.siteAddress, job: state.jobNumber, by: state.preparedBy, date: state.projectDate },
-      state: state, panel: { name: panel ? panel.manufacturer + ' ' + panel.model : 'Custom module' }, plan: plan, struct: d, shade: shade,
+      state: state, panel: { name: panel ? panel.manufacturer + ' ' + panel.model : 'Custom module', origin: panel && typeof originOf === 'function' ? originOf(panel) : null }, plan: plan, struct: d, shade: shade,
       foundationText: d ? SEMSStruct.foundationText(d) : '', stockPostFt: d && d.foundation.type !== 'ballast' && d.foundation.type !== 'ground-screw' ? stock : null,
       bom: (function () { try { const g = aggregateBomLines(generateBom(state, calc)), out = []; CATEGORY_ORDER.forEach(c => (g[c] || []).forEach(l => out.push({ key: l.key, category: l.category, item: l.item, partNumber: l.partNumber, unit: l.unit, baseQty: l.baseQty, wastePct: l.wastePct, finalQty: l.finalQty, weightLb: l.weightLb, qtyBasis: l.qtyBasis }))); return out; } catch (e) { return []; } })(),
       calc: { modules: calc.totalPanels, dcKw: calc.totalDcKw, count8: calc.count8, count10: calc.count10, rackLb: rackLb }
@@ -107,7 +107,7 @@
   function handoff() {
     if (!model || !window.SEMSHandoff) return note('Add at least one section first.');
     const pid = projectId(), c = carried(); let pkg;
-    try { pkg = SEMSHandoff.exportPackage(model, { projectId: pid, electrical: c ? c.electrical : null, extensions: c ? c.extensions : null, pricing: c ? c.pricing : null, procurement: c ? c.procurement : null, construction: c ? c.construction : null, basedOn: c ? c.packageId : null }); }
+    try { pkg = SEMSHandoff.exportPackage(model, { projectId: pid, moduleOrigin: c ? c.moduleOrigin : null, electrical: c ? c.electrical : null, extensions: c ? c.extensions : null, pricing: c ? c.pricing : null, procurement: c ? c.procurement : null, construction: c ? c.construction : null, basedOn: c ? c.packageId : null }); }
     catch (e) { say('<strong>The project was not sent.</strong><pre>' + escH(e.message) + '</pre>', true); return note('The project was not sent.'); }
     const b = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a');
     a.href = u; a.download = stamp + '-handoff.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(u), 1000);
@@ -134,7 +134,7 @@
       ['panelWattage', 'panelLength', 'panelWidth'].forEach(k => { if (form[k] != null && $(k)) $(k).value = form[k]; });
       layoutState = imp.layout.map(row => ({ rowId: newRowId(), sections: row.map(t => ({ id: newSecId(), type: t })) }));
       renumberSections();
-      try { localStorage.setItem(CARRY_KEY, JSON.stringify({ project: form.projectName || '', packageId: imp.packageId, projectId: imp.projectId, electrical: imp.electrical, extensions: imp.extensions, pricing: imp.pricing, procurement: imp.procurement, construction: imp.construction })); } catch (e) { /* the project still opens */ }
+      try { localStorage.setItem(CARRY_KEY, JSON.stringify({ project: form.projectName || '', packageId: imp.packageId, projectId: imp.projectId, moduleOrigin: imp.moduleOrigin, electrical: imp.electrical, extensions: imp.extensions, pricing: imp.pricing, procurement: imp.procurement, construction: imp.construction })); } catch (e) { /* the project still opens */ }
       renderCanvas(); recalcAll();
       const head = '<strong>Opened ' + escH(imp.package.project.name) + '</strong> from ' + (imp.producer === 'SolarMason' ? 'Solar Mason' : 'the SEMS tool') + (imp.exact ? ', exactly as it was saved.' : ': a new structural project started from the electrical design. Check the layout, the site values and the foundation.');
       say(head + (imp.notes.length ? '<ul>' + imp.notes.map(n => '<li>' + escH(n) + '</li>').join('') + '</ul>' : ''));

@@ -19,7 +19,7 @@ edits or judges it. If a package arrives with an electrical design, SEMS keeps i
 
 ## 2. The schema is the seed of the shared database
 
-`handoff/sems-solarmason.schema.json` (schema version 2.1.0) is the nucleus of the future merged database, not
+`handoff/sems-solarmason.schema.json` (schema version 2.2.0) is the nucleus of the future merged database, not
 only a file format. Every change to it is made as if it were a database change:
 
 1. One name per thing. If a term exists in either app, the other app adopts it. No synonyms.
@@ -35,7 +35,7 @@ only a file format. Every change to it is made as if it were a database change:
 ## 3. Vocabulary
 
 The canonical name is the one both codebases, the schema and the future database tables use. "Where today" is
-the place in schema 2.1.0. "Reserved" means the name and the ID prefix are set aside and nothing is built yet.
+the place in schema 2.2.0. "Reserved" means the name and the ID prefix are set aside and nothing is built yet.
 
 | Entity (canonical name) | ID prefix | Meaning | Where today | Written by |
 |---|---|---|---|---|
@@ -123,6 +123,53 @@ not carry a price list; it carries a pointer (`pricing`) to the sources and thei
 
 Decided Dec 29 2026: the rough cost card rates that are neither a part nor equipment (foundations, labour,
 permitting and overhead, contingency; price class `estimate`) stay on the admin page.
+
+### The schedule as one document
+
+`SEMSPrices.current(engine)` returns the whole schedule as one document (`format: "sems-price-schedule"`): every
+price key with its price, unit, price class and source. That document is what SEMS shows on every page and what
+Solar Mason must show. Solar Mason builds it from the same two public sources by the same rule: the price list
+of the SEMS price service (`GET <service>/prices`) for manufactured parts and the cost card rates, and
+`https://<SEMS site>/data/equipment-prices.json` (or the live feed in front of it) for equipment; an equipment
+key on the service list is ignored. No page of the SEMS site writes a price of its own: the one that did (a
+fallback of $0.95 per watt in the configurator) now reads the schedule.
+
+## 6a. Origin and the USA-made filter
+
+Every part, module, inverter and other piece of equipment carries `origin` in one form in both apps:
+
+```
+origin: { country: "US" | other ISO 3166-1 alpha-2 code | null, usMade: true | false | null, basis: "what the claim rests on" }
+```
+
+- `usMade` is true only with a written basis. `null` means not recorded, and **not recorded is never treated as
+  US-made**. A brand name is not an origin: the same module model can come from factories in several countries.
+- SEMS racking parts: `{ country: "US", usMade: true, basis: "SEMS statement, Dec 29 2026" }`.
+- Modules in the SEMS catalogue: not recorded. None is marked US-made until SEMS records the maker's
+  country-of-origin statement for that model in the catalogue entry (`origin` on the entry in `PANELS`).
+- In the schema: `$defs/origin`, on `module.origin` and `members.origin` (since 2.2). Solar Mason puts the same
+  object on each inverter and other equipment item.
+- The filter: a red, white and blue **USA-made** button at the top of every page of both apps. When on, every item
+  whose origin is not recorded as US-made is removed from view: catalogue entries, parts-list lines, and any page
+  content marked `data-origin` with a value other than `US`. The choice is remembered per browser
+  (`sems_usa_only`). Code: `site/js/sems-site.js`, `originOf()` in `site/js/sems-engine.js`.
+
+## 6b. Guidance feed
+
+The home page shows plain-terms guidance from one feed document, the same one Solar Mason shows. No guidance text
+is written into a page of either app; a page with an empty feed shows nothing.
+
+```
+{ "format": "policy-guidance-feed", "schemaVersion": "1.0.0", "title": "", "intro": "", "updatedAt": "ISO date",
+  "source": "who maintains the feed",
+  "items": [ { "id": "", "title": "", "summary": "plain terms", "appliesTo": ["US", "PA"], "effective": "",
+               "sourceName": "", "sourceUrl": "https://…", "updatedAt": "" } ] }
+```
+
+- Where it is read from: `policyFeedUrl` in `site/js/sems-site-config.js`. Today that is `site/data/policy-feed.json`
+  in this repository, which has **no items**, so the section is hidden. If Solar Mason already has a feed, put its
+  address there instead and both apps show the same items.
+- Text from the feed is shown as text, never as markup; only `https` links are kept.
 
 ## 7. EPC roadmap
 

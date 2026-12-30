@@ -3275,6 +3275,12 @@ body.nav-locked {
 </section>
 
 <!-- ══════════ CTA BAND ══════════ -->
+<!-- Guidance in plain terms. Drawn by js/sems-site.js from the shared feed (the same document Solar Mason shows).
+     No guidance text is written here; the section stays hidden while the feed has no items. -->
+<section class="section" id="guidance" hidden>
+  <div class="policy-feed" id="policyFeed" aria-live="polite"></div>
+</section>
+
 <section class="cta-band">
   <div class="wrap">
     <h2>Ready to Transform Your Solar Project?</h2>
@@ -4601,5 +4607,7 @@ if ('IntersectionObserver' in window) {
   animate();
 })();
 </script>
+<script src="js/sems-site-config.js?v=1"></script>
+<script src="js/sems-site.js?v=1"></script>
 </body>
 </html>

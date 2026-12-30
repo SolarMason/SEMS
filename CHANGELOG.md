@@ -1,5 +1,15 @@
 # Changelog
 
+## Bill of materials sheet, USA-made filter, guidance feed, one price schedule
+
+- **Sheet S-5** redrawn: material and finish from the cut sheets, net and order quantities, weight, where each
+  quantity comes from, the detail where each part is shown, foundation materials by the contractor.
+- **USA-made** button on every page. When on, anything not recorded as made in the United States is hidden. SEMS
+  parts are US-made. No module is marked US-made until its origin is recorded.
+- **Guidance section** on the home page, drawn only from a shared feed file. Hidden while the feed is empty.
+- **Prices:** every page reads the one schedule; a hardcoded per-watt fallback was removed.
+- Hand-off schema 2.2.0: `origin` on the module and the racking.
+
 ## Details sheet, unified vocabulary, "Send to Solar Mason for electrical", prices split
 
 - **Details sheet S-4** redrawn: five details, a connection schedule with the part numbers, bolt sizes and

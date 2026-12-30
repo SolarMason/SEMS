@@ -6,7 +6,7 @@ does the electrical design. Either tool writes a **hand-off package** and the ot
 | | |
 |---|---|
 | Schema (the record) | [`sems-solarmason.schema.json`](sems-solarmason.schema.json), JSON Schema draft 2020-12 |
-| Schema version | `2.1.0` (adds the unified project ID, the pricing pointer and the reserved `procurement` and `construction` slots; a 2.0 package still opens) |
+| Schema version | `2.2.0` (2.2 adds `origin` on the module and the racking; 2.1 adds the unified project ID, the pricing pointer and the reserved `procurement` and `construction` slots; a 2.0 package still opens) |
 | Owner | SEMS. Changes to the schema are made here and nowhere else. |
 | Code | `site/js/sems-handoff.js` (export, import, checks), `site/js/sems-schema.js` (schema checker) |
 | Command line | `handoff/sems-handoff-cli.js` |

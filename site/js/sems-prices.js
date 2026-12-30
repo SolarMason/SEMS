@@ -83,6 +83,14 @@
     if (equipment) Object.keys(equipment.prices).forEach(k => { out[k] = { price: equipment.prices[k].price, show: true, updated_at: equipment.asOf, source: equipment.source }; });
     return out;
   }
+  /* The one schedule as a document: what SEMS shows and what Solar Mason must show. Every priced key with its price,
+     unit, price class and source. Built from the same two sources by the same rule, so the numbers cannot differ. */
+  function schedule(engine, adminMap, equipment) {
+    const m = merge(adminMap, equipment), out = { format: 'sems-price-schedule', schemaVersion: '1.0.0', currency: 'USD',
+      sources: [{ priceClass: 'manufactured', source: 'sems-admin-price-list', asOf: null }, { priceClass: 'equipment', source: equipment ? equipment.source : 'equipment-price-file', asOf: equipment ? equipment.asOf : null }], prices: {} };
+    catalogue(engine).forEach(c => { const p = priceOf(m, c.key); out.prices[c.key] = { price: p, unit: c.unit, priceClass: c.priceClass, partNumber: c.partNumber || null, label: c.label }; });
+    return out;
+  }
   function toMap(rows) { const m = {}; (rows || []).forEach(r => { if (r && r.key) m[r.key] = { price: num(r.price), show: r.show !== false, updated_at: r.updated_at || null }; }); return m; }
 
   /* ───────── price service client (browser) ─────────
@@ -150,6 +158,6 @@
   }
   return { COST_LINES: COST_LINES, catalogue: catalogue, apply: apply, totals: totals, costPerWatt: costPerWatt, money: money, toMap: toMap, priceOf: priceOf,
     configured: configured, client: client, quoteEndpoint: () => configured() ? config().endpoint + '/quote' : '', load: load, get: () => current, status: () => state, _set: (p, e) => { admin = p || {}; equip = e === undefined ? equip : e; current = merge(admin, equip); },
-    priceClass: priceClass, merge: merge, checkEquipment: checkEquipment, registerEquipmentSource: registerEquipmentSource, loadEquipment: loadEquipment,
+    priceClass: priceClass, merge: merge, schedule: schedule, current: engine => schedule(engine, admin, equip), checkEquipment: checkEquipment, registerEquipmentSource: registerEquipmentSource, loadEquipment: loadEquipment,
     sources: () => [{ priceClass: 'manufactured', source: 'sems-admin-price-list', asOf: null }, { priceClass: 'equipment', source: equip ? equip.source : 'equipment-price-file', asOf: equip ? equip.asOf : null }] };
 });

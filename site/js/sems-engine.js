@@ -94,6 +94,22 @@ const BOM_ITEMS = {
   strutMtgKit:      { name: 'Strut Mounting Kit',                   category: 'Fasteners / Hardware', unit: 'kit', sku: 'STR072023',   qty: 'layout' , wasteEligible: true },
   miscAllowance:    { name: 'Misc Hardware Allowance',              category: 'Miscellaneous / Allowances', unit: 'kit', sku: null,    qty: 'layout',  wasteEligible: false }
 };
+/* ══════════ ORIGIN (docs/UNIFIED-BACKEND.md, "Origin") ══════════
+   Where an item is made, in the shared form { country, usMade, basis }.
+   SEMS parts: made in the United States, as stated by SEMS (Noel Segui, Dec 29 2026).
+   Modules: NOT RECORDED. The country a module is made in depends on the factory, not on the brand, and nothing in this
+   file establishes it. A module counts as US-made only when its catalogue entry carries origin.usMade === true with the
+   basis written down (for example the maker's country-of-origin statement for that model). Unknown is never US-made. */
+const ORIGIN_SEMS = Object.freeze({ country: 'US', usMade: true, basis: 'SEMS statement, Dec 29 2026' });
+const ORIGIN_UNKNOWN = Object.freeze({ country: null, usMade: null, basis: 'not recorded' });
+function originOf(x) {
+  if (x && typeof x === 'object') return x.origin && typeof x.origin === 'object' ? { country: x.origin.country || null, usMade: x.origin.usMade === true ? true : x.origin.usMade === false ? false : null, basis: String(x.origin.basis || '') } : ORIGIN_UNKNOWN;
+  if (x === 'modules' || x === 'miscAllowance') return ORIGIN_UNKNOWN;
+  return BOM_ITEMS[x] ? ORIGIN_SEMS : ORIGIN_UNKNOWN;
+}
+const isUsMade = x => originOf(x).usMade === true;
+/* origin of a parts-list line: the module line takes the origin of the module chosen */
+function lineOrigin(line, state) { return line && line.key === 'modules' ? originOf(PANELS.find(p => p.id === (state && state.panelModel)) || null) : originOf(line ? line.key : null); }
 const CATEGORY_ORDER = ['Modules', 'Posts / Foundations', 'Structural', 'Rails', 'Clamps', 'Bonding / Grounding', 'Wire Management', 'Fasteners / Hardware', 'Miscellaneous / Allowances'];
 const CALC_CONSTANTS = { extraClampPct: .03, extraWireMgmtPct: .05, miscAdderQty: 1 };
 
@@ -723,6 +739,7 @@ if (typeof module !== 'undefined' && module.exports) {
     calcPanelsPerRow, getSectionModuleCount, calculateSectionBreakdown, calculateProjectTotals,
     generateBom, aggregateBomLines, bomWeightLb, setPostReview, postLengthFor,
     buildLoadGeometry, calcWindLoads, calcFoundation, getHurricaneCategory,
+    originOf, isUsMade, lineOrigin, ORIGIN_SEMS, ORIGIN_UNKNOWN,
     tableGeometry, sectionWidthIn, buildSitePlan, calcShading, rearRowShare, sunVector, shadeFraction, SHADE_ASSUMPTIONS
   };
 }

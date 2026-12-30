@@ -18,7 +18,7 @@
   else root.SEMSHandoff = factory(root.SEMSSheets, root.SEMSSchema, root.SEMSHandoffSchema, root.SEMSStruct, null);
 })(typeof self !== 'undefined' ? self : this, function (SH, SC, SCHEMA, ST, E) {
   'use strict';
-  const FORMAT = 'sems-solarmason-handoff', SCHEMA_VERSION = '2.1.0', TOOL = 'SEMS Array Configurator';
+  const FORMAT = 'sems-solarmason-handoff', SCHEMA_VERSION = '2.2.0', TOOL = 'SEMS Array Configurator';
   const UNITS = { length: 'in', force: 'lb', moment: 'lb-ft', pressure: 'psf', speed: 'mph' };
   const r = (v, p) => (typeof v === 'number' && isFinite(v)) ? +v.toFixed(p == null ? 3 : p) : null;
   const str = v => (v == null ? '' : String(v));
@@ -42,6 +42,10 @@
   }
   const isId = (v, entity) => typeof v === 'string' && ID_RE.test(v) && (!entity || v.indexOf(ID_PREFIXES[entity] + '_') === 0);
 
+  /* where an item is made: { country, usMade, basis }; not recorded is never US-made */
+  const origin = o => (o && typeof o === 'object' && /^[A-Z]{2}$/.test(o.country || '') || (o && o.usMade != null)) ? { country: /^[A-Z]{2}$/.test(o.country || '') ? o.country : null, usMade: o.usMade === true ? true : o.usMade === false ? false : null, basis: str(o.basis) } : { country: null, usMade: null, basis: 'not recorded' };
+  const SEMS_ORIGIN = { country: 'US', usMade: true, basis: 'SEMS statement, Dec 29 2026' };
+
   function id(p, at) { let h = 2166136261; const s = str(p.name) + '|' + at; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return 'sems-' + at.replace(/[^0-9]/g, '').slice(0, 14) + '-' + ('0000000' + h.toString(16)).slice(-8); }
 
   /* ───────── export ───────── */
@@ -61,7 +65,7 @@
       units: UNITS,
       project: { id: isId(opts.projectId, 'project') ? opts.projectId : null, name: str(p.name), customer: str(p.customer), site: str(p.site), address: str(p.address), job: str(p.job), preparedBy: str(p.by), date: str(p.date), notes: str(st.projectNotes), latitude: isFinite(lat) ? r(lat, 5) : null, longitude: null },
       module: (+st.panelWattage > 0 && +st.panelLength > 0 && +st.panelWidth > 0) ? { name: str(pn.name), id: str(st.panelModel), watts: r(+st.panelWattage, 1), lengthIn: r(+st.panelLength), widthIn: r(+st.panelWidth),
-        weightLb: d && d.input ? r(+d.input.moduleLb > 0 ? +d.input.moduleLb : (d.input.panelLength * d.input.panelWidth / 144) * 2.5, 1) : null, weightAssumed: !(d && d.input && +d.input.moduleLb > 0), orientation: st.orientation === 'landscape' ? 'landscape' : 'portrait' } : null,
+        weightLb: d && d.input ? r(+d.input.moduleLb > 0 ? +d.input.moduleLb : (d.input.panelLength * d.input.panelWidth / 144) * 2.5, 1) : null, weightAssumed: !(d && d.input && +d.input.moduleLb > 0), orientation: st.orientation === 'landscape' ? 'landscape' : 'portrait', origin: origin(opts.moduleOrigin || pn.origin) } : null,
       site: null,
       geometry: {
         modules: c.modules || pl.moduleCount || 0, dcKw: r(+c.dcKw, 3), tiltDeg: r(+st.tiltAngle, 2), groundClearanceIn: r(+st.groundClearance),
@@ -98,6 +102,7 @@
         postTypes: (d.postTypes || []).map(t => ({ id: t.id, label: t.label, shareOfInterior: t.share, downLb: r(t.downLb, 0), upliftLb: r(t.upliftLb, 0), lateralLb: r(t.lateralLb, 0), momentLbFt: r(t.momentLbFt, 0), alongLb: r(t.alongLb, 0) }))
       };
       out.members = {
+        origin: SEMS_ORIGIN,
         post: { type: str(i.postType || st.postType), name: d.post ? d.post.name : null, lengthFt: r(d.postLengthFt, 2), stockLengthFt: m.stockPostFt != null ? r(+m.stockPostFt, 2) : null, sectionModulusIn3: d.post ? d.post.Sx : null, yieldKsi: d.post ? d.post.Fy : null, bendingUse: d.post ? u(d.post.u) : null, passes: d.post ? !!d.post.ok : null },
         foundation: { type: d.foundation.type, label: d.foundation.label, text: str(m.foundationText), sizedHere: !!d.foundation.calculated, diameterIn: d.pier ? r(d.pier.diaIn, 1) : null, depthFt: d.pier ? r(d.pier.depthFt, 2) : null, projectionIn: r(d.foundation.projectionIn, 1),
           concretePsi: d.foundation.concretePsi == null ? null : d.foundation.concretePsi, concretePcf: d.foundation.concretePcf == null ? null : d.foundation.concretePcf,
@@ -195,7 +200,7 @@
     Object.assign(form, { projectName: p.name, customerName: str(p.customer), siteName: str(p.site), siteAddress: str(p.address), jobNumber: str(p.job), preparedBy: str(p.preparedBy), projectDate: str(p.date) });
     if (!exact || form.projectNotes === undefined) form.projectNotes = str(p.notes);
     if (el) notes.push('Electrical design by Solar Mason is carried with the project (' + el.arrayLayout.moduleCount + ' modules' + (el.equipment.inverters && el.equipment.inverters.length ? ', ' + el.equipment.inverters.map(x => x.quantity + ' × ' + x.model).join(', ') : '') + '). The SEMS tool does not check it.');
-    return { package: pkg, direction: pkg.package.direction, producer: pkg.package.producer.system, packageId: pkg.package.id, projectId: p.id || null, exact: exact, form: form, layout: layout, structural: structural, electrical: el ? plain(el) : null,
+    return { package: pkg, direction: pkg.package.direction, producer: pkg.package.producer.system, packageId: pkg.package.id, projectId: p.id || null, moduleOrigin: mod && mod.origin ? plain(mod.origin) : null, exact: exact, form: form, layout: layout, structural: structural, electrical: el ? plain(el) : null,
       moduleName: own && own.moduleName ? own.moduleName : (mod && mod.name) || '', extensions: pkg.extensions ? plain(pkg.extensions) : null, pricing: pkg.pricing ? plain(pkg.pricing) : null, procurement: pkg.procurement ? plain(pkg.procurement) : null, construction: pkg.construction ? plain(pkg.construction) : null, notes: notes };
   }
   /* A first layout for an electrical-first project: Avans 10.0 sections, enough for the module count,
@@ -244,7 +249,7 @@
   function roundTrip(pkg) {
     const imp = importPackage(pkg), iss = pkg.structuralCalcs && pkg.structuralCalcs.issue;
     const issue = iss ? { open: iss.workingCopy ? null : { rev: iss.revision }, history: iss.history.map(x => ({ rev: x.revision, date: x.date, desc: x.description })) } : null;
-    const again = exportPackage(modelFrom(imp, { issue: issue }), { exportedAt: pkg.package.exportedAt, id: pkg.package.id, basedOn: pkg.package.basedOn, projectId: imp.projectId, pricing: imp.pricing, procurement: imp.procurement, construction: imp.construction, electrical: imp.electrical, extensions: imp.extensions });
+    const again = exportPackage(modelFrom(imp, { issue: issue }), { exportedAt: pkg.package.exportedAt, id: pkg.package.id, basedOn: pkg.package.basedOn, projectId: imp.projectId, moduleOrigin: imp.moduleOrigin, pricing: imp.pricing, procurement: imp.procurement, construction: imp.construction, electrical: imp.electrical, extensions: imp.extensions });
     return { package: again, differences: diff(pkg, again, '') };
   }
   function diff(a, b, path) {
