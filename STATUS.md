@@ -369,8 +369,8 @@ an electrical design riding along: 0 differences each.
 - Fixed on G-2: the foundation note says when the foundation as entered is NOT ADEQUATE.
 - Fixed on G-3: the sheet had no heading; it now has DESIGN DATA like the other sheets.
 - After the fixes, looked at again: the G-1 SYSTEM table for pier, driven post and ground screw. The
-  G-3 heading was then looked at on the ballast sheet: it prints as intended. The G-2 wording is
-  covered by the test, not by a second look.
+  G-3 heading was then looked at on the ballast sheet: it prints as intended. The G-2 foundation note was
+  then looked at for ground screw and driven post: both read as intended.
 
 ## Still open from before
 
