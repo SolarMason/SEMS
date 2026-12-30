@@ -149,7 +149,7 @@ export default {
     if (!changes || !changes.length || changes.length > MAX_KEYS) return send(400, { error: 'There is nothing to save.' });
     if (!changes.every(c => c && typeof c.key === 'string' && KEY_OK.test(c.key) && (c.price === null || num(c.price) !== null))) return send(400, { error: 'One of the prices is not a valid amount.' });
     /* this list prices SEMS manufactured parts only; equipment (modules ...) is priced in site/data/equipment-prices.json */
-    if (changes.some(c => EQUIPMENT_KEYS.includes(c.key) && c.price !== null)) return send(400, { error: 'Module and other equipment prices are not set here. They are kept in the equipment price file.' });
+    if (changes.some(c => (EQUIPMENT_KEYS.includes(c.key) || /^inverter\./.test(c.key)) && c.price !== null)) return send(400, { error: 'Module and other equipment prices are not set here. They are kept in the equipment price file.' });
     const d = await doc(), at = new Date().toISOString(); d.prices = d.prices || {}; d.log = d.log || [];
     changes.forEach(c => {
       const was = d.prices[c.key] ? num(d.prices[c.key].price) : null, now = num(c.price);

@@ -273,7 +273,7 @@ test('prices: one schedule from two sources, and the admin page lists manufactur
   assert.deepEqual(cat.filter(x => x.priceClass === 'equipment').map(x => x.key), ['modules', 'cost.modules']);
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'site', 'prices.html'), 'utf8'), /filter\(i => i\.priceClass !== 'equipment'\)/);
   const file = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'site', 'data', 'equipment-prices.json'), 'utf8')), eq = P.checkEquipment(file);
-  assert.ok(eq); assert.deepEqual(Object.keys(eq.prices), ['modules', 'cost.modules']);
+  assert.ok(eq); assert.deepEqual(Object.keys(eq.prices).filter(k => !P.INVERTER_KEY.test(k)), ['modules', 'cost.modules']); assert.ok(Object.keys(eq.prices).filter(k => P.INVERTER_KEY.test(k)).every(k => P.priceClass(k) === 'equipment'), 'inverter rows are equipment');
   /* an equipment price on the admin list is ignored; the equipment source decides; a feed cannot price a manufactured part */
   const admin = P.toMap([{ key: 'modules', price: 0.5 }, { key: 'mainRail10', price: 85.5 }]);
   const feed = P.checkEquipment({ format: 'sems-equipment-prices', schemaVersion: '1.0.0', source: 'test-feed', asOf: '2026-12-29T00:00:00Z', currency: 'USD', prices: { modules: { price: 0.31, unit: 'watt' }, mainRail10: { price: 1 } } });

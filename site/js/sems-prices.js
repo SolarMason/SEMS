@@ -28,7 +28,16 @@
                      the admin page until SEMS decides where they live. */
   const EQUIPMENT_KEYS = { modules: true, 'cost.modules': true };
   const ESTIMATE_KEYS = { 'cost.foundation': true, 'cost.labor': true, 'cost.overhead': true, 'cost.contingency': true };
-  const priceClass = key => EQUIPMENT_KEYS[key] ? 'equipment' : ESTIMATE_KEYS[key] ? 'estimate' : 'manufactured';
+  /* An inverter is bought-in equipment: key inverter.<unified inverter id>, with .<n> when a family has several priced models. */
+  const INVERTER_KEY = /^inverter\.inv_[0-9a-hjkmnp-tv-z]{26}(\.\d+)?$/;
+  const priceClass = key => (EQUIPMENT_KEYS[key] || INVERTER_KEY.test(String(key))) ? 'equipment' : ESTIMATE_KEYS[key] ? 'estimate' : 'manufactured';
+  /* THE RULE FOR BOUGHT-IN EQUIPMENT (Noel, Dec 30 2026): what it costs x 1.22 in the base year, x 1.10 for each year after.
+     It applies to a row that states its cost. A row with a price and no cost is shown as written.
+     SEMS's own manufactured parts are NOT priced by this rule: they are priced on the admin page. */
+  const RULE = { markup: 1.22, escalationPerYear: 1.10, baseYear: 2026 };
+  const cents = v => Math.round(v * 100) / 100;
+  function ruleOf(doc) { const r = (doc && doc.rule) || {}, ok = v => typeof v === 'number' && isFinite(v) && v > 0; return { markup: ok(r.markup) ? r.markup : RULE.markup, escalationPerYear: ok(r.escalationPerYear) ? r.escalationPerYear : RULE.escalationPerYear, baseYear: ok(r.baseYear) ? Math.round(r.baseYear) : RULE.baseYear }; }
+  function priceInYear(cost, year, rule) { const r = rule || RULE, c = num(cost); if (c == null) return null; const y = Math.max(r.baseYear, Math.round(+year || r.baseYear)); return cents(c * r.markup * Math.pow(r.escalationPerYear, y - r.baseYear)); }
   const PER_WATT = { modules: true };          /* the module is priced per watt, so one price fits every model */
   const num = v => (v === null || v === undefined || v === '' || !isFinite(+v) || +v < 0) ? null : +v;
   const money = v => v == null ? '' : '$' + (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -69,11 +78,14 @@
     return COST_LINES.map(c => { const p = priceOf(prices, c.key); return { key: c.key.slice(5), label: c.label, perW: p == null ? c.def : p, fromAdmin: p != null }; });
   }
   /* An equipment price document: what the file holds and what any feed must return. */
-  function checkEquipment(doc) {
+  function checkEquipment(doc, year) {
     if (!doc || typeof doc !== 'object' || doc.format !== 'sems-equipment-prices' || !/^1\./.test(String(doc.schemaVersion)) || !doc.prices || typeof doc.prices !== 'object') return null;
-    const out = { source: String(doc.source || ''), asOf: doc.asOf || null, currency: doc.currency || 'USD', prices: {} };
+    const rule = ruleOf(doc), yr = year == null ? new Date().getFullYear() : Math.round(+year);
+    const out = { source: String(doc.source || ''), asOf: doc.asOf || null, currency: doc.currency || 'USD', rule: rule, year: Math.max(rule.baseYear, yr), prices: {} };
     if (out.currency !== 'USD') return null;
-    Object.keys(doc.prices).forEach(k => { const q = doc.prices[k]; if (priceClass(k) === 'equipment' && q && typeof q === 'object') out.prices[k] = { price: num(q.price), unit: q.unit || null }; });
+    Object.keys(doc.prices).forEach(k => { const q = doc.prices[k]; if (priceClass(k) !== 'equipment' || !q || typeof q !== 'object') return; const cost = num(q.cost);
+      /* a row that states its cost is priced by the rule for the year asked; otherwise the price is shown as written */
+      out.prices[k] = { price: cost != null ? priceInYear(cost, yr, rule) : num(q.price), unit: q.unit || null }; if (cost != null) out.prices[k].cost = cost; if (q.inverterId) out.prices[k].inverterId = String(q.inverterId); });
     return out;
   }
   /* The one schedule every page shows: admin prices for everything but equipment, equipment prices from the equipment source.
@@ -156,7 +168,7 @@
     try { window.dispatchEvent(new CustomEvent('sems-prices', { detail: { state: state } })); } catch (e) {}
     return current;
   }
-  return { COST_LINES: COST_LINES, catalogue: catalogue, apply: apply, totals: totals, costPerWatt: costPerWatt, money: money, toMap: toMap, priceOf: priceOf,
+  return { RULE: RULE, priceInYear: priceInYear, INVERTER_KEY: INVERTER_KEY, COST_LINES: COST_LINES, catalogue: catalogue, apply: apply, totals: totals, costPerWatt: costPerWatt, money: money, toMap: toMap, priceOf: priceOf,
     configured: configured, client: client, quoteEndpoint: () => configured() ? config().endpoint + '/quote' : '', load: load, get: () => current, status: () => state, _set: (p, e) => { admin = p || {}; equip = e === undefined ? equip : e; current = merge(admin, equip); },
     priceClass: priceClass, merge: merge, schedule: schedule, current: engine => schedule(engine, admin, equip), checkEquipment: checkEquipment, registerEquipmentSource: registerEquipmentSource, loadEquipment: loadEquipment,
     sources: () => [{ priceClass: 'manufactured', source: 'sems-admin-price-list', asOf: null }, { priceClass: 'equipment', source: equip ? equip.source : 'equipment-price-file', asOf: equip ? equip.asOf : null }] };

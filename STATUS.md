@@ -466,3 +466,32 @@ For the Solar Mason design studio, which shows the SEMS 3D view for every ground
 - **Checked:** `node --test tests/` 116 of 116 pass. The light direction and the shadows are checked in the design studio's
   browser test (due south at solar noon, south-east at 9:00, dark at night) and looked at.
 
+## 21. Inverter catalog for modelling consistency, and the equipment price rule (Dec 30 2026, Addendum 4)
+
+- **Catalog in the repo:** `data/ppnl-approved-inverters.json`, the PPL Electric Utilities Approved Smart Inverter List:
+  362 list rows, 268 models, 21 manufacturers, 41 datasheet families, each family with a unified ID (`inv_` + ULID) shared
+  with Solar Mason. It is the seed file as transferred, unchanged.
+- **SEMS stays structural only.** The catalog is data so that a modelled inverter is the same entity in SEMS, in Solar
+  Mason and in the hand-off. New `site/js/sems-inverters.js` checks the catalog, finds a family by ID or exact model name
+  (no near matches), and makes price rows from it. No SEMS page loads it; the engine, the structural check and the sheets
+  do not use it; a test holds that.
+- **Prices of bought-in equipment** come from the shared file `site/data/equipment-prices.json` (now version 1.1.0, with
+  the rule written in it): cost x 1.22 in 2026, x 1.10 for each year after. 32 inverter rows were added, made from the
+  catalog's recorded costs (28 families; two have several priced models). 13 families have no public price and have no
+  row. Module prices are still not set (null), as before.
+- **The exception holds:** SEMS manufactured parts (Avans racking) are priced on the admin page only. The equipment rule
+  and file cannot price them, the admin page lists no equipment, and the price service now also refuses an inverter price
+  (repo change only: the deployed price service was not touched).
+- **Tests:** `tests/inverters.test.js`, 8 tests: catalog load and counts, ID integrity, a damaged catalog refused with each
+  fault named, same entity by ID or model, price rows equal to the catalog by the rule, the yearly escalation, the pricing
+  exception, structural only. `node --test tests/`: 124 of 124 pass.
+- **To know:**
+  - The price shown follows the calendar year: on Jan 1 2027 every row that states a cost goes up 10 %. Nothing in SEMS
+    shows an inverter price today, so nothing visible changes here; Solar Mason will see it if it reads prices this way.
+  - A price is for the representative model named in its row, not for every model of the family.
+  - Three rows differ by one cent from the figure worked in the catalog (its costs are stored rounded); the file holds
+    the rule's figure.
+  - The costs are public listings recorded on Dec 29 2026 by the catalog's authors. They were not re-checked here.
+  - The hand-off schema was not changed: an inverter item may carry `id` already (extra fields are allowed), but nothing
+    yet requires it or checks it against the catalog on import.
+  - The catalog is at `data/`, outside the published `site/` folder, so a browser cannot fetch it from the SEMS site.

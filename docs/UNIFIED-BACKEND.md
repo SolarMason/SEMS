@@ -118,8 +118,30 @@ not carry a price list; it carries a pointer (`pricing`) to the sources and thei
   `prices: { key: { price, unit } }`). A third-party live feed is added with
   `SEMSPrices.registerEquipmentSource(feed)` and is tried before the file; the file stays as the fallback.
   A source can only price equipment keys.
-- Price keys are the vocabulary keys: a part's key in the parts master, `modules` per watt, and later
-  `inverter.<model>`.
+- Price keys are the vocabulary keys: a part's key in the parts master, `modules` per watt, and
+  `inverter.<unified inverter id>` for an inverter (with `.1`, `.2` ... when one family has several priced models).
+  The key is the ID, not the model name: a model name is a natural key and never the ID.
+- **The rule for bought-in equipment** (Noel, Dec 30 2026; `SEMSPrices.RULE`, stated again in the file as `rule`): a row that
+  states its `cost` is priced at cost x 1.22 in 2026 and x 1.10 for each year after (`SEMSPrices.priceInYear`). Its `price`
+  field is the 2026 figure. A row with a `price` and no `cost` is shown as written.
+- **The exception:** parts SEMS makes (Avans racking) are NOT priced by this rule or this file. They stay SEMS's own, on
+  the password-protected admin page. An equipment source cannot price one, and the price service refuses an inverter price.
+
+### The inverter catalog
+
+`data/ppnl-approved-inverters.json` is the PPL Electric Utilities Approved Smart Inverter List (list dated 2026-11-24,
+retrieved 2026-12-29): 362 list rows, 268 models, 21 manufacturers, grouped into 41 datasheet families. Each family has
+one unified ID (`inv_` + ULID); Solar Mason uses the same IDs. `site/js/sems-inverters.js` checks the catalog, finds a
+family by ID or by exact model name, and makes the inverter rows of the equipment price file from it.
+
+- SEMS is structural only. The catalog is here so that an inverter modelled in a project is the same entity in both apps
+  and in the hand-off (`electrical.equipment.inverters[]`). SEMS sizes no inverter and checks nothing electrical, and no
+  SEMS page loads the catalog.
+- 28 families have a price, from the mean of public US listings recorded in the catalog (32 rows, since two families
+  have several priced models). A price is for the representative model named in the row, not for every model of the
+  family. 13 families have no public price: they have no row and are "on request", never estimated.
+- When the catalog changes, make the rows again with `SEMSInverters.priceRows` and replace the `inverter.` rows of
+  `site/data/equipment-prices.json`; a test fails while the two disagree.
 
 Decided Dec 29 2026: the rough cost card rates that are neither a part nor equipment (foundations, labour,
 permitting and overhead, contingency; price class `estimate`) stay on the admin page.

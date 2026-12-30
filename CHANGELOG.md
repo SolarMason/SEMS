@@ -1,5 +1,10 @@
 # Changelog
 
+## Inverter catalog and the equipment price rule
+
+- The PPL Electric Utilities approved smart inverter list is in the repo as a catalog with unified inverter IDs shared with Solar Mason (268 models, 41 families). SEMS stays structural only; the catalog is for modelling consistency and the hand-off.
+- Bought-in equipment is priced from the shared equipment price file by one rule: cost x 1.22 in 2026, x 1.10 each year after. 32 inverter price rows added. SEMS manufactured parts stay priced on the admin page only.
+
 ## 3D view: sun direction from the host
 
 - `sems-view3d.js`: `view.sun({ azimuthDeg, elevationDeg })` sets the light and the shadows; `view.sun(null)` restores the standing light. The host works out where the sun is; SEMS computes no sun position, shade or energy.
