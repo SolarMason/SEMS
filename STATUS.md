@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 106 of 106 pass (`node --test tests/`). |
+| Tests | 107 of 107 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -348,6 +348,16 @@ an electrical design riding along: 0 differences each.
   note says "Post positions only; the foundation is not drawn" instead of "drawn to scale".
 - Still for the surveyor: bearings, elevations and a benchmark (note 5). No engineering value changed.
   The sheet stays PRELIMINARY.
+
+## 13. S-3 and S-4 viewed for all four foundation types (Dec 29 2026, night)
+
+- Rendered and looked at: S-3 and S-4 for pier, driven post, ground screw and ballast.
+- Fixed on S-4: the foundation schedule gave bare loads for a ground screw (now "Ground screw rated
+  for …"); a foundation that fails on S-3 was not flagged (now a red row, shown by the driven post
+  sample); the "24 in dia" text on detail 1 ran across its dimension ticks (now beside the dimension).
+- Fixed on S-3: the post label started inside the pier outline (now beside it).
+- After the fixes, re-rendered and looked at: pier S-3 and S-4, and the ground screw schedule on S-4.
+  The driven post red row is covered by the test, not by a second look.
 
 ## Still open from before
 

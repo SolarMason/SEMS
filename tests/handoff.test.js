@@ -440,3 +440,11 @@ test('S-2: the origin is marked, a failing foundation is flagged, and the legend
   assert.ok(get('driven-pile').svg.indexOf('r="7" fill="#e5e7eb"') < 0, 'driven post legend shows no pier outline');
 });
 
+test('S-4: the foundation schedule names a ground screw as a rating and flags a foundation that fails', () => {
+  const SH = require('../site/js/sems-sheets.js');
+  const txt = ft => SH.build(H.modelFrom(fresh({ foundationType: ft }))).find(x => x.id === 'S-4').svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(txt('ground-screw'), /Ground screw rated for [\d,]+ lb uplift/);
+  assert.match(txt('driven-pile'), /NOT ADEQUATE on S-3\. Resolve before building/);
+  ['concrete-pier', 'ballast'].forEach(ft => { assert.doesNotMatch(txt(ft), /Resolve before building/, ft); assert.match(txt(ft), /Carries half the load of F1/, ft); });
+});
+

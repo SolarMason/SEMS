@@ -451,7 +451,7 @@
       s += dimV(X(px) - wIn / 2 * sc - 30, gy, Y(-embed), d.pier.depthFt + ' ft ' + (isPier ? 'pier depth' : 'embedment'), { from: X(px) - wIn / 2 * sc });
       if (isPier) { s += dimH(X(px) - wIn / 2 * sc, X(px) + wIn / 2 * sc, Y(-embed) + 26, d.pier.diaIn + ' in dia', { from: Y(-embed), size: 10 }); if (proj > 0) s += T(X(px) + wIn / 2 * sc + 8, Y(proj) + 4, ftin(proj) + ' above grade', { size: 9, fill: SOFT }); }
       if (d.input.frostDepth > 0 && d.input.frostDepth < embed) s += L(X(px) - wIn * sc - 50, Y(-d.input.frostDepth), X(px) + wIn * sc + 110, Y(-d.input.frostDepth), { w: 0.6, dash: '6 3', stroke: SOFT }) + T(X(px) + wIn * sc + 114, Y(-d.input.frostDepth) + 3, 'frost depth ' + n(d.input.frostDepth) + ' in', { size: 9, fill: SOFT });
-      if (d.postLengthFt != null) s += T(X(px) + 10, Y(postBottom) - 6, d.post.name + ' post, ' + n(d.postLengthFt, 1) + ' ft long', { size: 10, weight: 600 });
+      if (d.postLengthFt != null) s += T(X(px) + (isPier ? wIn / 2 * sc + 8 : 10), Y(postBottom) - 6, d.post.name + ' post, ' + n(d.postLengthFt, 1) + ' ft long', { size: 10, weight: 600 });
     }
     /* design forces at the post, drawn as arrows */
     if (d) {
@@ -671,7 +671,7 @@
       if (t === 'concrete-pier') {
         const lx = X(wIn / 2) + 26, yB = Y(-(embed - 4));
         s += R(X(-wIn / 2), Y(proj), wIn * sc, (embed + proj) * sc, { fill: '#e5e7eb', w: 1 }) + L(X(0), yB, X(0), Y(above - 2), { w: Math.max(2.5, 0.25 * sc * 4), stroke: BLUE });
-        s += dimV(X(-wIn / 2) - 28, gy, Y(-embed), ftin(embed) + ' pier depth', { from: X(-wIn / 2), size: 10 }) + dimH(X(-wIn / 2), X(wIn / 2), Y(-embed) + 26, wIn + ' in dia', { from: Y(-embed), size: 10 });
+        s += dimV(X(-wIn / 2) - 28, gy, Y(-embed), ftin(embed) + ' pier depth', { from: X(-wIn / 2), size: 10 }) + dimH(X(-wIn / 2), X(wIn / 2), Y(-embed) + 26, wIn + ' in dia', { from: Y(-embed), size: 10, out: X(wIn / 2) - X(-wIn / 2) < 70 ? 'right' : null });
         s += leader(X(0), yB, lx, yB - 8, '4 in clear under the post') + leader(X(wIn / 2), yB - 26, lx, yB - 23, 'Hole sides: undisturbed ' + soilCls) + leader(X(wIn / 4), yB - 42, lx, yB - 38, 'Concrete f′c = ' + n(d.foundation.concretePsi) + ' psi, no reinforcing');
         s += leader(X(0), Math.min(Y(-embed / 2), yB - 60), lx, Math.min(Y(-embed / 2), yB - 60) - 4, post.name + ' post cast in, ' + ftin(embed - 4) + ' embedded');
         s += T(x0 + 20, Y(-embed) + 44, 'Bottom of hole: clean, dry, undisturbed. Top of pier sloped to drain.', { size: 9 });
@@ -804,7 +804,7 @@
     const tx = x2 + cw + 14, tw = AX + AW - tx; let ty = AY + 24;
     const put = (title, cols, rows, o) => { const q = table(tx, ty, cols, rows, Object.assign({ title: title, size: 9.5 }, o || {})); s += q.svg; ty += q.h + 10; };
     const nEnd = m.posts.filter(p => p.type === 'end').length, nInt = m.posts.length - nEnd, c3 = [36, Math.round((tw - 36) * 0.46), tw - 36 - Math.round((tw - 36) * 0.46)];
-    put('FOUNDATION SCHEDULE (post numbers on S-2)', c3, [['F1', 'Interior post · ' + n(nInt) + ' off', m.foundationText], ['F2', 'Row-end post · ' + n(nEnd) + ' off', m.foundationText + ' (same size)']], { head: ['Mark', 'Where', 'Foundation'], bold: [0] });
+    put('FOUNDATION SCHEDULE (post numbers on S-2)', c3, [['F1', 'Interior post · ' + n(nInt) + ' off', (d.foundation.type === 'ground-screw' ? 'Ground screw rated for ' : '') + m.foundationText], ['F2', 'Row-end post · ' + n(nEnd) + ' off', 'Same size as F1. Carries half the load of F1']].concat((d.pier && !d.pier.ok) || (d.block && !d.block.ok) ? [['—', 'All', 'NOT ADEQUATE on S-3. Resolve before building']] : []), { head: ['Mark', 'Where', 'Foundation'], bold: [0] });
     const a = Math.round(tw * 0.4), b2 = Math.round(tw * 0.3);
     put('DESIGN REACTIONS (allowable stress; trace on C-1)', [a, b2, tw - a - b2], [['Down', n(d.postTypes[0].downLb) + ' lb', n(d.postTypes[1].downLb) + ' lb'], ['Uplift', n(d.postTypes[0].upliftLb) + ' lb', n(d.postTypes[1].upliftLb) + ' lb'], ['Lateral, across the row', n(d.postTypes[0].lateralLb) + ' lb', n(d.postTypes[1].lateralLb) + ' lb'],
       ['Moment at grade', n(d.postTypes[0].momentLbFt) + ' lb-ft', n(d.postTypes[1].momentLbFt) + ' lb-ft'], ['Along the row', n(d.postTypes[0].alongLb) + ' lb', n(d.postTypes[1].alongLb) + ' lb']], { head: ['', 'F1 interior', 'F2 row end'], bold: [1, 2] });
