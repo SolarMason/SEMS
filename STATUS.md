@@ -331,8 +331,10 @@ an electrical design riding along: 0 differences each.
 - Bonding clips, grounding lugs and wire clips are marked "accessory; electrical design by others".
   They are still in the parts list. Whether a structural-only set should list them at all is Noel's call.
 - Notes reworded: note 1 points at the new table; a note says what the weight column covers.
-- Rendered and looked at for the pier and driven post samples. Ballast and ground screw are covered by
-  the test only. No engineering value changed. The sheet stays PRELIMINARY.
+- Rendered and looked at for all four foundation types. On the ground screw sheet the foundation row
+  read "13 × 2,585 lb uplift"; it now reads "Each foundation must resist …".
+- Not checked on this sheet: for ballast and ground screw the 15 ft stock post is not compared with the
+  length needed, because the calculation gives no post length for those two types. No engineering value changed. The sheet stays PRELIMINARY.
 
 ## Still open from before
 

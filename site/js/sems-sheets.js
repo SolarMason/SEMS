@@ -858,7 +858,7 @@
     let fr = [['Foundations are not SEMS parts', 'Supplied and built by the contractor to S-3 and S-4']];
     if (d) {
       const t = d.foundation.type, q = d.pier || d.block;
-      fr = [['Foundation', n(nPost) + ' × ' + m.foundationText]];
+      fr = t === 'ground-screw' ? [['Each foundation must resist', m.foundationText]] : [['Foundation', n(nPost) + ' × ' + m.foundationText]];
       if ((t === 'concrete-pier' || t === 'ballast') && q) fr.push(['Concrete, f′c = ' + n(d.foundation.concretePsi) + ' psi', n(q.cuYd, 2) + ' cu yd each, ' + n(q.cuYd * nPost, 1) + ' cu yd in all (no waste included)']);
       if (t === 'ballast' && d.block.concrete && d.block.concrete.barsLong) { const c = d.block.concrete; fr.push(['Reinforcing, ASTM A615 Grade 60', 'per block: ' + (2 * c.barsLong.count) + ' ' + c.barsLong.size + ' along, ' + c.barsCross.count + ' ' + c.barsCross.size + ' across; ' + n(nPost) + ' blocks. Bar lengths by the detailer']); }
       if (t === 'ground-screw') fr.push(['Ground screws', n(nPost) + ', a rated product chosen to the reactions on S-4']);

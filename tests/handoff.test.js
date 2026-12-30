@@ -425,6 +425,7 @@ test('S-5: a stock post shorter than the section needs is flagged, and open line
   assert.match(pier.txt, /TOO SHORT: S-3 needs 15\.9 ft/); assert.match(pier.txt, /SETTLE BEFORE ORDERING \(6\)/);
   assert.match(pier.txt, /accessory; electrical design by others/); assert.match(pier.txt, /PRELIMINARY/);
   const drv = text('driven-pile'); assert.match(drv.txt, /NOT ADEQUATE on S-3: do not order/);
+  const gs = text('ground-screw'); assert.match(gs.txt, /Each foundation must resist [\d,]+ lb uplift/); assert.doesNotMatch(gs.txt, /13 × [\d,]+ lb uplift/);
   const blk = text('ballast'); assert.doesNotMatch(blk.txt, /TOO SHORT/); assert.match(blk.txt, /SETTLE BEFORE ORDERING \(5\)/);
 });
 
