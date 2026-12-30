@@ -1,5 +1,9 @@
 # Changelog
 
+## 3D view: sun direction from the host
+
+- `sems-view3d.js`: `view.sun({ azimuthDeg, elevationDeg })` sets the light and the shadows; `view.sun(null)` restores the standing light. The host works out where the sun is; SEMS computes no sun position, shade or energy.
+
 ## 3D view: site photo on the ground
 
 - `sems-view3d.js`: `view.ground({ image, widthIn, depthIn, xIn, zIn, credit })` lays a north-up picture of the site flat on the ground, with the lawn around it; `view.ground(null)` takes it away. `SEMSView3D.webMapTile(lat, extentM)` gives the zoom and ground size of a square web-map picture. The host fetches the picture; SEMS fetches nothing. Flat only, and the note says the photo is not survey-accurate. The configurator's own view is unchanged.

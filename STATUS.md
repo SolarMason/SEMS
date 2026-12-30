@@ -454,3 +454,15 @@ For the Solar Mason design studio, which shows the SEMS 3D view for every ground
 - **Not changed:** the configurator and its own 3D view; any structural constant.
 - **Checked:** `node --test tests/` 116 of 116 pass (one new test for the picture sizing). Drawing the photo is checked in the
   design studio's browser test, at desktop and phone size, and looked at from above against the map.
+
+## 20. 3D view: the host can say where the sun stands (Dec 30 2026)
+
+- **Added** to `site/js/sems-view3d.js`: `view.sun({ azimuthDeg, elevationDeg })` lights the scene and casts the shadows from that
+  direction; below the horizon the scene goes dark; `view.sun(null)` gives the standing afternoon light back. `state().sun` and
+  `state().light` report it.
+- **SEMS works out no sun position, no shade and no energy.** That is the host's business (the Solar Mason design studio does it
+  for its shade report). SEMS stays structural only.
+- **Not changed:** the configurator and its own 3D view; any structural constant; the PRELIMINARY note.
+- **Checked:** `node --test tests/` 116 of 116 pass. The light direction and the shadows are checked in the design studio's
+  browser test (due south at solar noon, south-east at 9:00, dark at night) and looked at.
+
