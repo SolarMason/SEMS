@@ -422,6 +422,7 @@ SEMS 3D engine in its main view. This section is the SEMS half.
   - `create(element, { THREE })` gives a view with `set(blocks)`, `view('top' | '3d')`, `fit`, `resize`, `snapshot`, `dispose`.
     A block has its own place on the site (inches east and south) and its own compass direction; modules can be switched off.
   - `place(origin, point)` and `yaw(azimuth)` do the site arithmetic.
+  - `view.inset({ left })` centres the array in the part of the element the host page does not cover (a tools panel).
 - New over the configurator's own view: several blocks, azimuth, placement, a north-up top view, updating in place.
 - **Not carried over** from the configurator's view: the sun by date and hour, the sun path, the sky, the grid, snapshots to
   the quote. The sun here is one fixed light from the south.

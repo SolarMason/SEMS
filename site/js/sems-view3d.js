@@ -108,6 +108,7 @@
     let pickables = [], blocks = [], dirty = true, raf = 0, dead = false, firstSet = true;
     let box = { cx: 0, cz: 0, r: 400, h: 100 };
     const cam = { theta: 0.65, phi: 1.08, dist: 1200, tx: 0, ty: 40, tz: 0, mode: '3d' };
+    let insetLeft = 0;                          /* pixels at the left covered by the host page (a tools panel): the array is centred in what is left */
 
     /* Overlays inside the element: a note line and a card for the part that was tapped */
     const css = 'position:absolute;font:12px/1.35 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#0f172a;background:rgba(255,255,255,.92);border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.18);pointer-events:none;';
@@ -159,7 +160,7 @@
       north.position.set(box.x1 + 140, 0, box.z0 + 60); const k = Math.max(1, box.r / 500); north.scale.setScalar(k);
     }
     function fit() {
-      const fov = camera.fov * Math.PI / 180, asp = camera.aspect || 1, need = box.r * 1.15 / Math.tan(Math.min(fov, 2 * Math.atan(Math.tan(fov / 2) * asp)) / 2);
+      const fov = camera.fov * Math.PI / 180, asp = Math.max(0.3, ((el.clientWidth || 1) - insetLeft) / (el.clientHeight || 1)), need = box.r * 1.15 / Math.tan(Math.min(fov, 2 * Math.atan(Math.tan(fov / 2) * asp)) / 2);
       cam.tx = box.cx; cam.tz = box.cz; cam.ty = cam.mode === 'top' ? 0 : box.h * 0.45; cam.dist = Math.max(300, need); dirty = true;
     }
     function applyCamera() {
@@ -168,7 +169,8 @@
       camera.up.set(0, 1, 0); camera.lookAt(cam.tx, cam.ty, cam.tz); camera.near = Math.max(5, cam.dist / 200); camera.far = Math.max(60000, cam.dist * 30); camera.updateProjectionMatrix();
       scene.fog.near = cam.dist * 2.5; scene.fog.far = Math.max(40000, cam.dist * 25);
     }
-    function resize() { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true; }
+    function resize() { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h;
+      if (insetLeft > 0) camera.setViewOffset(w, h, -insetLeft / 2, 0, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); dirty = true; }
     function loop() { if (dead) return; raf = root.requestAnimationFrame(loop); if (!dirty) return; dirty = false; applyCamera(); renderer.render(scene, camera); }
 
     /* Mouse, touch and wheel: drag turns, shift- or right-drag (or two fingers) moves, wheel or pinch zooms, a tap picks a part */
@@ -212,6 +214,8 @@
         measure(); if (firstSet || (o && o.fit)) { fit(); firstSet = false; } hostNote = (o && o.note) || hostNote; setNote(); dirty = true; api._modules = mods; return api;
       },
       note: function (t) { hostNote = t || ''; setNote(); return api; },
+      /* The host covers part of the left of the element: centre the array in the rest and keep the note clear of it. */
+      inset: function (o) { const l = Math.max(0, Math.min((o && o.left) || 0, (el.clientWidth || 0) * 0.7)); if (Math.abs(l - insetLeft) < 1) return api; insetLeft = l; noteEl.style.left = (l + 10) + 'px'; resize(); fit(); return api; },
       /* 'top': straight down, north up, drag moves. '3d': the orbit view. */
       view: function (mode) { cam.mode = mode === 'top' ? 'top' : '3d'; if (cam.mode === 'top') { cam.theta = 0; cam.phi = 0.0008; } else { cam.theta = 0.65; cam.phi = 1.08; } fit(); return api; },
       fit: function () { fit(); return api; }, zoom: function (f) { zoom(f); dirty = true; return api; }, resize: function () { resize(); return api; },
