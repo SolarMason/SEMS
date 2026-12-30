@@ -167,7 +167,8 @@
       ['Soil bearing · lateral', n(d.soil.bearingPsf) + ' psf · ' + n(d.soil.lateralPsfPerFt) + ' psf/ft'], ['Soil basis', d.input.geotechReport ? 'geotechnical report' : 'presumptive (code table)']], { bold: [1] });
     put(1, 'SYSTEM', [a, half - a], [
       ['Modules', n(c.modules) + ' × ' + n(st.panelWattage) + ' W'], ['Module', m.panel.name || '—'], ['Array rating', n(c.dcKw, 2) + ' kW DC'], ['Tilt', st.tiltAngle + '°'],
-      ['Foundation', d ? d.foundation.label : '—'], ['As designed', m.foundationText || '—'], ['Post', d ? d.post.name : '—']], { bold: [1] });
+      ['Foundation', d ? d.foundation.label : '—'], [d && d.foundation.type === 'ground-screw' ? 'Each must resist' : 'As designed', m.foundationText || '—'], ['Post', d ? d.post.name : '—'],
+      ['Open items found', (function () { if (!d) return '—'; const o = []; if ((d.pier && !d.pier.ok) || (d.block && !d.block.ok)) o.push('Foundation NOT ADEQUATE, see S-3'); if (d.postLengthFt != null && m.stockPostFt && d.postLengthFt > m.stockPostFt + 1e-9) o.push('Stock post TOO SHORT, see S-5'); if (d.post && d.post.u > 1) o.push('Post overstressed, see S-3'); return o.length ? o.join('. ') + '.' : 'None by the checks made. Checks not made are listed on G-2.'; })()]], { bold: [1] });
     put(0, 'SCOPE OF THIS SET', [86, half - 86], [['Included', 'Racking layout, foundation plan and stake-out, sections, details, bill of materials and the structural calculation.'],
       ['Not included', 'Electrical design, grounding and bonding, interconnection, and the permit application. These are by Solar Mason (solarmason.com).'],
       ['Status', (d && !d.preliminary ? 'Every code value used has been checked by an engineer. ' : 'PRELIMINARY: code values are not yet verified by an engineer. Human engineer review required. ') + 'Not valid for permit or construction without the seal of a licensed Professional Engineer.']], { bold: [0] });
@@ -204,7 +205,7 @@
       'Design loads on an interior post (allowable stress): ' + n(d.comb.down) + ' lb down, ' + n(d.comb.uplift) + ' lb uplift, ' + n(d.comb.lateral) + ' lb lateral, ' + n(d.comb.moment) + ' lb-ft at grade. Row-end posts carry half.']);
     if (d) sec('SOIL AND FOUNDATIONS', [
       'Soil class ' + (d.soil.cls || '—') + ': allowable bearing ' + n(d.soil.bearingPsf) + ' psf, lateral bearing ' + n(d.soil.lateralPsfPerFt) + ' psf per ft of depth. ' + (d.input.geotechReport ? 'Values are from the geotechnical report on file.' : 'Values are presumptive, from the building code table. Confirm on site, or obtain a geotechnical report.'),
-      'Foundation: ' + f.label + ', ' + m.foundationText + '. See sheets S-2 and S-4.',
+      'Foundation: ' + f.label + (f.type === 'ground-screw' ? ', each to resist ' : ', ') + m.foundationText + '.' + ((d.pier && !d.pier.ok) || (d.block && !d.block.ok) ? ' As entered it is NOT ADEQUATE: see S-3 and resolve before building.' : '') + ' See sheets S-2 and S-4.',
       'Frost depth ' + n(d.input.frostDepth || 0) + ' in.' + (t === 'ballast' ? ' Blocks on grade are not founded below frost. Confirm acceptance with the building official.' : ' Foundations extend below the frost depth.'),
       t === 'concrete-pier' ? 'Drill pier holes plumb, to the diameter and depth shown. Remove loose soil and water before placing concrete. Do not place concrete in a hole that has caved or holds water without the engineer\u2019s direction.' : '',
       t === 'concrete-pier' ? 'Set the post plumb and centred in the hole, held 4 in clear of the bottom, and brace it until the concrete has set.' : '',
@@ -264,7 +265,8 @@
   /* ───────── G-3 design data ───────── */
   function sheetData(m) {
     const st = m.state, d = m.struct, c = m.calc, pl = m.plan, sh = m.shade; let s = '';
-    const colW = Math.floor((AW - 28) / 3), xs = [AX, AX + colW + 14, AX + 2 * (colW + 14)], ys = [AY, AY, AY];
+    const colW = Math.floor((AW - 28) / 3), xs = [AX, AX + colW + 14, AX + 2 * (colW + 14)], ys = [AY + 24, AY + 24, AY + 24];
+    s += T(AX, AY + 4, 'DESIGN DATA', { size: 15, weight: 800, fill: BLUE });
     const put = (col, title, rows, o) => { const t = table(xs[col], ys[col], [Math.round(colW * 0.46), colW - Math.round(colW * 0.46)], rows, Object.assign({ title: title, bold: [1] }, o || {})); s += t.svg; ys[col] += t.h + 12; };
     put(0, 'SYSTEM', [
       ['Modules', n(c.modules) + ' × ' + (m.panel.name || '') + ' (' + n(st.panelWattage) + ' W)'],
@@ -293,7 +295,7 @@
         ['Frost depth', n(d.input.frostDepth || 0) + ' in'],
         ['Soil class', (d.soil.cls || '—')], ['Bearing · lateral', n(d.soil.bearingPsf) + ' psf · ' + n(d.soil.lateralPsfPerFt) + ' psf/ft' + (d.soil.isolatedPole ? ' (×2 isolated pole)' : '')],
         ['Soil unit weight · friction angle', n(d.soil.unitWeightPcf) + ' pcf · ' + n(d.soil.frictionDeg) + '°'], ['Adopted code', d.code.label + (d.code.matches ? '' : ' (references ASCE ' + d.code.asce + '; calculated with 7-16)')]]);
-      const f = d.foundation, rows = [['Type', f.label], ['As designed', m.foundationText]];
+      const f = d.foundation, rows = [['Type', f.label], [f.type === 'ground-screw' ? 'Each must resist' : 'As designed', m.foundationText]];
       if (d.pier) rows.push(['Result', d.pier.ok ? 'Adequate; governed by ' + d.pier.governs : 'NOT ADEQUATE (' + d.pier.governs + ')'], ['Use of capacity', 'lateral ' + pct(d.pier.uLateral) + ' · uplift ' + pct(d.pier.uUplift) + ' · bearing ' + pct(d.pier.uBearing)]);
       if (d.block) rows.push(['Result', d.block.ok ? 'Adequate; governed by ' + d.block.governs : 'NOT ADEQUATE (' + d.block.governs + ')'], ['Use of capacity', 'uplift ' + pct(d.block.uUplift) + ' · sliding ' + pct(d.block.uSliding) + ' · overturning ' + pct(d.block.uOverturn) + ' · soil ' + pct(d.block.uBearing)],
         ['Concrete', n(f.concretePsi) + ' psi · ' + n(f.concretePcf) + ' pcf · ' + n(d.block.cuYd, 2) + ' cu yd per block · ' + n(d.block.cuYd * pl.postCount, 1) + ' cu yd total'], ['Block weight · total', n(d.block.weightLb) + ' lb · ' + n(d.block.weightLb * pl.postCount) + ' lb']);

@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 107 of 107 pass (`node --test tests/`). |
+| Tests | 108 of 108 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -358,6 +358,19 @@ an electrical design riding along: 0 differences each.
 - Fixed on S-3: the post label started inside the pier outline (now beside it).
 - After the fixes, re-rendered and looked at: pier S-3 and S-4, and the ground screw schedule on S-4.
   The driven post S-4 was then rendered again and the red row looked at: it prints as intended.
+
+## 14. G-1 to G-3 viewed for all four foundation types (Dec 29 2026, night)
+
+- Rendered and looked at: G-1, G-2 and G-3 for pier, driven post, ground screw and ballast, except
+  ballast G-1, which was rendered but not looked at.
+- Fixed on G-1: the cover gave no sign that a design had failed. The SYSTEM table now has an "Open
+  items found" row: foundation NOT ADEQUATE, stock post TOO SHORT, post overstressed, or "None by the
+  checks made". The pier sample shows the short post; the driven post sample shows both.
+- Fixed on G-1, G-2, G-3: a ground screw was described by bare loads; it now reads "Each must resist …".
+- Fixed on G-2: the foundation note says when the foundation as entered is NOT ADEQUATE.
+- Fixed on G-3: the sheet had no heading; it now has DESIGN DATA like the other sheets.
+- After the fixes, looked at again: the G-1 SYSTEM table for pier, driven post and ground screw. The
+  G-3 heading and the G-2 wording are covered by the test, not by a second look.
 
 ## Still open from before
 

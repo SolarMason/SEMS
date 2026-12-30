@@ -448,3 +448,15 @@ test('S-4: the foundation schedule names a ground screw as a rating and flags a 
   ['concrete-pier', 'ballast'].forEach(ft => { assert.doesNotMatch(txt(ft), /Resolve before building/, ft); assert.match(txt(ft), /Carries half the load of F1/, ft); });
 });
 
+test('G sheets: the cover lists open items, G-3 has a title, and a ground screw is named as a requirement', () => {
+  const SH = require('../site/js/sems-sheets.js');
+  const txt = (ft, id) => SH.build(H.modelFrom(fresh({ foundationType: ft }))).find(x => x.id === id).svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(txt('concrete-pier', 'G-1'), /Open items found Stock post TOO SHORT, see S-5\./);
+  assert.match(txt('driven-pile', 'G-1'), /Foundation NOT ADEQUATE, see S-3\. Stock post TOO SHORT/);
+  assert.match(txt('driven-pile', 'G-2'), /As entered it is NOT ADEQUATE: see S-3/);
+  assert.match(txt('ballast', 'G-1'), /None by the checks made/);
+  ['G-1', 'G-3'].forEach(id => assert.match(txt('ground-screw', id), /Each must resist [\d,]+ lb uplift/, id));
+  assert.match(txt('ground-screw', 'G-2'), /each to resist [\d,]+ lb uplift/);
+  ['concrete-pier', 'driven-pile', 'ground-screw', 'ballast'].forEach(ft => assert.match(txt(ft, 'G-3'), /^ ?DESIGN DATA /, ft));
+});
+
