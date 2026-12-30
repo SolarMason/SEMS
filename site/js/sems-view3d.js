@@ -172,7 +172,7 @@
       const sd = Math.max(2500, box.r * 2.4); sun.target.position.set(box.cx, 0, box.cz); let reach = 0;
       if (sunAt) { const el = sunAt.elevationDeg * Math.PI / 180, az = sunAt.azimuthDeg * Math.PI / 180, up = sunAt.elevationDeg > 0.5, ce = Math.cos(el), k = Math.max(0, Math.sin(el));
         sun.position.set(box.cx + sd * ce * Math.sin(az), Math.max(1, sd * Math.sin(el)), box.cz - sd * ce * Math.cos(az));      /* north is -Z */
-        sun.intensity = up ? 0.45 + 0.75 * Math.sqrt(k) : 0; sun.color.setHex(up && sunAt.elevationDeg < 12 ? 0xffd9a8 : 0xfff2d4); ambient.intensity = up ? 0.6 + 0.15 * k : 0.28;
+        sun.intensity = up ? 0.45 + 0.75 * Math.sqrt(k) : 0; sun.color.setHex(up && sunAt.elevationDeg < 12 ? 0xffd9a8 : 0xfff2d4); ambient.intensity = up ? 0.95 - 0.2 * k : 0.28;   /* a low sun lights the ground at a glancing angle: more sky light keeps the picture readable */
         scene.background.setHex(up ? 0xcfe6f7 : 0x1f2a3a); scene.fog.color.setHex(up ? 0xcfe6f7 : 0x1f2a3a); reach = up ? Math.min(box.r * 5, box.h / Math.max(0.05, Math.tan(el))) : 0; }
       else { sun.position.set(box.cx + sd * 0.35, sd * 0.75, box.cz + sd * 0.55); sun.intensity = 1.05; sun.color.setHex(0xfff2d4); ambient.intensity = 0.75; scene.background.setHex(0xcfe6f7); scene.fog.color.setHex(0xcfe6f7); }
       const sh = box.r * 1.25 + 300 + reach, sc = sun.shadow.camera; sc.left = -sh; sc.right = sh; sc.top = sh; sc.bottom = -sh; sc.near = 1; sc.far = sd * 2 + sh; sc.updateProjectionMatrix();
