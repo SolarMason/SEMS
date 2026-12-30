@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 101 of 101 pass (`node --test tests/`). |
+| Tests | 102 of 102 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -291,7 +291,9 @@ an electrical design riding along: 0 differences each.
 - **C-1 design basis** adds risk category, tilt, low edge, soil values, frost depth and the calculation
   revision. A stale note saying buckling is not applied was corrected.
 - Tested for all four foundation types (every warning present, nothing cut, unique sheet numbers).
-  Rendered and looked at: C-1 and C-4 for the pier sample, C-4 for ballast.
+  Rendered and looked at: pier C-1 and C-4, ballast C-4, driven post C-1, C-3 and C-4, ground screw C-3
+  and C-4. Two defects found on the driven-post set and fixed: "NOT ADEQUATE" overran its column on C-1,
+  and a failing foundation raised no note. It now prints a note naming what is overstressed.
 - Step numbers run in the order shown, 1 to the end with no gaps, and each topic keeps its steps together.
   The trace table on C-1 and the hand-off package carry the same numbers. Tested for all four foundation types.
 

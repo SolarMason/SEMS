@@ -409,6 +409,10 @@
       pier.governs = govOf(pier); pier.fixed = fixed;
       const what = ftype === 'driven-pile' ? postName + ' driven ' + pier.depthFt + ' ft' : 'Pier ' + dia + ' in diameter × ' + pier.depthFt + ' ft deep';
       step('Foundation', what + (fixed ? ' (as entered)' : ' (sized)'), '', '', pier.ok ? 'OK' : 'NOT ADEQUATE', '', '');
+      if (!pier.ok) {
+        const over = Object.keys(GOV).filter(k => pier[k] > 1).map(k => GOV[k] + ' ' + Math.round(pier[k] * 100) + '%');
+        warn.push('The foundation is NOT ADEQUATE: ' + what + ' is overstressed in ' + (over.join(', ') || pier.governs) + '. ' + (fixed ? 'The size was entered by hand; enter a larger one or let the calculation size it.' : 'No size within the limits of this calculation passes. ') + (ftype === 'driven-pile' ? 'A driven post has little end bearing and skin friction: use a larger post, a pier, or site load tests.' : 'Use a larger diameter, better soil values from a geotechnical report, or another foundation type.'));
+      }
       if (ftype === 'driven-pile') step('Foundation', 'Width resisting lateral load, b', 'diagonal of the post section', '√(' + POST.d + '² + ' + POST.bf + '²) in', r(pier.widthFt * 12, 2), 'in', 'ibc-lateral');
       step('Foundation', 'Lateral bearing at one-third depth, S1', 'lateral value × ' + (mult > 1 ? '2 (isolated pole) × ' : '') + 'd/3', latPer + (mult > 1 ? ' × 2' : '') + ' × ' + Math.min(pier.depthFt, 12) + '/3', r(pier.S1, 0), 'psf', mult > 1 ? 'ibc-pole2x' : 'ibc-soil');
       step('Foundation', 'Depth needed for lateral load', 'd = 0.5A{1 + [1 + 4.36h/A]^½}, A = 2.34P/(S1 b)', 'P = ' + r(comb.lateral, 0) + ' lb, h = ' + r(hEff) + ' ft, b = ' + r(pier.widthFt) + ' ft', r(pier.dReqLateral), 'ft', 'ibc-lateral');

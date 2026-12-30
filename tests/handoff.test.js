@@ -388,3 +388,9 @@ test('calculation steps are numbered in the order they are shown, with each topi
     d.register.forEach(r => r.usedIn.forEach(n => assert.equal(d.steps[n - 1].cite, r.id, ft + ': the trace table points at the right step')));
   });
 });
+
+test('a foundation that fails says so in the notes, with what is overstressed', () => {
+  const i = fresh(); i.form.foundationType = 'driven-pile'; const d = H.modelFrom(i).struct;
+  assert.equal(d.pier.ok, false); assert.ok(d.warnings.some(w => /foundation is NOT ADEQUATE.*bearing \d+%/.test(w)));
+  const ok = H.modelFrom(fresh()).struct; assert.equal(ok.pier.ok, true); assert.ok(!ok.warnings.some(w => /NOT ADEQUATE/.test(w)));
+});

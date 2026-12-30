@@ -884,7 +884,7 @@
     const refNo = id => { const q = d.register.find(z => z.id === id); return q ? q.ref : null; };
     /* left column, first sheet */
     let s = '', y = top;
-    const c1 = [Math.round(lw * 0.27), Math.round(lw * 0.24), Math.round(lw * 0.2), Math.round(lw * 0.07), Math.round(lw * 0.1)]; c1.push(lw - c1.reduce((a, b) => a + b, 0));
+    const c1 = [Math.round(lw * 0.26), Math.round(lw * 0.23), Math.round(lw * 0.19), Math.round(lw * 0.07), Math.round(lw * 0.14)]; c1.push(lw - c1.reduce((a, b) => a + b, 0));
     const sum = ST.summary(d).map(x => [x.check, x.demand || '—', x.capacity || '—', x.use == null ? '—' : pct(x.use), x.result === 'pass' ? 'OK' : x.result === 'fail' ? 'NOT ADEQUATE' : 'not judged', x.references.map(refNo).filter(Boolean).map(k => '[' + k + ']').join(' ')]);
     let t = table(AX, y, c1, sum, { title: 'SUMMARY OF CHECKS · ONE INTERIOR POST · ALLOWABLE STRESS DESIGN', head: ['Check', 'Demand', 'Capacity', 'Use', 'Result', 'References'], size: 8.5, bold: [3, 4] }); s += t.svg; y += t.h + 10;
     const a = Math.round(lw * 0.3);
