@@ -14,7 +14,7 @@ const json = f => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
 const SCHEMA = json('sems-solarmason.schema.json');
 const inputs = json('samples/sample-project.inputs.json');
 const fresh = over => { const i = JSON.parse(JSON.stringify(inputs)); Object.assign(i.form, over || {}); return { form: i.form, layout: i.layout, structural: null, moduleName: i.moduleName }; };
-const pkgOf = (over, opts) => H.exportPackage(H.modelFrom(fresh(over)), Object.assign({ exportedAt: '2026-12-29T23:55:00Z' }, opts || {}));
+const pkgOf = (over, opts) => H.exportPackage(H.modelFrom(fresh(over)), Object.assign({ exportedAt: '2026-12-29T23:55:00Z', projectId: inputs.projectId }, opts || {}));
 const clone = x => JSON.parse(JSON.stringify(x));
 const CLI = path.join(DIR, 'sems-handoff-cli.js');
 
@@ -246,4 +246,39 @@ test('plan set: the details sheet S-4 carries five details, the connection sched
     /* the general notes agree with the cut sheets on finish */
     assert.doesNotMatch(g2, /ASTM A153/); assert.match(g2, /mill/);
   });
+});
+
+test('unified IDs: one scheme for both apps, minted once and kept through the round trip', () => {
+  const a = H.newId('project', 1798588800000, () => 0.5), b = H.newId('project');
+  assert.match(a, /^prj_[0-9a-hjkmnp-tv-z]{26}$/); assert.ok(H.isId(b, 'project')); assert.notEqual(a, b); assert.ok(!H.isId(b, 'site')); assert.ok(!H.isId('prj_short', 'project'));
+  assert.ok(H.newId('project', 1000) < H.newId('project', 2000), 'IDs sort by the time they were made');
+  assert.throws(() => H.newId('gizmo'), /No ID prefix is reserved/);
+  /* prefixes are unique, and the EPC entities have theirs reserved */
+  const pre = Object.values(H.ID_PREFIXES); assert.equal(new Set(pre).size, pre.length);
+  ['project', 'site', 'array', 'module', 'inverter', 'racking', 'load', 'conductor', 'bom', 'vendor', 'permit', 'inspection'].forEach(k => assert.ok(H.ID_PREFIXES[k], k));
+  const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'UNIFIED-BACKEND.md'), 'utf8');
+  Object.keys(H.ID_PREFIXES).forEach(k => assert.ok(doc.includes('`' + H.ID_PREFIXES[k] + '_`'), 'docs/UNIFIED-BACKEND.md lists the prefix ' + H.ID_PREFIXES[k]));
+  const p = pkgOf(); assert.equal(p.project.id, inputs.projectId); assert.equal(p.schemaVersion, '2.1.0');
+  assert.equal(H.importPackage(p).projectId, inputs.projectId); assert.deepEqual(H.roundTrip(p).differences, []);
+  /* a 2.0 package without a project ID still opens; reserved EPC slots and the pricing pointer are carried back unchanged */
+  const old = clone(p); delete old.project.id; old.schemaVersion = '2.0.0'; assert.equal(H.importPackage(old).projectId, null);
+  const more = Object.assign(clone(p), { procurement: { bom: [{ id: 'boml_x' }] }, construction: { permits: [] }, pricing: { currency: 'USD', sources: [{ priceClass: 'manufactured', source: 'sems-admin-price-list', asOf: null }] } });
+  assert.ok(H.validate(more).ok); const rt = H.roundTrip(more); assert.deepEqual(rt.differences, []); assert.deepEqual(rt.package.procurement, more.procurement);
+  assert.ok(!H.validate(Object.assign(clone(p), { pricing: { currency: 'EUR', sources: [] } })).ok);
+});
+
+test('prices: one schedule from two sources, and the admin page lists manufactured parts only', () => {
+  const P = require('../site/js/sems-prices.js'), E = require('../site/js/sems-engine.js'), cat = P.catalogue(E);
+  assert.equal(P.priceClass('modules'), 'equipment'); assert.equal(P.priceClass('cost.modules'), 'equipment'); assert.equal(P.priceClass('mainRail10'), 'manufactured'); assert.equal(P.priceClass('cost.labor'), 'estimate');
+  assert.deepEqual(cat.filter(x => x.priceClass === 'equipment').map(x => x.key), ['modules', 'cost.modules']);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'site', 'prices.html'), 'utf8'), /filter\(i => i\.priceClass !== 'equipment'\)/);
+  const file = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'site', 'data', 'equipment-prices.json'), 'utf8')), eq = P.checkEquipment(file);
+  assert.ok(eq); assert.deepEqual(Object.keys(eq.prices), ['modules', 'cost.modules']);
+  /* an equipment price on the admin list is ignored; the equipment source decides; a feed cannot price a manufactured part */
+  const admin = P.toMap([{ key: 'modules', price: 0.5 }, { key: 'mainRail10', price: 85.5 }]);
+  const feed = P.checkEquipment({ format: 'sems-equipment-prices', schemaVersion: '1.0.0', source: 'test-feed', asOf: '2026-12-29T00:00:00Z', currency: 'USD', prices: { modules: { price: 0.31, unit: 'watt' }, mainRail10: { price: 1 } } });
+  const m = P.merge(admin, feed); assert.equal(P.priceOf(m, 'modules'), 0.31); assert.equal(P.priceOf(m, 'mainRail10'), 85.5); assert.equal(m.modules.source, 'test-feed');
+  assert.equal(P.priceOf(P.merge(admin, null), 'modules'), null, 'no equipment source: on request, never the old admin number');
+  assert.equal(P.checkEquipment({ format: 'other' }), null); assert.equal(P.checkEquipment(Object.assign({}, file, { currency: 'EUR' })), null);
+  assert.throws(() => P.registerEquipmentSource({ id: 'x' }), /needs an id and a load/);
 });

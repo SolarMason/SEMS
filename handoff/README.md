@@ -6,7 +6,7 @@ does the electrical design. Either tool writes a **hand-off package** and the ot
 | | |
 |---|---|
 | Schema (the record) | [`sems-solarmason.schema.json`](sems-solarmason.schema.json), JSON Schema draft 2020-12 |
-| Schema version | `2.0.0` |
+| Schema version | `2.1.0` (adds the unified project ID, the pricing pointer and the reserved `procurement` and `construction` slots; a 2.0 package still opens) |
 | Owner | SEMS. Changes to the schema are made here and nowhere else. |
 | Code | `site/js/sems-handoff.js` (export, import, checks), `site/js/sems-schema.js` (schema checker) |
 | Command line | `handoff/sems-handoff-cli.js` |
@@ -26,9 +26,27 @@ generated copy of the schema, `site/js/sems-handoff-schema.js`.
 
 ### In the configurator
 
-- **Hand-off package for Solar Mason** (under the engineering sheets) saves `<project>-handoff.json`: the
-  whole structural design. One button.
+- **Send to Solar Mason for electrical** is the last control on the page. SEMS is structural only; this button
+  ends the structural work. It checks the design against the schema, saves `<project>-handoff.json` and takes
+  the user to Solar Mason (see "Sending to Solar Mason" below).
 - **Open a hand-off package** reads a package from Solar Mason, or one saved here earlier.
+
+### Sending to Solar Mason
+
+The address of the Solar Mason page that opens a package is set in `site/js/sems-handoff-config.js`
+(`solarMasonUrl`, https only). It is empty today, because that page does not exist yet; the button then saves
+the file and tells the user to open it in Solar Mason.
+
+When the address is set, the button also opens it in a new tab and hands the package over like this. Nothing
+is put in the address bar, and the package goes only to the configured address.
+
+1. Solar Mason, once loaded, posts `{ type: "sems-solarmason-handoff:ready" }` to `window.opener`.
+2. SEMS answers that window, and only if the message came from the configured origin, with
+   `{ type: "sems-solarmason-handoff", package: <the package> }`.
+3. Solar Mason checks the package against the schema and posts `{ type: "sems-solarmason-handoff:received" }`.
+4. If step 1 never comes, the user opens the saved file in Solar Mason by hand. SEMS stops listening after 10 minutes.
+
+The shared vocabulary, the ID scheme and the price rules both apps follow are in `docs/UNIFIED-BACKEND.md`.
 
 ### From the command line
 

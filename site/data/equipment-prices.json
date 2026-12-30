@@ -1,0 +1,12 @@
+{
+  "format": "sems-equipment-prices",
+  "schemaVersion": "1.0.0",
+  "source": "equipment-price-file",
+  "asOf": null,
+  "currency": "USD",
+  "note": "Prices of bought-in equipment (modules, and later inverters and other equipment). NOT set on the admin page: that page prices SEMS manufactured parts only. Change a number here through GitHub. SEMS and Solar Mason read the same file, so both show the same number. null means 'on request'. A live price feed can replace this file without changing either app: see docs/UNIFIED-BACKEND.md.",
+  "prices": {
+    "modules": { "price": null, "unit": "watt" },
+    "cost.modules": { "price": null, "unit": "watt" }
+  }
+}

@@ -1,5 +1,19 @@
 # Changelog
 
+## Details sheet, unified vocabulary, "Send to Solar Mason for electrical", prices split
+
+- **Details sheet S-4** redrawn: five details, a connection schedule with the part numbers, bolt sizes and
+  grades printed on the SEMS cut sheets, and detail notes. Connections the set does not check say so.
+  General notes now agree with the cut sheets on post finish and fastener coating.
+- **Unified back end** recorded in `docs/UNIFIED-BACKEND.md`: one vocabulary and one ID scheme for SEMS and
+  Solar Mason, with names and ID prefixes reserved for bills of materials, vendors, permits and inspections.
+  Hand-off schema 2.1.0 carries the unified project ID.
+- **SEMS is structural only.** The hand-off is now the last control on the configurator page:
+  "Send to Solar Mason for electrical". The Solar Mason address is not set yet, so for now it saves the package.
+- **Prices:** one schedule from two sources. The admin page prices SEMS manufactured parts only; module and
+  other equipment prices are in `site/data/equipment-prices.json`, with a place for a live feed.
+- No code value changed. All output stays PRELIMINARY, human engineer review required.
+
 ## Hand-off with Solar Mason, code values traced to their sources, calculation summary sheet
 
 - **One hand-off package, both ways.** The schema is `handoff/sems-solarmason.schema.json`; the spec is

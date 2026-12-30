@@ -39,6 +39,7 @@ try {
       imp = { form: data.form, layout: data.layout, structural: data.structural || null, moduleName: data.moduleName || '' }; opts = { electrical: data.electrical || null };
     }
     if (data.exportedAt) opts.exportedAt = data.exportedAt;
+    if (data.projectId) opts.projectId = data.projectId;
     const pkg = H.exportPackage(H.modelFrom(imp), opts), out = outFile || (String(pkg.project.name).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'SEMS-project') + '-handoff.json';
     write(out, pkg);
     console.log('WRITTEN: ' + out + '\n' + describe(pkg));

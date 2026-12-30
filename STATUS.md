@@ -15,7 +15,10 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | 1. Structural constants | Compared with sources and recorded. **0 newly verified, 29 of 30 still UNVERIFIED.** See below. |
 | 2. Plan-set generator | New calculation summary and code value trace sheet; notices strengthened. See below for what is still missing for a permit set. |
 | 3. Hand-off with Solar Mason | Schema, spec, export, import, checks and round trip done. Round trip clean. |
-| Tests | 86 of 86 pass (`node --test tests/`). |
+| Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
+| Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
+| Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
+| Tests | 89 of 89 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -151,9 +154,9 @@ materials, **C-1 (and C-2) Calculation summary and code value trace**, then the 
 
 | | |
 |---|---|
-| Schema | `handoff/sems-solarmason.schema.json` (version 2.0.0, owned by SEMS) |
+| Schema | `handoff/sems-solarmason.schema.json` (version 2.1.0, owned by SEMS) |
 | Spec | `handoff/README.md` |
-| Export | Configurator button "Hand-off package for Solar Mason", or `node handoff/sems-handoff-cli.js export <project.json> -o <package.json>` |
+| Export | Configurator button "Send to Solar Mason for electrical" (last control on the page), or `node handoff/sems-handoff-cli.js export <project.json> -o <package.json>` |
 | Import | Configurator button "Open a hand-off package", or `node handoff/sems-handoff-cli.js import <package.json>` |
 | Checks | Against the schema on export and on import. An invalid package is refused with each problem and its place in the file; nothing is written or loaded. |
 | Samples | `handoff/samples/` (SEMS structural package, Solar Mason electrical-first package, project inputs) |
@@ -169,6 +172,30 @@ an electrical design riding along: 0 differences each.
   schema; no real Solar Mason export has been read.
 - The electrical slot is carried, never checked.
 - The version 1 design file is no longer written; reading one is refused with a clear message.
+
+## 4. Unified back end, scope and pricing (direction of Dec 29 2026)
+
+| | |
+|---|---|
+| Record | `docs/UNIFIED-BACKEND.md`: who does what, vocabulary table, ID scheme, units, price rules, EPC roadmap, known gaps. |
+| IDs | `<prefix>_<26-character ULID>`. `project.id` is written in every package and kept through the round trip. Prefixes for BOM, vendor, purchase order, permit and inspection are reserved. |
+| Schema 2.1.0 | Adds `project.id`, a `pricing` pointer, and reserved `procurement` and `construction` slots that SEMS carries back unchanged. A 2.0 package still opens. Round trip still clean. |
+| SEMS is structural only | Checked: the site has no electrical calculation or feature (an earlier commit removed them). The only electrical content is the design Solar Mason sends, which SEMS carries and never judges. |
+| Hand-off control | Last card on the configurator page, button "Send to Solar Mason for electrical". It checks and saves the package, then opens Solar Mason. |
+| Prices | One schedule from two sources. The admin page and price service: SEMS manufactured parts only. Modules and other equipment: `site/data/equipment-prices.json`, changed through GitHub, with a place to plug in a live feed. |
+
+**Not finished, and why:**
+
+- **The button cannot take the user to Solar Mason yet.** The address of the Solar Mason page is not known
+  here, so `site/js/sems-handoff-config.js` leaves it empty and the button saves the file and says to open it in
+  Solar Mason. The hand-over to an opened Solar Mason page is written but has never run against a real one.
+- **Not clicked through in a browser.** Same limit as before; the code is covered by tests against a stand-in page.
+- **The module price will read "on request" once this is published**, until a number is put in
+  `site/data/equipment-prices.json`. A module price set on the admin page is no longer used.
+- **The price service must be redeployed** (`worker/deploy.sh`) for it to refuse equipment prices. Not done: nothing live was touched.
+- **Solar Mason does not read either price source yet.** "The same number in both apps" holds only once it does.
+- **Labour, overhead, contingency and foundation rates** on the rough cost card are still on the admin page. They are neither a manufactured part nor equipment; where they live is not decided.
+- **Vocabulary gaps** (`geometry` should be `array`, `members` should be `racking`, and others) are listed in the document and left for schema 3.0, because renaming breaks readers.
 
 ## Still open from before
 

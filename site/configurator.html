@@ -3594,13 +3594,6 @@ body.nav-locked {
       <button type="button" class="btn btn-out btn-sm" id="btnPlanCheck" title="Opens this set in Plan Check, where it can be measured and marked up">Mark up in Plan Check</button>
       <button type="button" class="btn btn-out btn-sm" id="btnSheetPrint">Print</button>
     </div>
-    <div class="sh-actions no-print" role="group" aria-label="Hand-off with Solar Mason">
-      <button type="button" class="btn btn-out btn-sm" id="btnHandoff" title="One data file with the whole structural design: layout, every post position, loads, members, the calculation and its code references">Hand-off package for Solar Mason</button>
-      <button type="button" class="btn btn-out btn-sm" id="btnHandoffImport" title="Open a package saved by Solar Mason, or one saved here earlier">Open a hand-off package</button>
-      <label class="sr-only" for="handoffFile">Hand-off package file</label>
-      <input type="file" id="handoffFile" accept=".json,application/json" hidden>
-    </div>
-    <div class="handoff-note no-print" id="handoffNote" role="status" aria-live="polite"></div>
     <details class="sh-more no-print"><summary>More downloads</summary>
       <div class="sh-actions">
         <button type="button" class="btn btn-out btn-sm" id="btnSheetOne">This sheet (SVG)</button>
@@ -3708,6 +3701,23 @@ body.nav-locked {
       <button class="btn btn-out" onclick="restoreProject()">&#128194; Restore</button>
       <button class="btn btn-red" onclick="resetAll()">&#8634; Reset</button>
     </div>
+  </div>
+</div>
+
+<!-- ══════════ HAND-OFF: the last thing on the page. SEMS is structural only; electrical is done in Solar Mason. ══════════ -->
+<div class="cfg-card no-print" id="card-handoff">
+  <div class="cfg-card-head">
+    <h2><span class="ico ico-green">&#8594;</span> Structural design done</h2>
+  </div>
+  <div class="cfg-card-body">
+    <p class="hint" style="margin-top:0">This tool does the structural design only. The electrical design is done in Solar Mason. The button below checks the structural design against the shared format, saves it as one package and takes you to Solar Mason to continue. The package stays marked PRELIMINARY until an engineer has verified the code values.</p>
+    <div class="sh-actions" role="group" aria-label="Hand-off with Solar Mason">
+      <button type="button" class="btn btn-pri" id="btnHandoff" title="Saves the whole structural design as one checked package and opens Solar Mason to do the electrical design">Send to Solar Mason for electrical</button>
+      <button type="button" class="btn btn-out btn-sm" id="btnHandoffImport" title="Open a package saved by Solar Mason, or one saved here earlier">Open a hand-off package</button>
+      <label class="sr-only" for="handoffFile">Hand-off package file</label>
+      <input type="file" id="handoffFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="handoff-note" id="handoffNote" role="status" aria-live="polite"></div>
   </div>
 </div>
 
@@ -4945,7 +4955,7 @@ if ('IntersectionObserver' in window) {
 
 <script src="js/sems-engine.js?v=9"></script>
 <script src="js/sems-prices-config.js?v=3"></script>
-<script src="js/sems-prices.js?v=4"></script>
+<script src="js/sems-prices.js?v=5"></script>
 <script>
 /* ══════════ SEMS ARRAY CONFIGURATOR ENGINE ══════════ */
 const FOUNDATIONS=[{id:'ground-screw',name:'Ground Screw'},{id:'driven-pile',name:'Driven Pile (W-Beam)'},{id:'ballast',name:'Ballast Block'}];
@@ -10857,9 +10867,10 @@ ps = <em>Cs</em> × pf
 <script src="js/sems-pdf.js?v=1"></script>
 <script src="js/sems-qa.js?v=1"></script>
 <script src="js/sems-schema.js?v=1"></script>
-<script src="js/sems-handoff-schema.js?v=1"></script>
-<script src="js/sems-handoff.js?v=5"></script>
-<script src="js/sems-sheets-ui.js?v=5"></script>
+<script src="js/sems-handoff-schema.js?v=2"></script>
+<script src="js/sems-handoff-config.js?v=1"></script>
+<script src="js/sems-handoff.js?v=6"></script>
+<script src="js/sems-sheets-ui.js?v=6"></script>
 <script src="js/sems-mobile.js?v=2"></script>
 <script src="js/sems-quote.js?v=7"></script>
 <script src="js/sems-qa-ui.js?v=1"></script>

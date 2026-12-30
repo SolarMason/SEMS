@@ -18,7 +18,7 @@
   else root.SEMSHandoff = factory(root.SEMSSheets, root.SEMSSchema, root.SEMSHandoffSchema, root.SEMSStruct, null);
 })(typeof self !== 'undefined' ? self : this, function (SH, SC, SCHEMA, ST, E) {
   'use strict';
-  const FORMAT = 'sems-solarmason-handoff', SCHEMA_VERSION = '2.0.0', TOOL = 'SEMS Array Configurator';
+  const FORMAT = 'sems-solarmason-handoff', SCHEMA_VERSION = '2.1.0', TOOL = 'SEMS Array Configurator';
   const UNITS = { length: 'in', force: 'lb', moment: 'lb-ft', pressure: 'psf', speed: 'mph' };
   const r = (v, p) => (typeof v === 'number' && isFinite(v)) ? +v.toFixed(p == null ? 3 : p) : null;
   const str = v => (v == null ? '' : String(v));
@@ -26,6 +26,21 @@
   /* the engine: passed in under Node, global functions in the configurator page */
   const eng = () => E || (typeof getSectionModuleCount === 'function' ? { getSectionModuleCount: getSectionModuleCount } : null);
   if (SC && SCHEMA) SC.compile(SCHEMA);
+
+  /* Unified entity IDs, shared with Solar Mason and the future common database (docs/UNIFIED-BACKEND.md):
+     a type prefix, an underscore, a 26-character lower-case ULID. Prefixes in use and reserved are listed here once. */
+  const ID_PREFIXES = { project: 'prj', site: 'site', array: 'arr', row: 'row', section: 'sec', post: 'post', module: 'mod', inverter: 'inv', racking: 'rack', load: 'load', conductor: 'cond', package: 'pkg', calculation: 'calc', codeReference: 'ref',
+    part: 'part', bom: 'bom', bomLine: 'boml', vendor: 'vnd', purchaseOrder: 'po', permit: 'prm', inspection: 'insp', priceSchedule: 'prc' };
+  const RESERVED = ['pricing', 'procurement', 'construction'];
+  const B32 = '0123456789abcdefghjkmnpqrstvwxyz', ID_RE = /^[a-z]{2,8}_[0-9a-hjkmnp-tv-z]{26}$/;
+  function newId(entity, now, rnd) {
+    const pre = ID_PREFIXES[entity]; if (!pre) throw new Error('No ID prefix is reserved for "' + entity + '". Add it to ID_PREFIXES and to docs/UNIFIED-BACKEND.md first.');
+    let ms = now == null ? Date.now() : +now, time = ''; for (let i = 0; i < 10; i++) { time = B32[ms % 32] + time; ms = Math.floor(ms / 32); }
+    const bytes = new Uint8Array(16); if (rnd) for (let i = 0; i < 16; i++) bytes[i] = Math.floor(rnd() * 256); else if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes); else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    let tail = ''; for (let i = 0; i < 16; i++) tail += B32[bytes[i] % 32];
+    return pre + '_' + time + tail;
+  }
+  const isId = (v, entity) => typeof v === 'string' && ID_RE.test(v) && (!entity || v.indexOf(ID_PREFIXES[entity] + '_') === 0);
 
   function id(p, at) { let h = 2166136261; const s = str(p.name) + '|' + at; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return 'sems-' + at.replace(/[^0-9]/g, '').slice(0, 14) + '-' + ('0000000' + h.toString(16)).slice(-8); }
 
@@ -44,7 +59,7 @@
         basedOn: opts.basedOn || null
       },
       units: UNITS,
-      project: { name: str(p.name), customer: str(p.customer), site: str(p.site), address: str(p.address), job: str(p.job), preparedBy: str(p.by), date: str(p.date), notes: str(st.projectNotes), latitude: isFinite(lat) ? r(lat, 5) : null, longitude: null },
+      project: { id: isId(opts.projectId, 'project') ? opts.projectId : null, name: str(p.name), customer: str(p.customer), site: str(p.site), address: str(p.address), job: str(p.job), preparedBy: str(p.by), date: str(p.date), notes: str(st.projectNotes), latitude: isFinite(lat) ? r(lat, 5) : null, longitude: null },
       module: (+st.panelWattage > 0 && +st.panelLength > 0 && +st.panelWidth > 0) ? { name: str(pn.name), id: str(st.panelModel), watts: r(+st.panelWattage, 1), lengthIn: r(+st.panelLength), widthIn: r(+st.panelWidth),
         weightLb: d && d.input ? r(+d.input.moduleLb > 0 ? +d.input.moduleLb : (d.input.panelLength * d.input.panelWidth / 144) * 2.5, 1) : null, weightAssumed: !(d && d.input && +d.input.moduleLb > 0), orientation: st.orientation === 'landscape' ? 'landscape' : 'portrait' } : null,
       site: null,
@@ -111,6 +126,7 @@
       if (!out.semsInputs.layout.length) out.semsInputs = null;
     }
     if (opts.extensions) out.extensions = plain(opts.extensions);
+    RESERVED.forEach(k => { if (opts[k] != null) out[k] = plain(opts[k]); });      /* not SEMS data: carried unchanged */
     return out;
   }
   /* the form fields only: no layout objects or anything the page adds while it runs */
@@ -179,8 +195,8 @@
     Object.assign(form, { projectName: p.name, customerName: str(p.customer), siteName: str(p.site), siteAddress: str(p.address), jobNumber: str(p.job), preparedBy: str(p.preparedBy), projectDate: str(p.date) });
     if (!exact || form.projectNotes === undefined) form.projectNotes = str(p.notes);
     if (el) notes.push('Electrical design by Solar Mason is carried with the project (' + el.arrayLayout.moduleCount + ' modules' + (el.equipment.inverters && el.equipment.inverters.length ? ', ' + el.equipment.inverters.map(x => x.quantity + ' × ' + x.model).join(', ') : '') + '). The SEMS tool does not check it.');
-    return { package: pkg, direction: pkg.package.direction, producer: pkg.package.producer.system, packageId: pkg.package.id, exact: exact, form: form, layout: layout, structural: structural, electrical: el ? plain(el) : null,
-      moduleName: own && own.moduleName ? own.moduleName : (mod && mod.name) || '', extensions: pkg.extensions ? plain(pkg.extensions) : null, notes: notes };
+    return { package: pkg, direction: pkg.package.direction, producer: pkg.package.producer.system, packageId: pkg.package.id, projectId: p.id || null, exact: exact, form: form, layout: layout, structural: structural, electrical: el ? plain(el) : null,
+      moduleName: own && own.moduleName ? own.moduleName : (mod && mod.name) || '', extensions: pkg.extensions ? plain(pkg.extensions) : null, pricing: pkg.pricing ? plain(pkg.pricing) : null, procurement: pkg.procurement ? plain(pkg.procurement) : null, construction: pkg.construction ? plain(pkg.construction) : null, notes: notes };
   }
   /* A first layout for an electrical-first project: Avans 10.0 sections, enough for the module count,
      following the rows Solar Mason asked for when it gave them, otherwise up to 8 sections a row. */
@@ -228,7 +244,7 @@
   function roundTrip(pkg) {
     const imp = importPackage(pkg), iss = pkg.structuralCalcs && pkg.structuralCalcs.issue;
     const issue = iss ? { open: iss.workingCopy ? null : { rev: iss.revision }, history: iss.history.map(x => ({ rev: x.revision, date: x.date, desc: x.description })) } : null;
-    const again = exportPackage(modelFrom(imp, { issue: issue }), { exportedAt: pkg.package.exportedAt, id: pkg.package.id, basedOn: pkg.package.basedOn, electrical: imp.electrical, extensions: imp.extensions });
+    const again = exportPackage(modelFrom(imp, { issue: issue }), { exportedAt: pkg.package.exportedAt, id: pkg.package.id, basedOn: pkg.package.basedOn, projectId: imp.projectId, pricing: imp.pricing, procurement: imp.procurement, construction: imp.construction, electrical: imp.electrical, extensions: imp.extensions });
     return { package: again, differences: diff(pkg, again, '') };
   }
   function diff(a, b, path) {
@@ -239,5 +255,5 @@
     }
     return [{ path: path || '/', was: a === undefined ? '(missing)' : a, now: b === undefined ? '(missing)' : b }];
   }
-  return { FORMAT: FORMAT, SCHEMA_VERSION: SCHEMA_VERSION, SCHEMA: SCHEMA, build: build, exportPackage: exportPackage, validate: validate, importPackage: importPackage, modelFrom: modelFrom, roundTrip: roundTrip, diff: diff };
+  return { FORMAT: FORMAT, SCHEMA_VERSION: SCHEMA_VERSION, SCHEMA: SCHEMA, build: build, exportPackage: exportPackage, validate: validate, importPackage: importPackage, modelFrom: modelFrom, roundTrip: roundTrip, diff: diff, newId: newId, isId: isId, ID_PREFIXES: ID_PREFIXES };
 });

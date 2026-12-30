@@ -19,6 +19,16 @@
     { key: 'cost.foundation', label: 'Foundations', def: 0.08 }, { key: 'cost.labor', label: 'Labor', def: 0.20 },
     { key: 'cost.overhead', label: 'Permitting / overhead', def: 0.05 }, { key: 'cost.contingency', label: 'Contingency', def: 0.04 }
   ];
+  /* ONE price schedule, two sources (docs/UNIFIED-BACKEND.md):
+       manufactured  parts SEMS makes or kits: priced on the admin page, kept by the SEMS price service
+       equipment     bought-in equipment (modules; later inverters and other equipment): NOT on the admin page.
+                     Priced by the equipment source: today the file data/equipment-prices.json, changed through
+                     GitHub; later a live feed registered with registerEquipmentSource().
+       estimate      rough cost card rates that are neither a part nor equipment (labour, overhead ...): still on
+                     the admin page until SEMS decides where they live. */
+  const EQUIPMENT_KEYS = { modules: true, 'cost.modules': true };
+  const ESTIMATE_KEYS = { 'cost.foundation': true, 'cost.labor': true, 'cost.overhead': true, 'cost.contingency': true };
+  const priceClass = key => EQUIPMENT_KEYS[key] ? 'equipment' : ESTIMATE_KEYS[key] ? 'estimate' : 'manufactured';
   const PER_WATT = { modules: true };          /* the module is priced per watt, so one price fits every model */
   const num = v => (v === null || v === undefined || v === '' || !isFinite(+v) || +v < 0) ? null : +v;
   const money = v => v == null ? '' : '$' + (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -27,9 +37,9 @@
     const out = [];
     Object.keys(engine.BOM_ITEMS).forEach(k => {
       const it = engine.BOM_ITEMS[k];
-      out.push({ key: k, group: it.category, label: it.name, partNumber: it.sku || '', unit: PER_WATT[k] ? 'watt' : it.unit, kind: 'part' });
+      out.push({ key: k, group: it.category, label: it.name, partNumber: it.sku || '', unit: PER_WATT[k] ? 'watt' : it.unit, kind: 'part', priceClass: priceClass(k) });
     });
-    COST_LINES.forEach(c => out.push({ key: c.key, group: 'Rough cost card (dollars per watt)', label: c.label, partNumber: '', unit: 'watt', kind: 'cost', def: c.def }));
+    COST_LINES.forEach(c => out.push({ key: c.key, group: 'Rough cost card (dollars per watt)', label: c.label, partNumber: '', unit: 'watt', kind: 'cost', def: c.def, priceClass: priceClass(c.key) }));
     return out;
   }
   /* prices: { key: { price, show } } or { key: number } */
@@ -58,6 +68,21 @@
   function costPerWatt(prices) {
     return COST_LINES.map(c => { const p = priceOf(prices, c.key); return { key: c.key.slice(5), label: c.label, perW: p == null ? c.def : p, fromAdmin: p != null }; });
   }
+  /* An equipment price document: what the file holds and what any feed must return. */
+  function checkEquipment(doc) {
+    if (!doc || typeof doc !== 'object' || doc.format !== 'sems-equipment-prices' || !/^1\./.test(String(doc.schemaVersion)) || !doc.prices || typeof doc.prices !== 'object') return null;
+    const out = { source: String(doc.source || ''), asOf: doc.asOf || null, currency: doc.currency || 'USD', prices: {} };
+    if (out.currency !== 'USD') return null;
+    Object.keys(doc.prices).forEach(k => { const q = doc.prices[k]; if (priceClass(k) === 'equipment' && q && typeof q === 'object') out.prices[k] = { price: num(q.price), unit: q.unit || null }; });
+    return out;
+  }
+  /* The one schedule every page shows: admin prices for everything but equipment, equipment prices from the equipment source.
+     An equipment price left on the admin list from before the split is ignored. */
+  function merge(adminMap, equipment) {
+    const out = {}; Object.keys(adminMap || {}).forEach(k => { if (priceClass(k) !== 'equipment') out[k] = adminMap[k]; });
+    if (equipment) Object.keys(equipment.prices).forEach(k => { out[k] = { price: equipment.prices[k].price, show: true, updated_at: equipment.asOf, source: equipment.source }; });
+    return out;
+  }
   function toMap(rows) { const m = {}; (rows || []).forEach(r => { if (r && r.key) m[r.key] = { price: num(r.price), show: r.show !== false, updated_at: r.updated_at || null }; }); return m; }
 
   /* ───────── price service client (browser) ─────────
@@ -67,7 +92,7 @@
   function config() { const c = (typeof window !== 'undefined' && window.SEMS_PRICES) || {}; return { endpoint: String(c.endpoint || '').replace(/\/+$/, '') }; }
   function configured() { return /^https?:\/\//.test(config().endpoint); }
   const docMap = doc => toMap(Object.keys((doc && doc.prices) || {}).map(k => Object.assign({ key: k }, doc.prices[k])));
-  function keep(map) { current = map; state = 'live'; try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), prices: map })); } catch (e) {} }
+  function keep(map) { admin = map; current = merge(admin, equip); state = 'live'; try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), prices: map })); } catch (e) {} }
   function client() {
     const c = config(); let password = null;
     async function call(path, body) {
@@ -102,16 +127,29 @@
       }
     };
   }
-  let current = {}, state = 'off';   /* off (no price service) · cached · live */
+  /* Equipment sources, tried in order. A source is { id, load() } and load() resolves to an equipment price document.
+     The file is the built-in source; a live feed is added in front of it with registerEquipmentSource(). */
+  const fileSource = { id: 'equipment-price-file', load: async () => { const c = (typeof window !== 'undefined' && window.SEMS_PRICES) || {}, res = await fetch(c.equipmentUrl || 'data/equipment-prices.json', { cache: 'no-cache' }); if (!res.ok) throw new Error('equipment price file: ' + res.status); return res.json(); } };
+  const sources = [fileSource];
+  function registerEquipmentSource(src) { if (!src || typeof src.id !== 'string' || typeof src.load !== 'function') throw new Error('An equipment price source needs an id and a load() function.'); sources.unshift(src); }
+  async function loadEquipment() {
+    for (const src of sources) { try { const doc = checkEquipment(await src.load()); if (doc) { if (!doc.source) doc.source = src.id; return doc; } } catch (e) { /* try the next source */ } }
+    return null;
+  }
+  let current = {}, admin = {}, equip = null, state = 'off';   /* off (no price service) · cached · live */
   function cached() { try { const o = JSON.parse(localStorage.getItem(CACHE) || 'null'); return o && o.prices ? o : null; } catch (e) { return null; } }
   async function load() {
-    if (typeof window === 'undefined' || !configured()) { current = {}; state = 'off'; return current; }
-    const old = cached(); if (old) { current = old.prices; state = 'cached'; }
-    try { const res = await fetch(config().endpoint + '/prices'); if (res.ok) keep(docMap(await res.json())); else if (!old) { current = {}; state = 'off'; } }
-    catch (e) { if (!old) { current = {}; state = 'off'; } }
+    if (typeof window === 'undefined') { current = {}; state = 'off'; return current; }
+    equip = await loadEquipment(); current = merge(admin, equip);
+    if (!configured()) { state = 'off'; try { window.dispatchEvent(new CustomEvent('sems-prices', { detail: { state: state } })); } catch (e) {} return current; }
+    const old = cached(); if (old) { admin = old.prices; current = merge(admin, equip); state = 'cached'; }
+    try { const res = await fetch(config().endpoint + '/prices'); if (res.ok) keep(docMap(await res.json())); else if (!old) { admin = {}; current = merge(admin, equip); state = 'off'; } }
+    catch (e) { if (!old) { admin = {}; current = merge(admin, equip); state = 'off'; } }
     try { window.dispatchEvent(new CustomEvent('sems-prices', { detail: { state: state } })); } catch (e) {}
     return current;
   }
   return { COST_LINES: COST_LINES, catalogue: catalogue, apply: apply, totals: totals, costPerWatt: costPerWatt, money: money, toMap: toMap, priceOf: priceOf,
-    configured: configured, client: client, quoteEndpoint: () => configured() ? config().endpoint + '/quote' : '', load: load, get: () => current, status: () => state, _set: p => { current = p || {}; } };
+    configured: configured, client: client, quoteEndpoint: () => configured() ? config().endpoint + '/quote' : '', load: load, get: () => current, status: () => state, _set: (p, e) => { admin = p || {}; equip = e === undefined ? equip : e; current = merge(admin, equip); },
+    priceClass: priceClass, merge: merge, checkEquipment: checkEquipment, registerEquipmentSource: registerEquipmentSource, loadEquipment: loadEquipment,
+    sources: () => [{ priceClass: 'manufactured', source: 'sems-admin-price-list', asOf: null }, { priceClass: 'equipment', source: equip ? equip.source : 'equipment-price-file', asOf: equip ? equip.asOf : null }] };
 });

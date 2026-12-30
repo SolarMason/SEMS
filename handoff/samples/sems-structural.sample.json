@@ -1,6 +1,6 @@
 {
   "format": "sems-solarmason-handoff",
-  "schemaVersion": "2.0.0",
+  "schemaVersion": "2.1.0",
   "package": {
     "id": "sems-20261229235500-04fc4efe",
     "exportedAt": "2026-12-29T23:55:00Z",
@@ -26,6 +26,7 @@
     "speed": "mph"
   },
   "project": {
+    "id": "prj_01kdqz5v2gsampmeadwsxa0001",
     "name": "Sample Meadow Solar",
     "customer": "Sample Customer",
     "site": "North field",

@@ -168,6 +168,31 @@
     "extensions": {
       "type": "object",
       "description": "Anything either tool wants to carry that this schema does not name. A reader must ignore what it does not know and must write it back unchanged."
+    },
+    "pricing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/pricing"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Optional pointer to the shared price schedule. Since 2.1."
+    },
+    "procurement": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "RESERVED for the future EPC back end: bill of materials, vendors, purchase orders. Not written by either app yet. A reader must ignore what it does not know and write it back unchanged. Entity names and ID prefixes are reserved in docs/UNIFIED-BACKEND.md."
+    },
+    "construction": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "RESERVED for the future EPC back end: permits, inspections, installation records. Not written by either app yet. A reader must ignore what it does not know and write it back unchanged."
     }
   },
   "$defs": {
@@ -292,6 +317,17 @@
             "null"
           ],
           "description": "Decimal degrees, east positive"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/entityId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Unified project ID (prefix prj). Minted by whichever app sees the project first; the other app keeps it. Null only in packages written before schema 2.1."
         }
       },
       "required": [
@@ -2288,6 +2324,56 @@
         "form",
         "layout",
         "structural"
+      ],
+      "additionalProperties": false
+    },
+    "entityId": {
+      "type": "string",
+      "pattern": "^[a-z]{2,8}_[0-9a-hjkmnp-tv-z]{26}$",
+      "description": "Unified entity ID, the same in SEMS, Solar Mason and the future shared database: a type prefix, an underscore, and a 26-character ULID in lower case (time-ordered, made anywhere without a central counter, so records from both apps merge without collisions). Prefixes are listed in docs/UNIFIED-BACKEND.md. An ID is minted once and never changes or is reused."
+    },
+    "pricing": {
+      "type": "object",
+      "description": "Which price schedule the numbers shown to the customer came from. There is ONE schedule for both apps; a package never carries its own price list, only this pointer. Manufactured SEMS parts are priced by the SEMS admin price list; bought-in equipment (modules, inverters and other equipment) is priced by the equipment price source. See docs/UNIFIED-BACKEND.md.",
+      "properties": {
+        "currency": {
+          "const": "USD"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "priceClass": {
+                "enum": [
+                  "manufactured",
+                  "equipment"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "description": "Name of the source: for example sems-admin-price-list, equipment-price-file, or the name of a live feed."
+              },
+              "asOf": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When that source was last changed, ISO 8601."
+              }
+            },
+            "required": [
+              "priceClass",
+              "source",
+              "asOf"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "currency",
+        "sources"
       ],
       "additionalProperties": false
     }

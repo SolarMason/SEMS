@@ -82,15 +82,42 @@
     say('<strong>Electrical design from Solar Mason is carried with this project.</strong> ' + escH(el.arrayLayout.moduleCount) + ' modules' + (inv ? ', ' + escH(inv) : '') + '. The SEMS tool does not check it and writes it back unchanged in the hand-off package.' +
       (model && model.calc.modules !== el.arrayLayout.moduleCount ? ' <strong>The structural layout holds ' + model.calc.modules + ' modules, the electrical design ' + el.arrayLayout.moduleCount + ': make them agree.</strong>' : ''));
   }
-  /* One button: the whole structural design as a package Solar Mason can open. Checked against the schema before it is saved. */
+  /* The project's unified ID (docs/UNIFIED-BACKEND.md): the one that came with a package, or a new one kept beside the project. */
+  function projectId() {
+    const c = carried(); if (c && SEMSHandoff.isId(c.projectId, 'project')) return c.projectId;
+    const id = SEMSHandoff.newId('project');
+    try { localStorage.setItem(CARRY_KEY, JSON.stringify(Object.assign({ project: model.project.name || '', packageId: null, electrical: null, extensions: null }, c || {}, { projectId: id }))); } catch (e) { /* the package still carries the ID */ }
+    return id;
+  }
+  /* Hands the package to the Solar Mason page that was just opened. Solar Mason says it is ready, and only then,
+     and only to the configured address, is the package posted to it. Nothing is put in the address bar. */
+  function deliver(pkg, url) {
+    let origin; try { origin = new URL(url).origin; } catch (e) { return false; }
+    const w = window.open(url, '_blank'); if (!w) return false;
+    const onMsg = e => {
+      if (e.origin !== origin || !e.data || typeof e.data !== 'object') return;
+      if (e.data.type === 'sems-solarmason-handoff:ready' && e.source) e.source.postMessage({ type: 'sems-solarmason-handoff', package: pkg }, origin);
+      if (e.data.type === 'sems-solarmason-handoff:received') { window.removeEventListener('message', onMsg); say('<strong>Solar Mason has the project.</strong> Continue there with the electrical design.'); }
+    };
+    window.addEventListener('message', onMsg); setTimeout(() => window.removeEventListener('message', onMsg), 10 * 60 * 1000);
+    return true;
+  }
+  /* "Send to Solar Mason for electrical": the whole structural design as one package, checked against the schema,
+     saved as a file, and handed to Solar Mason. */
   function handoff() {
     if (!model || !window.SEMSHandoff) return note('Add at least one section first.');
-    const c = carried(); let pkg;
-    try { pkg = SEMSHandoff.exportPackage(model, { electrical: c ? c.electrical : null, extensions: c ? c.extensions : null, basedOn: c ? c.packageId : null }); }
-    catch (e) { say('<strong>The hand-off package was not saved.</strong><pre>' + escH(e.message) + '</pre>', true); return note('The hand-off package was not saved.'); }
+    const pid = projectId(), c = carried(); let pkg;
+    try { pkg = SEMSHandoff.exportPackage(model, { projectId: pid, electrical: c ? c.electrical : null, extensions: c ? c.extensions : null, pricing: c ? c.pricing : null, procurement: c ? c.procurement : null, construction: c ? c.construction : null, basedOn: c ? c.packageId : null }); }
+    catch (e) { say('<strong>The project was not sent.</strong><pre>' + escH(e.message) + '</pre>', true); return note('The project was not sent.'); }
     const b = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a');
     a.href = u; a.download = stamp + '-handoff.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(u), 1000);
-    note('Saved the hand-off package for Solar Mason (' + (pkg.package.status === 'preliminary' ? 'PRELIMINARY' : 'for engineer review') + ').');
+    const url = String((window.SEMS_HANDOFF && window.SEMS_HANDOFF.solarMasonUrl) || ''), status = pkg.package.status === 'preliminary' ? 'PRELIMINARY: human engineer review required' : 'for engineer review';
+    const saved = '<strong>The structural package was saved</strong> (' + escH(a.download) + ', ' + status + '). ';
+    if (/^https:\/\//.test(url) && deliver(pkg, url)) say(saved + 'Solar Mason is opening in a new tab to continue with the electrical design. If it does not pick the project up by itself, open the saved file there.');
+    else if (/^https:\/\//.test(url)) say(saved + 'The browser did not open Solar Mason. <a href="' + escH(url) + '" target="_blank" rel="noopener">Open Solar Mason</a> and load the saved file there.');
+    else say(saved + 'The Solar Mason address is not set on this site yet, so open Solar Mason and load the saved file there to continue with the electrical design.');
+    note('Structural package saved for Solar Mason.');
+    return pkg;
   }
   /* Open a package from Solar Mason (electrical first) or one saved here earlier. Rejected with the reasons if it does not match the schema. */
   function importText(text) {
@@ -107,7 +134,7 @@
       ['panelWattage', 'panelLength', 'panelWidth'].forEach(k => { if (form[k] != null && $(k)) $(k).value = form[k]; });
       layoutState = imp.layout.map(row => ({ rowId: newRowId(), sections: row.map(t => ({ id: newSecId(), type: t })) }));
       renumberSections();
-      try { localStorage.setItem(CARRY_KEY, JSON.stringify({ project: form.projectName || '', packageId: imp.packageId, electrical: imp.electrical, extensions: imp.extensions })); } catch (e) { /* the project still opens */ }
+      try { localStorage.setItem(CARRY_KEY, JSON.stringify({ project: form.projectName || '', packageId: imp.packageId, projectId: imp.projectId, electrical: imp.electrical, extensions: imp.extensions, pricing: imp.pricing, procurement: imp.procurement, construction: imp.construction })); } catch (e) { /* the project still opens */ }
       renderCanvas(); recalcAll();
       const head = '<strong>Opened ' + escH(imp.package.project.name) + '</strong> from ' + (imp.producer === 'SolarMason' ? 'Solar Mason' : 'the SEMS tool') + (imp.exact ? ', exactly as it was saved.' : ': a new structural project started from the electrical design. Check the layout, the site values and the foundation.');
       say(head + (imp.notes.length ? '<ul>' + imp.notes.map(n => '<li>' + escH(n) + '</li>').join('') + '</ul>' : ''));

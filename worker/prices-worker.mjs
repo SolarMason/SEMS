@@ -53,6 +53,7 @@ const summary = (q, at, status) => ({ at: at, status: status, name: q.name.slice
 
 const num = v => (v === null || v === undefined || v === '' || !isFinite(+v) || +v < 0 || +v >= 1e8) ? null : +(+v).toFixed(4);
 
+const EQUIPMENT_KEYS = ['modules', 'cost.modules'];
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), origin = req.headers.get('Origin') || '';
@@ -147,6 +148,8 @@ export default {
     const changes = Array.isArray(body.changes) ? body.changes : null;
     if (!changes || !changes.length || changes.length > MAX_KEYS) return send(400, { error: 'There is nothing to save.' });
     if (!changes.every(c => c && typeof c.key === 'string' && KEY_OK.test(c.key) && (c.price === null || num(c.price) !== null))) return send(400, { error: 'One of the prices is not a valid amount.' });
+    /* this list prices SEMS manufactured parts only; equipment (modules ...) is priced in site/data/equipment-prices.json */
+    if (changes.some(c => EQUIPMENT_KEYS.includes(c.key) && c.price !== null)) return send(400, { error: 'Module and other equipment prices are not set here. They are kept in the equipment price file.' });
     const d = await doc(), at = new Date().toISOString(); d.prices = d.prices || {}; d.log = d.log || [];
     changes.forEach(c => {
       const was = d.prices[c.key] ? num(d.prices[c.key].price) : null, now = num(c.price);
