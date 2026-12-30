@@ -383,7 +383,7 @@ an electrical design riding along: 0 differences each.
   imported electrical-first. Before, those paths always used the 24 in default. Blank still means default.
 - `handoff/samples/sems-structural.sample.json` regenerated. Round trip clean. The checker reports
   "Ready to issue for engineer review" with no stops. Output is still PRELIMINARY.
-- Looked at after the change: S-3 and S-4 for the sample. G-1 and S-5 are covered by tests, not looked at.
+- Looked at after the change: G-1, S-3, S-4 and S-5 for the sample. All four read correctly.
 - The driven-post variant of the sample still fails (uplift, bearing, post length). That is unchanged.
 
 ## Still open from before
