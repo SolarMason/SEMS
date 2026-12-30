@@ -498,11 +498,12 @@
   const STAKE_COLS = [74, 80, 80, 40, 36], STAKE_HEAD = ['Post', 'East', 'North', 'Type', 'Fdn'], STAKE_W = 310;
   const stakeRow = p => [p.mark, ftin(p.eastIn), ftin(p.northIn), p.type === 'end' ? 'END' : 'INT', p.fdn];
   const stakeRowsPerCol = h => Math.max(4, Math.floor((h - 20 - 18) / 18));
+  const STAKE_PANEL_H = 300;                       /* room kept under the schedule on S-2 for the legend and foundation schedule */
 
   /* ───────── S-2 foundation plan ───────── */
   function sheetFoundation(m) {
     const pl = m.plan, d = m.struct, P = m.posts, t = d ? d.foundation.type : ''; let s = '';
-    const perCol = stakeRowsPerCol(AH - 30), onSheet = P.slice(0, perCol), tblX = AX + AW - STAKE_W;
+    const perCol = stakeRowsPerCol(AH - 30 - STAKE_PANEL_H), onSheet = P.slice(0, perCol), tblX = AX + AW - STAKE_W;
     const dw = AW - STAKE_W - 200, dh = AH - 350, f = fitScale(Math.min(dw / Math.max(pl.widthIn, 60), dh / Math.max(pl.depthIn, 60))), sc = f.sc;
     m._scale = f.full + ' (34 × 22)';
     const ox = AX + 110 + (dw - pl.widthIn * sc) / 2, oy = AY + 120 + (dh - pl.depthIn * sc) / 2, X = v => ox + v * sc, Y = v => oy + v * sc;
@@ -542,21 +543,36 @@
     const notes = ['Origin of the coordinates is the south-west post, ' + (P.length ? P.filter(p => p.row === pl.rows.length)[0].mark : '') + '. East is along the rows, north is across them.',
       m._diag ? 'Squaring check: the diagonal from ' + m._diag.from + ' to ' + m._diag.to + ' measures ' + ftin(m._diag.lengthIn) + ' (dashed line).' : 'Single row: set the posts to a string line.',
       'Foundation: ' + (d ? d.foundation.label + ', ' + m.foundationText : 'see sheet S-4') + '. Same size at F1 and F2. See detail 1 on S-4.',
-      'Set each post within 1 in of its coordinate. Number installation records as on this sheet.'];
+      'Set each post within 1 in of its coordinate. Number installation records as on this sheet.',
+      'Coordinates are relative to the array only. This sheet gives no bearings, elevations or benchmark: the surveyor shall tie the origin and the direction of the rows to site control or the property lines.',
+      'Height of the post and top of foundation: section A on S-3. Post in its foundation: detail 3 on S-4. Row end and shared post: details 4 and 5 on S-4.',
+      'Locate underground utilities before excavating or driving. Report any obstruction or conflict to the engineer before moving a post.'];
     /* legend and notes sit just above the scale bar, whatever the size of the plan */
     const noteLines = []; notes.forEach((x, i) => wrap(x, dw + 60, 9.5).forEach((ln, k) => noteLines.push((k === 0 ? (i + 1) + '.  ' : '     ') + ln)));
     const lx = AX + 10, ly = AY + AH - 62 - noteLines.length * 13 - 36;
-    s += R(lx, ly - 5, 4.4, 4.4, { fill: RED, stroke: RED }) + T(lx + 12, ly, 'Row-end post (F2): half the load of an interior post', { size: 9.5 });
-    s += '<circle cx="' + (lx + 2.2) + '" cy="' + (ly + 13) + '" r="2" fill="' + RED + '"/>' + T(lx + 12, ly + 16, 'Interior post (F1)', { size: 9.5 });
+    s += T(lx, ly + 22, 'SETTING-OUT NOTES', { size: 10, weight: 700, fill: BLUE });
     noteLines.forEach((ln, k) => { s += T(lx, ly + 40 + k * 13, ln, { size: 9.5, fill: SOFT }); });
     s += callout(X(P[0].xIn) - 60, Y(P[0].yIn) - 40, 1, 'S-4', X(P[0].xIn) - 3, Y(P[0].yIn) - 3);
     s += scaleBar(AX + 10, AY + AH - 30, f);
     s += table(tblX, AY, STAKE_COLS, onSheet.map(stakeRow), { title: 'STAKE-OUT SCHEDULE' + (P.length > onSheet.length ? ' (1 to ' + onSheet.length + ' of ' + P.length + ')' : ''), head: STAKE_HEAD, size: 9, bold: [0] }).svg;
+    /* legend and foundation schedule under the stake-out schedule */
+    { const x0 = tblX, w = STAKE_W; let y = AY + AH - STAKE_PANEL_H + 6;
+      s += R(x0, y, w, 20, { fill: BLUE, stroke: BLUE }) + T(x0 + 5, y + 14, 'LEGEND', { size: 11, weight: 700, fill: '#fff' }); y += 20; const y0 = y;
+      const fdnSym = q => blk ? R(x0 + 12, q - 7, 20, 14, { fill: '#e5e7eb', w: 0.7 }) : '<circle cx="' + (x0 + 22) + '" cy="' + q + '" r="7" fill="#e5e7eb" stroke="' + INK + '" stroke-width="0.7"/>';
+      [[q => fdnSym(q) + R(x0 + 19.8, q - 2.2, 4.4, 4.4, { fill: RED, stroke: RED, w: 0.5 }), 'Row-end post, foundation F2 (END)'],
+        [q => fdnSym(q) + '<circle cx="' + (x0 + 22) + '" cy="' + q + '" r="2" fill="' + RED + '"/>', 'Interior post, foundation F1 (INT)'],
+        [q => R(x0 + 8, q - 7, 28, 14, { stroke: '#9ca3af', w: 0.5, dash: '4 3' }), 'Outline of the modules above'],
+        [q => L(x0 + 8, q, x0 + 36, q, { w: 0.6, dash: '8 4', stroke: BLUE }), 'Squaring check diagonal'],
+        [q => callout(x0 + 22, q, 1, 'S-4'), 'Detail, drawn on the sheet named']
+      ].forEach((g, i) => { const q = y + (i === 4 ? 18 : 13); s += g[0](q) + T(x0 + 46, q + 3.5, g[1], { size: 9.5 }); y += i === 4 ? 34 : 24; });
+      s += R(x0, y0, w, y - y0, { stroke: SOFT, w: 0.6 }); y += 10;
+      const nEnd = P.filter(q => q.type === 'end').length, ft = m.foundationText || 'see S-4';
+      s += table(x0, y, [36, 84, w - 120], [['F1', 'Interior · ' + n(P.length - nEnd) + ' off', ft], ['F2', 'Row end · ' + n(nEnd) + ' off', 'Same size as F1']], { title: 'FOUNDATION SCHEDULE (detail 1 on S-4)', head: ['Mark', 'Posts', 'Foundation'], size: 9, bold: [0] }).svg; }
     return s;
   }
   /* continuation sheets of the stake-out schedule: four columns each */
   function stakePages(m) {
-    const P = m.posts, perCol = stakeRowsPerCol(AH - 30), rest = P.slice(perCol), per = stakeRowsPerCol(AH - 40), pages = [];
+    const P = m.posts, perCol = stakeRowsPerCol(AH - 30 - STAKE_PANEL_H), rest = P.slice(perCol), per = stakeRowsPerCol(AH - 40), pages = [];
     for (let i = 0; i < rest.length; i += per * 4) {
       const chunk = rest.slice(i, i + per * 4); let s = T(AX, AY + 4, 'STAKE-OUT SCHEDULE, CONTINUED', { size: 15, weight: 800, fill: BLUE });
       for (let c = 0; c < 4; c++) { const part = chunk.slice(c * per, (c + 1) * per); if (part.length) s += table(AX + c * (STAKE_W + 18), AY + 24, STAKE_COLS, part.map(stakeRow), { title: 'POSTS ' + part[0].mark + ' TO ' + part[part.length - 1].mark, head: STAKE_HEAD, size: 9, bold: [0] }).svg; }

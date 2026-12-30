@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 96 of 96 pass (`node --test tests/`). |
+| Tests | 97 of 97 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -248,6 +248,21 @@ an electrical design riding along: 0 differences each.
   the same origin fields and the same feed; nothing in this repo can make it do so.
 - **Not seen in a browser.** The button, the filter and the feed section are covered by tests of their logic only.
 - The cost card's default rates (used when the admin has set none) are still numbers in `site/js/sems-prices.js`.
+
+## 6. S-2, guidance accordion, screen sizes (Dec 29 2026, late evening)
+
+- **Sheet S-2** now has a legend, a foundation schedule (F1, F2, counts, size), setting-out notes that say
+  the sheet gives no bearings, elevations or benchmark, and references to section A on S-3 and details 1, 3,
+  4 and 5 on S-4. Checked by rendering the pier and ballast samples.
+- **Guidance feed** is an accordion: every item closed on load, one open at a time, the first five listed
+  with a "Show all" button. Still drawn only from the feed file, which is still empty, so the section is
+  still hidden on the live data.
+- **Screen sizes, measured.** All 27 pages were loaded in headless Chromium at 360×740, 740×360, 768×1024,
+  1024×768 and 1440×900: no page scrolls sideways, no script errors, the USA-made button is on screen on
+  every page, every page has a viewport tag. The accordion was clicked at each size with a seven-item test
+  feed. **Not covered:** Safari and real phones, pages after interaction (for example the configurator with
+  a large layout loaded), and a visual review of every page; only the home page and configurator were
+  looked at as screenshots.
 
 ## Still open from before
 

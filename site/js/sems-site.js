@@ -43,9 +43,18 @@
       '.usa-note{display:none;margin:8px 0 0;padding:10px 12px;border:1px solid #B22234;border-left-width:5px;border-radius:6px;background:#fff;color:#1B3A5C;font-size:.8rem}',
       'html.usa-only .usa-note{display:block}',
       '.policy-feed{max-width:1100px;margin:0 auto;padding:0 24px}.policy-feed h2{margin:0 0 6px}.policy-feed .pf-intro{margin:0 0 18px;color:#475569}',
-      '.pf-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;list-style:none;margin:0;padding:0}',
-      '.pf-item{border:1px solid #cbd5e1;border-radius:10px;padding:16px;background:#fff}.pf-item h3{margin:0 0 8px;font-size:1rem;color:#1B3A5C}.pf-item p{margin:0 0 10px;font-size:.9rem;line-height:1.5;color:#1f2937}',
-      '.pf-meta{font-size:.76rem;color:#475569}.pf-meta a{color:#1B3A5C}.pf-foot{margin:14px 0 0;font-size:.76rem;color:#475569}'
+      '.pf-list{list-style:none;margin:0;padding:0;border:1px solid #cbd5e1;border-radius:12px;background:#fff;overflow:hidden}',
+      '.pf-item+.pf-item{border-top:1px solid #e2e8f0}.pf-item[hidden]{display:none}',
+      '.pf-item summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:12px 16px;cursor:pointer;list-style:none;font-weight:600;color:#1B3A5C;font-size:1rem;line-height:1.35}',
+      '.pf-item summary::-webkit-details-marker{display:none}.pf-item summary:hover{background:#f1f5f9}.pf-item summary:focus-visible{outline:3px solid #1B3A5C;outline-offset:-3px}',
+      '.pf-title{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.pf-when{flex:0 0 auto;font-size:.74rem;font-weight:500;color:#475569;white-space:nowrap}',
+      '.pf-chev{flex:0 0 auto;width:10px;height:10px;border-right:2px solid #1B3A5C;border-bottom:2px solid #1B3A5C;transform:rotate(45deg);transition:transform .18s ease;margin:-4px 4px 0 0}',
+      '.pf-item[open] .pf-chev{transform:rotate(-135deg);margin-top:4px}.pf-item[open] summary{background:#f8fafc}',
+      '.pf-body{padding:4px 16px 16px}.pf-body p{margin:0 0 10px;font-size:.92rem;line-height:1.55;color:#1f2937;max-width:75ch;overflow-wrap:anywhere}',
+      '.pf-meta{font-size:.76rem;color:#475569;overflow-wrap:anywhere}.pf-meta a{color:#1B3A5C}.pf-foot{margin:14px 0 0;font-size:.76rem;color:#475569}',
+      '.pf-more{margin:12px 0 0;min-height:44px;padding:8px 16px;border:1px solid #1B3A5C;border-radius:8px;background:#fff;color:#1B3A5C;font:inherit;font-weight:600;cursor:pointer}',
+      '@media (max-width:520px){.policy-feed{padding:0 16px}.pf-when{display:none}}',
+      '@media (prefers-reduced-motion:reduce){.pf-chev{transition:none}}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -86,15 +95,24 @@
       const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
       if (doc.title) box.appendChild(el('h2', 'section-title', doc.title));
       if (doc.intro) box.appendChild(el('p', 'pf-intro', doc.intro));
-      const ul = el('ul', 'pf-list');
-      items.forEach(x => {
-        const li = el('li', 'pf-item'); li.appendChild(el('h3', '', x.title)); li.appendChild(el('p', '', x.summary));
+      /* an accordion: every item closed until clicked, one open at a time, and only the first few listed */
+      const ul = el('div', 'pf-list'), FIRST = 5;
+      items.forEach((x, i) => {
+        const d = el('details', 'pf-item'), sm = el('summary', ''); d.name = 'sems-guidance'; if (i >= FIRST) d.hidden = true;
+        sm.appendChild(el('span', 'pf-title', x.title)); if (x.updatedAt || x.effective) sm.appendChild(el('span', 'pf-when', x.updatedAt || x.effective)); sm.appendChild(el('span', 'pf-chev'));
+        d.appendChild(sm);
+        const body = el('div', 'pf-body'); body.appendChild(el('p', '', x.summary));
         const meta = el('div', 'pf-meta'), bits = [x.appliesTo.length ? 'Applies to: ' + x.appliesTo.join(', ') : '', x.effective ? 'Effective: ' + x.effective : '', x.updatedAt ? 'Updated: ' + x.updatedAt : ''].filter(Boolean).join(' · ');
         if (bits) meta.appendChild(document.createTextNode(bits + (x.sourceName || x.sourceUrl ? ' · ' : '')));
         if (x.sourceUrl) { const a = el('a', '', x.sourceName || 'Source'); a.href = x.sourceUrl; a.target = '_blank'; a.rel = 'noopener'; meta.appendChild(a); } else if (x.sourceName) meta.appendChild(document.createTextNode(x.sourceName));
-        li.appendChild(meta); ul.appendChild(li);
+        body.appendChild(meta); d.appendChild(body); ul.appendChild(d);
       });
       box.appendChild(ul);
+      if (items.length > FIRST) {
+        const more = el('button', 'pf-more', 'Show all ' + items.length); more.type = 'button';
+        more.addEventListener('click', () => { ul.querySelectorAll('.pf-item[hidden]').forEach(d => { d.hidden = false; }); more.remove(); });
+        box.appendChild(more);
+      }
       const foot = [doc.source ? 'Feed: ' + doc.source : '', doc.updatedAt ? 'last updated ' + doc.updatedAt : ''].filter(Boolean).join(', '); if (foot) box.appendChild(el('p', 'pf-foot', foot));
     };
     draw();

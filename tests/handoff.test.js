@@ -345,3 +345,11 @@ test('plan set: the array plan S-1 has a legend, notes, and marks that tie to S-
   ['LEGEND', 'PLAN NOTES', 'NOT SHOWN on this plan: property lines, setbacks', 'Section A is on S-3', 'by others'].forEach(t => assert.ok(s1.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').includes(t) || s1.includes(t.split(':')[0]), t));
   assert.match(s3, /SECTION A \(CUT ON S-1\)/);
 });
+
+test('guidance feed is an accordion, closed by default; S-2 has its legend and foundation schedule', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'site', 'js', 'sems-site.js'), 'utf8');
+  assert.match(js, /el\('details', 'pf-item'\)/); assert.doesNotMatch(js, /\.open = true|setAttribute\('open'/, 'no item starts open');
+  assert.match(js, /d\.name = 'sems-guidance'/, 'one item open at a time'); assert.match(js, /Show all /);
+  const SH = require('../site/js/sems-sheets.js'), s2 = SH.build(H.modelFrom(fresh())).find(x => x.id === 'S-2').svg;
+  ['LEGEND', 'FOUNDATION SCHEDULE (detail 1 on S-4)', 'SETTING-OUT NOTES', 'no bearings, elevations or benchmark', 'detail 3 on S-4', 'Squaring check: the diagonal from'].forEach(t => assert.ok(s2.includes(t), t));
+});

@@ -171,6 +171,9 @@ is written into a page of either app; a page with an empty feed shows nothing.
   address there instead and both apps show the same items.
 - Text from the feed is shown as text, never as markup; only `https` links are kept.
 
+Display, decided Dec 29 2026: the feed is shown as an accordion. Every item is closed on load, one opens at a
+time, and only the first five are listed until the reader asks for all. Solar Mason should show it the same way.
+
 ## 7. EPC roadmap
 
 The long-term goal is one back end for engineering, procurement and construction, where every part of the

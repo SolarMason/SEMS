@@ -1,5 +1,11 @@
 # Changelog
 
+## Sheet S-2, guidance accordion
+
+- **Sheet S-2**: legend, foundation schedule, setting-out notes, references to S-3 and S-4.
+- **Guidance section** is an accordion, closed until clicked, one item open at a time.
+- All pages checked at phone, tablet and desktop sizes in both orientations: no sideways scrolling.
+
 ## Code values compared with the standards; five corrected
 
 - Read in ASCE 7-16: wind coefficient 37.5° row corrected (2.7 / 1.1), the 0° row is used below 7.5° tilt,
