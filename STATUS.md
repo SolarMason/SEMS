@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 105 of 105 pass (`node --test tests/`). |
+| Tests | 106 of 106 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -335,6 +335,17 @@ an electrical design riding along: 0 differences each.
   read "13 × 2,585 lb uplift"; it now reads "Each foundation must resist …".
 - Not checked on this sheet: for ballast and ground screw the 15 ft stock post is not compared with the
   length needed, because the calculation gives no post length for those two types. No engineering value changed. The sheet stays PRELIMINARY.
+
+## 12. S-2 foundation plan, second pass (Dec 29 2026, night)
+
+- The origin of the stake-out coordinates is marked on the plan with a cross and "ORIGIN 0, 0".
+- Post marks are drawn over the squaring diagonal, so the dashed line no longer runs through them.
+- The legend now matches what is drawn: no pier outline for a driven post or ground screw.
+- Foundation schedule: F2 says it carries half the load of F1; a foundation that fails on S-3 adds a
+  red row "NOT ADEQUATE on S-3. Resolve before setting out" (the driven post sample shows it).
+- Rendered and looked at for pier, driven post and ballast. Ground screw is covered by the test only.
+- Still for the surveyor: bearings, elevations and a benchmark (note 5). No engineering value changed.
+  The sheet stays PRELIMINARY.
 
 ## Still open from before
 

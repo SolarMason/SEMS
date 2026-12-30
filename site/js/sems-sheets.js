@@ -24,7 +24,7 @@
     const whole = Math.floor(q / 4), fr = ['', '¼', '½', '¾'][q % 4];
     return (inches < 0 ? '-' : '') + ft + "'-" + whole + fr + '"';
   }
-  const T = (x, y, s, o) => { o = o || {}; return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + (o.size || 11) + '"' + (o.weight ? ' font-weight="' + o.weight + '"' : '') + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + ' fill="' + (o.fill || INK) + '"' + (o.rot ? ' transform="rotate(' + o.rot + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"' : '') + '>' + esc(s) + '</text>'; };
+  const T = (x, y, s, o) => { o = o || {}; return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + (o.size || 11) + '"' + (o.weight ? ' font-weight="' + o.weight + '"' : '') + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + ' fill="' + (o.fill || INK) + '"' + (o.halo ? ' stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"' : '') + (o.rot ? ' transform="rotate(' + o.rot + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"' : '') + '>' + esc(s) + '</text>'; };
   const L = (x1, y1, x2, y2, o) => { o = o || {}; return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + (o.stroke || INK) + '" stroke-width="' + (o.w || 1) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + '/>'; };
   const R = (x, y, w, h, o) => { o = o || {}; return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + Math.max(0, w).toFixed(1) + '" height="' + Math.max(0, h).toFixed(1) + '" fill="' + (o.fill || 'none') + '" stroke="' + (o.stroke || INK) + '" stroke-width="' + (o.w == null ? 1 : o.w) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + '/>'; };
   const tick = (x, y) => L(x - 4, y + 4, x + 4, y - 4, { w: 1.4 });
@@ -574,10 +574,11 @@
     });
     /* post marks: every post when there is room, otherwise the two ends of each row */
     const r0 = pl.rows[0], gap = r0.postsIn.length > 1 ? (r0.postsIn[1] - r0.postsIn[0]) * sc : 999, every = gap > 44, rowStep = Math.max(1, Math.ceil(14 / Math.max(0.01, pl.pitchIn * sc)));
+    let marks = '';                                                    /* drawn last, over the squaring diagonal */
     pl.rows.forEach((r, i) => {
       if (i % rowStep && i !== pl.rows.length - 1) return;
       const mine = P.filter(p => p.row === i + 1), yy = Y(r.yIn + r.depthIn / 2);
-      (every ? mine : [mine[0], mine[mine.length - 1]]).forEach((p, k, arr) => { if (!p) return; const last = !every && k === arr.length - 1 && arr.length > 1; s += T(X(p.xIn) + (every ? 0 : last ? 8 : -8), yy + (every ? -Math.max(8, (blk ? blk.lengthIn / 2 : dia / 2) * sc + 5) : 3), p.mark, { size: 8, anchor: every ? 'middle' : last ? 'start' : 'end', weight: 600 }); });
+      (every ? mine : [mine[0], mine[mine.length - 1]]).forEach((p, k, arr) => { if (!p) return; const last = !every && k === arr.length - 1 && arr.length > 1; marks += T(X(p.xIn) + (every ? 0 : last ? 8 : -8), yy + (every ? -Math.max(8, (blk ? blk.lengthIn / 2 : dia / 2) * sc + 5) : 3), p.mark, { size: 8, anchor: every ? 'middle' : last ? 'start' : 'end', weight: 600, halo: true }); });
     });
     /* dimensions: post spacing along the widest row, row to row down the side */
     const wide = pl.rows.reduce((a, b) => (b.widthIn > a.widthIn ? b : a), pl.rows[0]), topY = Y(0) - 34;
@@ -593,6 +594,10 @@
       s += L(X(a.xIn), Y(a.yIn), X(b.xIn), Y(b.yIn), { w: 0.6, dash: '8 4', stroke: BLUE });
       m._diag = { from: a.mark, to: b.mark, lengthIn: diag };
     }
+    /* the origin of the stake-out coordinates, then the post marks over everything */
+    { const o = P.filter(p => p.row === pl.rows.length)[0]; if (o) { const cx = X(o.xIn), cy = Y(o.yIn), rr = Math.max(9, (blk ? blk.lengthIn / 2 : dia / 2) * sc + 5);
+      s += L(cx - 13, cy, cx + 13, cy, { w: 0.5 }) + L(cx, cy - 13, cx, cy + 13, { w: 0.5 }) + T(cx - 6, cy + rr + 14, 'ORIGIN 0, 0', { size: 8, weight: 700, anchor: 'end', halo: true }); } }
+    s += marks;
     /* legend and notes under the plan */
     const notes = ['Origin of the coordinates is the south-west post, ' + (P.length ? P.filter(p => p.row === pl.rows.length)[0].mark : '') + '. East is along the rows, north is across them.',
       m._diag ? 'Squaring check: the diagonal from ' + m._diag.from + ' to ' + m._diag.to + ' measures ' + ftin(m._diag.lengthIn) + ' (dashed line).' : 'Single row: set the posts to a string line.',
@@ -612,16 +617,16 @@
     /* legend and foundation schedule under the stake-out schedule */
     { const x0 = tblX, w = STAKE_W; let y = AY + AH - STAKE_PANEL_H + 6;
       s += R(x0, y, w, 20, { fill: BLUE, stroke: BLUE }) + T(x0 + 5, y + 14, 'LEGEND', { size: 11, weight: 700, fill: '#fff' }); y += 20; const y0 = y;
-      const fdnSym = q => blk ? R(x0 + 12, q - 7, 20, 14, { fill: '#e5e7eb', w: 0.7 }) : '<circle cx="' + (x0 + 22) + '" cy="' + q + '" r="7" fill="#e5e7eb" stroke="' + INK + '" stroke-width="0.7"/>';
+      const fdnSym = q => blk ? R(x0 + 12, q - 7, 20, 14, { fill: '#e5e7eb', w: 0.7 }) : !dia ? '' : '<circle cx="' + (x0 + 22) + '" cy="' + q + '" r="7" fill="#e5e7eb" stroke="' + INK + '" stroke-width="0.7"/>';
       [[q => fdnSym(q) + R(x0 + 19.8, q - 2.2, 4.4, 4.4, { fill: RED, stroke: RED, w: 0.5 }), 'Row-end post, foundation F2 (END)'],
         [q => fdnSym(q) + '<circle cx="' + (x0 + 22) + '" cy="' + q + '" r="2" fill="' + RED + '"/>', 'Interior post, foundation F1 (INT)'],
         [q => R(x0 + 8, q - 7, 28, 14, { stroke: '#9ca3af', w: 0.5, dash: '4 3' }), 'Outline of the modules above'],
-        [q => L(x0 + 8, q, x0 + 36, q, { w: 0.6, dash: '8 4', stroke: BLUE }), 'Squaring check diagonal'],
+        [q => L(x0 + 8, q, x0 + 36, q, { w: 0.6, dash: '8 4', stroke: BLUE }), 'Squaring check diagonal · + origin of coordinates'],
         [q => callout(x0 + 22, q, 1, 'S-4'), 'Detail, drawn on the sheet named']
       ].forEach((g, i) => { const q = y + (i === 4 ? 18 : 13); s += g[0](q) + T(x0 + 46, q + 3.5, g[1], { size: 9.5 }); y += i === 4 ? 34 : 24; });
       s += R(x0, y0, w, y - y0, { stroke: SOFT, w: 0.6 }); y += 10;
       const nEnd = P.filter(q => q.type === 'end').length, ft = m.foundationText || 'see S-4';
-      s += table(x0, y, [36, 84, w - 120], [['F1', 'Interior · ' + n(P.length - nEnd) + ' off', ft], ['F2', 'Row end · ' + n(nEnd) + ' off', 'Same size as F1']], { title: 'FOUNDATION SCHEDULE (detail 1 on S-4)', head: ['Mark', 'Posts', 'Foundation'], size: 9, bold: [0] }).svg; }
+      s += table(x0, y, [36, 84, w - 120], [['F1', 'Interior · ' + n(P.length - nEnd) + ' off', ft], ['F2', 'Row end · ' + n(nEnd) + ' off', 'Same size as F1. Carries half the load of F1']].concat(d && d.pier && !d.pier.ok ? [['—', 'All', 'NOT ADEQUATE on S-3. Resolve before setting out']] : d && d.block && !d.block.ok ? [['—', 'All', 'NOT ADEQUATE on S-3. Resolve before setting out']] : []), { title: 'FOUNDATION SCHEDULE (detail 1 on S-4)', head: ['Mark', 'Posts', 'Foundation'], size: 9, bold: [0] }).svg; }
     return s;
   }
   /* continuation sheets of the stake-out schedule: four columns each */

@@ -1,5 +1,9 @@
 # Changelog
 
+## S-2 foundation plan, second pass
+
+- Origin marked; post marks drawn over the diagonal; legend matches the foundation type; failing foundation flagged.
+
 ## S-5 bill of materials
 
 - A stock post that is too short is flagged; open lines are listed in a settle-before-ordering table; accessory lines marked.
