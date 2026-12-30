@@ -358,6 +358,9 @@ test('plan set: G sheets name the standards, what the engineer must add, and the
   const SH = require('../site/js/sems-sheets.js'), set = SH.build(H.modelFrom(fresh())), txt = id => set.find(x => x.id === id).svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   const g1 = txt('G-1'), g2 = txt('G-2'), g3 = txt('G-3');
   ['CODES AND STANDARDS USED BY THE CALCULATION', 'AISC 360-16', 'ACI 318-19', 'TO BE ADDED BY THE ENGINEER OF RECORD', 'PRELIMINARY'].forEach(t => assert.ok(g1.includes(t), t));
+  /* every foundation type builds its G sheets; concrete is named only where concrete is used */
+  ['concrete-pier', 'driven-pile', 'ground-screw', 'ballast'].forEach(ft => { const i = fresh(); i.form.foundationType = ft; const st = SH.build(H.modelFrom(i)), c = st.find(x => x.id === 'G-1').svg;
+    assert.equal(/ACI 318-19/.test(c), ft === 'concrete-pier' || ft === 'ballast', ft); ['G-2', 'G-3'].forEach(id => assert.match(st.find(x => x.id === id).svg, /PRELIMINARY/)); });
   ['ITEMS FOR THE ENGINEER OF RECORD', 'SAE J429', 'Post buckling'].forEach(t => assert.ok(g2.includes(t), t));
   ['Post allowable bending stress', 'Seismic coefficient Cs', 'agree in part'].forEach(t => assert.ok(g3.includes(t), t));
 });

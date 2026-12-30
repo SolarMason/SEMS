@@ -276,7 +276,10 @@ an electrical design riding along: 0 differences each.
   not listed by AISC, corrosion protection, the seismic items left out, the limits of the wind figure.
 - **G-3 design data** shows the post's allowable stress with what sets it and the buckling lengths, the
   seismic coefficient, and a corrected count of the desk comparisons.
-- Rendered and looked at: G-1, G-2 and G-3 for the pier sample. Other foundation types were not viewed.
+- Rendered and looked at: G-1, G-2 and G-3 for all four foundation types (pier, driven post, ground screw,
+  ballast). Layouts are clean. ACI 318 is now listed on G-1 only where concrete is used. The driven-post
+  sample correctly prints NOT ADEQUATE (bearing 239%, post longer than stock): that is the sample's design
+  result, not a drawing fault.
 
 ## Still open from before
 

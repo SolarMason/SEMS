@@ -175,8 +175,8 @@
     put(0, 'ISSUES AND REVISIONS', [44, 78, half - 122], hist.length ? hist.slice(-8).map(r => [r.rev, r.date || '', r.desc || '']) : [['—', '', 'Working copy. Not yet issued.']], { head: ['Rev', 'Date', 'Description'], bold: [0] });
     if (d) put(0, 'CODES AND STANDARDS USED BY THE CALCULATION', [86, half - 86], [['Building', d.code.label + (d.code.matches ? '' : '. It references ASCE ' + d.code.asce + '; the engineer shall confirm the loads against that edition.')],
       ['Loads', 'ASCE 7-16: wind (Chapters 26 and 27), snow (Chapter 7), seismic (Chapters 12 and 15), load combinations (Chapter 2)'],
-      ['Foundations', 'IBC 2021 Chapter 18: presumptive soil values, embedded posts, uplift'], ['Steel', 'AISC 360-16, allowable stress design'], ['Concrete', 'ACI 318-19'],
-      ['Citations', 'Every value, with its section or table, is listed on C-1.']], { bold: [0] });
+      ['Foundations', 'IBC 2021 Chapter 18: presumptive soil values, embedded posts, uplift'], ['Steel', 'AISC 360-16, allowable stress design']].concat(d.foundation.type === 'concrete-pier' || d.foundation.type === 'ballast' ? [['Concrete', 'ACI 318-19']] : []).concat([
+      ['Citations', 'Every value, with its section or table, is listed on C-1.']]), { bold: [0] });
     put(0, 'TO BE ADDED BY THE ENGINEER OF RECORD', [22, half - 22], ['Site plan: property lines, setbacks, easements, access, utilities, grading and drainage.',
       'Soil: a geotechnical report, or confirmation that the presumptive values apply.', 'Seismic site class and seismic design category.',
       'Statement of special inspections for the building official.', 'Review of every code value on C-1, then seal and signature on each sheet.'].map((x, i) => [String(i + 1), x]), { bold: [0] });
