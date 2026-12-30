@@ -212,9 +212,9 @@
       'Slope the top of each pier or block to shed water away from the post.',
       'Do not load the racking until the concrete has reached its design strength, or 7 days, whichever the engineer directs.']);
     if (d) sec('STEEL, ALUMINIUM AND FASTENERS', [
-      'Posts: ' + d.post.name + (d.post.Fy >= 50 ? ', ASTM A992, Fy = 50 ksi' : ', ASTM A53 Grade B, Fy = 35 ksi') + ', hot-dip galvanized to ASTM A123. Set the web square to the row.',
+      'Posts: ' + d.post.name + (d.post.Fy >= 50 ? ', ASTM A992, Fy = 50 ksi' : ', ASTM A53 Grade B, Fy = 35 ksi') + '. Set the web square to the row. Finish: the SEMS cut sheet lists the W6x9 post as mill finish; the engineer shall specify the corrosion protection (hot-dip galvanizing to ASTM A123 is usual for steel in the ground).',
       'Rails, journals, braces and hardware: SEMS Avans parts as listed on sheet S-5.',
-      'Bolts and hardware: hot-dip galvanized to ASTM A153 or stainless steel, as supplied with the SEMS kits. Tighten to the SEMS installation manual.',
+      'Bolts and hardware: zinc coated, grades as listed in the connection schedule on S-4, as supplied with the SEMS kits. Tighten to the SEMS installation manual.',
       'Repair damaged galvanizing with zinc-rich paint to ASTM A780.',
       'Keep dissimilar metals apart with the isolators supplied. Field welding and field cutting of structural members are not permitted without the engineer\u2019s approval.']);
     sec('TOLERANCES', [
@@ -545,105 +545,186 @@
   }
 
   /* ───────── S-4 details ───────── */
+  /* Parts and fasteners at the post, as printed on the SEMS cut sheets in site/docs (sizes in inches).
+     A test checks the part numbers against the parts master in sems-engine.js. Nothing here is a design value. */
+  const HW = {
+    endKit: { sku: 'SEP072023', boltIn: 9 }, midKit: { sku: 'MP072023', boltIn: 12 }, pivotBolt: { diaIn: 1, grade: 'Grade 8' },
+    journal: { sku: 'JA12012022', wIn: 4, tIn: 2, lenIn: 12 }, brace: { sku: 'ST202001', sqIn: 2, lenIn: 45 },
+    mount: { sku: 'STA122023', baseIn: 5.5 }, strut: { sku: 'STR072023' }, spacer: { sku: 'SK20221206', tIn: 1, diaIn: 2 }
+  };
   function sheetDetails(m) {
     const st = m.state, pl = m.plan, d = m.struct; let s = T(AX, AY + 4, 'DETAILS', { size: 15, weight: 800, fill: BLUE });
     if (!d) return s + T(AX, AY + 40, 'Add at least one section to draw the details.', { size: 12 });
     const t = d.foundation.type, post = d.post, pd = post.d || 6, bf = post.bf || 4, tilt = st.tiltAngle * Math.PI / 180, piv = +st.groundClearance + pl.tableRiseIn / 2;
-    const cw = 440, ch = 462, cells = [[AX, AY + 24], [AX + cw + 16, AY + 24], [AX, AY + 24 + ch + 16], [AX + cw + 16, AY + 24 + ch + 16]];
-    cells.forEach(c => { s += R(c[0], c[1], cw, ch, { stroke: '#9ca3af', w: 0.6 }); });
+    const cw = 424, ch = 462, hh = 226, x2 = AX + cw + 12, yb = AY + 24 + ch + 12;
+    const cells = [[AX, AY + 24, ch], [x2, AY + 24, ch], [AX, yb, hh], [x2, yb, hh], [AX, yb + hh + 10, hh], [x2, yb + hh + 10, hh]];
+    cells.forEach(c => { s += R(c[0], c[1], cw, c[2], { stroke: '#9ca3af', w: 0.6 }); });
     m._scale = 'AS NOTED';
+    const dot = (x, y, r, o) => '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="' + ((o && o.fill) || '#fff') + '" stroke="' + ((o && o.stroke) || INK) + '" stroke-width="' + ((o && o.w) || 1) + '"/>';
+    const poly = (pts, fill, stroke, w) => '<polygon points="' + pts.map(v => v.toFixed(1)).join(' ') + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (w || 1) + '"/>';
+    /* a connection mark (C1, C2 ...) tied to the connection schedule */
+    const mark = (x, y, label, tx, ty) => (tx == null ? '' : L(tx, ty, x, y, { w: 0.6, stroke: SOFT }) + dot(tx, ty, 1.6, { fill: SOFT, stroke: SOFT })) + '<rect x="' + (x - 11).toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" width="22" height="16" rx="3" fill="#fff" stroke="' + INK + '" stroke-width="1"/>' + T(x, y + 3.2, label, { size: 8.5, weight: 800, anchor: 'middle' });
+    const zig = (x, y, w) => '<path d="M' + (x - w / 2 - 4).toFixed(1) + ' ' + y.toFixed(1) + ' l' + (w / 2).toFixed(1) + ' 0 l3 -5 l4 10 l3 -5 l' + (w / 2).toFixed(1) + ' 0" fill="none" stroke="' + SOFT + '" stroke-width="0.8"/>';
+    const stock = /^W6x9$/i.test(post.name), soilCls = d.soil && d.soil.cls ? 'soil class ' + d.soil.cls : 'soil';
     /* 1: foundation, section */
     (function () {
       const [x0, y0] = cells[0], embed = d.pier ? d.pier.depthFt * 12 : d.block ? 0 : 48, wIn = d.pier && d.pier.diaIn ? d.pier.diaIn : d.block ? d.block.lengthIn : 12, proj = d.foundation.projectionIn || 0, above = d.block ? d.block.heightIn + 18 : 30;
       const f = fitScale(Math.min((cw - 230) / Math.max(wIn, 24), (ch - 150) / (embed + above + 6))), sc = f.sc, cx = x0 + 150, gy = y0 + 46 + above * sc, X = v => cx + v * sc, Y = v => gy - v * sc;
-      s += hatchGround(x0 + 20, x0 + cw - 150, gy);
+      s += hatchGround(x0 + 20, x0 + cw - 150, gy) + T(x0 + cw - 148, gy + 3, 'FINISHED GRADE', { size: 8, fill: SOFT });
+      const up = (lx) => zig(X(0), Y(above - 2), 14) + leader(X(0), Y(above - 7), lx, Y(above - 7) - 6, 'To the pivot, ' + ftin(piv) + ' above grade: 2/S-4');
       if (t === 'concrete-pier') {
-        s += R(X(-wIn / 2), Y(proj), wIn * sc, (embed + proj) * sc, { fill: '#e5e7eb', w: 1 }) + L(X(0), Y(-(embed - 4)), X(0), Y(above - 2), { w: Math.max(2.5, 0.25 * sc * 4), stroke: BLUE });
+        const lx = X(wIn / 2) + 26, yB = Y(-(embed - 4));
+        s += R(X(-wIn / 2), Y(proj), wIn * sc, (embed + proj) * sc, { fill: '#e5e7eb', w: 1 }) + L(X(0), yB, X(0), Y(above - 2), { w: Math.max(2.5, 0.25 * sc * 4), stroke: BLUE });
         s += dimV(X(-wIn / 2) - 28, gy, Y(-embed), ftin(embed) + ' pier depth', { from: X(-wIn / 2), size: 10 }) + dimH(X(-wIn / 2), X(wIn / 2), Y(-embed) + 26, wIn + ' in dia', { from: Y(-embed), size: 10 });
-        s += leader(X(0), Y(-(embed - 4)), X(wIn / 2) + 26, Y(-(embed - 4)) - 8, '4 in clear under the post') + leader(X(0), Y(-embed / 2), X(wIn / 2) + 26, Y(-embed / 2), post.name + ' post cast in, ' + ftin(embed - 4) + ' embedded');
-        s += leader(X(wIn / 4), Y(-embed * 0.72), X(wIn / 2) + 26, Y(-embed * 0.72), 'Concrete f′c = ' + n(d.foundation.concretePsi) + ' psi');
-        if (proj > 0) s += leader(X(wIn / 2), Y(proj), X(wIn / 2) + 26, Y(proj) - 10, 'Top ' + ftin(proj) + ' above grade, sloped to drain');
+        s += leader(X(0), yB, lx, yB - 8, '4 in clear under the post') + leader(X(wIn / 2), yB - 26, lx, yB - 23, 'Hole sides: undisturbed ' + soilCls) + leader(X(wIn / 4), yB - 42, lx, yB - 38, 'Concrete f′c = ' + n(d.foundation.concretePsi) + ' psi, no reinforcing');
+        s += leader(X(0), Math.min(Y(-embed / 2), yB - 60), lx, Math.min(Y(-embed / 2), yB - 60) - 4, post.name + ' post cast in, ' + ftin(embed - 4) + ' embedded');
+        s += T(x0 + 20, Y(-embed) + 44, 'Bottom of hole: clean, dry, undisturbed. Top of pier sloped to drain.', { size: 9 });
+        if (proj > 0) s += leader(X(wIn / 2), Y(proj), lx, Y(proj) - 10, 'Top ' + ftin(proj) + ' above grade');
+        s += up(lx);
       } else if (t === 'driven-pile') {
         s += L(X(0), Y(-embed), X(0), Y(above - 2), { w: 4, stroke: BLUE }) + dimV(X(0) - 40, gy, Y(-embed), ftin(embed) + ' embedment', { from: X(0), size: 10 });
-        s += leader(X(0), Y(-embed / 2), X(0) + 40, Y(-embed / 2), post.name + ' post, driven plumb') + leader(X(0), Y(-embed), X(0) + 40, Y(-embed) - 6, 'Tip: record driving resistance');
+        s += leader(X(0), Y(-embed / 2), X(0) + 40, Y(-embed / 2), post.name + ' post, driven plumb') + leader(X(0), Y(-embed * 0.75), X(0) + 40, Y(-embed * 0.75), 'No concrete. Undisturbed ' + soilCls) + leader(X(0), Y(-embed), X(0) + 40, Y(-embed) - 6, 'Tip: record driving resistance');
+        s += T(x0 + 20, Y(-embed) + 30, 'Do not pre-drill or excavate around the post without the engineer\u2019s direction.', { size: 9 });
+        s += up(X(0) + 40);
       } else if (t === 'ballast') {
         const b = d.block, c = b.concrete;
         s += R(X(-b.lengthIn / 2), Y(b.heightIn), b.lengthIn * sc, b.heightIn * sc, { fill: '#e5e7eb', w: 1 }) + L(X(0), Y(3), X(0), Y(above - 2), { w: Math.max(2.5, sc * 1), stroke: BLUE });
         s += dimH(X(-b.lengthIn / 2), X(b.lengthIn / 2), gy + 28, ftin(b.lengthIn) + ' length (across the row)', { from: gy, size: 10 }) + dimV(X(-b.lengthIn / 2) - 24, gy, Y(b.heightIn), ftin(b.heightIn), { from: X(-b.lengthIn / 2), size: 10 });
         if (c && c.barsLong) {
-          const yb = Y(3), yt = Y(b.heightIn - 3); s += L(X(-b.lengthIn / 2 + 3), yb, X(b.lengthIn / 2 - 3), yb, { w: 1.6, stroke: RED }) + L(X(-b.lengthIn / 2 + 3), yt, X(b.lengthIn / 2 - 3), yt, { w: 1.6, stroke: RED });
-          const nb = Math.min(c.barsCross.count, 40); for (let k = 0; k < nb; k++) { const bx = X(-b.lengthIn / 2 + 3 + k * (b.lengthIn - 6) / Math.max(1, nb - 1)); s += '<circle cx="' + bx.toFixed(1) + '" cy="' + (yb - 3).toFixed(1) + '" r="1.5" fill="' + RED + '"/>'; }
+          const yb2 = Y(3), yt = Y(b.heightIn - 3); s += L(X(-b.lengthIn / 2 + 3), yb2, X(b.lengthIn / 2 - 3), yb2, { w: 1.6, stroke: RED }) + L(X(-b.lengthIn / 2 + 3), yt, X(b.lengthIn / 2 - 3), yt, { w: 1.6, stroke: RED });
+          const nb = Math.min(c.barsCross.count, 40); for (let k = 0; k < nb; k++) { const bx = X(-b.lengthIn / 2 + 3 + k * (b.lengthIn - 6) / Math.max(1, nb - 1)); s += '<circle cx="' + bx.toFixed(1) + '" cy="' + (yb2 - 3).toFixed(1) + '" r="1.5" fill="' + RED + '"/>'; }
           s += T(x0 + 20, gy + 62, 'Bars along the length: ' + c.barsLong.count + ' ' + c.barsLong.size + ' top and bottom, at ' + n(c.barsLong.spacingIn, 1) + ' in.', { size: 9.5 });
           s += T(x0 + 20, gy + 75, 'Bars across: ' + c.barsCross.count + ' ' + c.barsCross.size + ' bottom, at ' + n(c.barsCross.spacingIn, 1) + ' in. 3 in clear cover.', { size: 9.5 });
           s += T(x0 + 20, gy + 88, c.uPlain > 1 ? 'Bending exceeds plain concrete strength: bars to be DESIGNED by the engineer.' : 'Minimum bars shown (0.0018 × area). Block width ' + ftin(b.widthIn) + ' along the row.', { size: 9.5, fill: c.uPlain > 1 ? RED : INK });
         }
         s += T(x0 + 20, gy + 101, 'Post anchorage into the block: by the engineer. ' + n(b.weightLb) + ' lb each.', { size: 9.5 });
+        s += T(x0 + 20, gy + 114, 'Subgrade: level, firm, undisturbed or compacted; full contact under the block.', { size: 9.5 });
+        s += up(X(0) + 30);
       } else {
         s += L(X(0), Y(-embed), X(0), Y(above - 2), { w: 3, stroke: SOFT }); for (let k = 1; k < 6; k++) s += L(X(-5), Y(-embed + k * embed / 7), X(5), Y(-embed + k * embed / 7 + 3), { w: 1, stroke: SOFT });
-        s += leader(X(0), Y(-embed / 2), X(0) + 40, Y(-embed / 2), 'Ground screw, rated product') + T(x0 + 20, y0 + ch - 76, 'Each screw must provide (allowable): ' + m.foundationText, { size: 9.5 }) + T(x0 + 20, y0 + ch - 63, 'and ' + n(d.comb.moment) + ' lb-ft at grade. Length and size by the screw manufacturer.', { size: 9.5 });
+        s += leader(X(0), Y(-embed / 2), X(0) + 40, Y(-embed / 2), 'Ground screw, rated product') + leader(X(0), Y(-2), X(0) + 40, Y(-2) + 14, 'Post to screw: manufacturer\u2019s connection');
+        s += T(x0 + 20, y0 + ch - 76, 'Each screw must provide (allowable): ' + m.foundationText, { size: 9.5 }) + T(x0 + 20, y0 + ch - 63, 'and ' + n(d.comb.moment) + ' lb-ft at grade. Length and size by the screw manufacturer.', { size: 9.5 });
+        s += up(X(0) + 40);
       }
       if (d.input.frostDepth > 0 && t !== 'ballast' && d.input.frostDepth < embed) s += L(X(-wIn / 2) - 12, Y(-d.input.frostDepth), X(wIn / 2) + 150, Y(-d.input.frostDepth), { w: 0.6, dash: '6 3', stroke: SOFT }) + T(X(wIn / 2) + 154, Y(-d.input.frostDepth) + 3, 'frost depth ' + n(d.input.frostDepth) + ' in', { size: 8.5, fill: SOFT });
-      s += viewTitle(x0 + 14, y0 + ch - 26, 1, 'S-4', 'FOUNDATION, SECTION', f.full);
+      s += viewTitle(x0 + 14, y0 + ch - 26, 1, 'S-4', 'FOUNDATION F1 AND F2, SECTION', f.full);
     })();
-    /* 2: post top, pivot and brace */
+    /* 2: post top, pivot and brace, looking along the row */
     (function () {
-      const [x0, y0] = cells[1], leg = d.members.brace.legIn, span = leg * 2.3, f = fitScale(Math.min((cw - 170) / span, (ch - 170) / (leg * 2.1))), sc = f.sc, px = x0 + cw * 0.42, py = y0 + 70 + leg * 0.95 * sc;
-      const ux = Math.cos(tilt), uy = -Math.sin(tilt), e = leg * 1.05 * sc;
-      s += '<polygon points="' + [px - ux * e, py - uy * e, px + ux * e, py + uy * e, px + ux * e + uy * 6, py + uy * e - ux * 6, px - ux * e + uy * 6, py - uy * e - ux * 6].map(v => v.toFixed(1)).join(' ') + '" fill="#dbe7f5" stroke="' + BLUE + '" stroke-width="1"/>';
-      s += R(px - pd / 2 * sc, py, pd * sc, leg * 1.25 * sc, { fill: '#eef2f7', stroke: BLUE, w: 1 }) + L(px, py + leg * 1.25 * sc, px, py + leg * 1.25 * sc + 12, { w: 0.6, dash: '3 2' });
-      const ax = px, ay = py + leg * sc, bx = px + ux * leg * sc, byy = py + uy * leg * sc;
-      s += L(ax, ay, bx, byy, { w: 3, stroke: SOFT }) + '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="5" fill="#fff" stroke="' + INK + '" stroke-width="1.6"/>' + '<circle cx="' + ax.toFixed(1) + '" cy="' + ay.toFixed(1) + '" r="3" fill="#fff" stroke="' + INK + '" stroke-width="1.2"/>' + '<circle cx="' + bx.toFixed(1) + '" cy="' + byy.toFixed(1) + '" r="3" fill="#fff" stroke="' + INK + '" stroke-width="1.2"/>';
-      s += dimV(px - pd / 2 * sc - 26, py, ay, ftin(leg), { from: px - pd / 2 * sc, size: 9.5 });
-      s += leader(px, py, px - 30, py - 46, 'Pivot: journal kit, one per post', { size: 9, anchor: 'end' }) + leader((ax + bx) / 2, (ay + byy) / 2, bx + 14, (ay + byy) / 2 + 26, 'Diagonal brace, 45 in');
-      s += leader(bx, byy, bx + 16, byy - 16, 'Brace to frame, ' + ftin(leg) + ' from pivot') + leader(ax, ay, ax + 40, ay + 20, 'Brace mount on the post');
-      const ty = y0 + ch - 104;
-      [['Tilt ' + st.tiltAngle + '°. Pivot ' + ftin(piv) + ' above grade.'], ['Brace force ' + n(d.members.brace.forceLb) + ' lb' + (d.members.brace.u != null ? ' = ' + pct(d.members.brace.u) + ' of allowable' : ' (allowable load not entered)') + '.'],
-        ['Pivot bolt force ' + n(d.members.pivotBolt.forceLb) + ' lb, two shear planes' + (d.members.pivotBolt.diaIn ? ': ' + d.members.pivotBolt.diaIn + ' in ' + d.members.pivotBolt.grade + ' = ' + pct(d.members.pivotBolt.u) : ' (bolt not entered)') + '.'],
-        ['Where the brace meets the frame is nominal; build to the SEMS cut sheet.']].forEach((r, i) => { s += T(x0 + 20, ty + i * 13, r[0], { size: 9.5 }); });
+      const [x0, y0] = cells[1], br = d.members.brace, leg = br.legIn, J = HW.journal, f = fitScale(Math.min((cw - 170) / (leg * 2.3), (ch - 200) / (leg * 2.2))), sc = f.sc, px = x0 + cw * 0.42, py = y0 + 70 + leg * 0.95 * sc;
+      const ux = Math.cos(tilt), uy = -Math.sin(tilt), e = leg * 1.05 * sc, hp = pd / 2 * sc;
+      s += poly([px - ux * e, py - uy * e, px + ux * e, py + uy * e, px + ux * e + uy * 6, py + uy * e - ux * 6, px - ux * e + uy * 6, py - uy * e - ux * 6], '#dbe7f5', BLUE);
+      s += R(px - hp, py + 2 * sc, pd * sc, (leg * 1.25 - 2) * sc, { fill: '#eef2f7', stroke: BLUE, w: 1 }) + zig(px, py + leg * 1.25 * sc + 6, pd * sc);
+      const ax = px, ay = py + leg * sc, bx = px + ux * leg * sc, byy = py + uy * leg * sc, bl = Math.hypot(bx - ax, byy - ay), vx = (bx - ax) / bl, vy = (byy - ay) / bl, hb = Math.max(1.5, HW.brace.sqIn / 2 * sc);
+      s += R(ax - 1.5 * sc, ay - HW.mount.baseIn / 2 * sc, 3 * sc, HW.mount.baseIn * sc, { fill: '#d1d5db', w: 0.8 });
+      s += poly([ax - vy * hb, ay + vx * hb, bx - vy * hb, byy + vx * hb, bx + vy * hb, byy - vx * hb, ax + vy * hb, ay - vx * hb], '#f3f4f6', SOFT, 1);
+      s += R(px - J.wIn / 2 * sc, py - 2 * sc, J.wIn * sc, J.lenIn * sc, { fill: '#fff', w: 1 });
+      [3.5, 6, 8.5].forEach(q => { s += dot(px - sc, py + q * sc, 1.2) + dot(px + sc, py + q * sc, 1.2); });
+      s += dot(px, py, 5, { w: 1.6 }) + dot(ax, ay, 3, { w: 1.2 }) + dot(bx, byy, 3, { w: 1.2 });
+      s += dimV(px - hp - 26, py, ay, ftin(leg), { from: px - hp, size: 9.5 });
+      s += mark(px - 44, py - 44, 'C1', px, py) + mark(px - hp - 62, py + 7 * sc + 22, 'C2', px - J.wIn / 2 * sc, py + 7 * sc) + mark(px - hp - 62, ay + 14, 'C3', ax - 1.5 * sc, ay) + mark(bx + 30, byy - 20, 'C4', bx, byy) + mark(ax + 44, ay + 22, 'C4', ax, ay);
+      s += T(px - 60, py - 41, 'Pivot bolt', { size: 9, anchor: 'end' }) + T(bx + 45, byy - 17, 'Brace to frame', { size: 9 }) + T(ax + 59, ay + 25, 'Brace to mount', { size: 9 });
+      s += leader((ax + bx) / 2, (ay + byy) / 2, bx + 14, (ay + byy) / 2 + 26, 'Brace, 2 × 2 tube, 45 in') + leader(px + ux * e * 0.8, py + uy * e * 0.8 - 3, px + ux * e * 0.8 - 30, py + uy * e * 0.8 - 30, 'Table frame', { anchor: 'end' });
+      const ty = y0 + ch - 122, pb = d.members.pivotBolt;
+      ['Tilt ' + st.tiltAngle + '°. Pivot ' + ftin(piv) + ' above grade. Brace pins ' + ftin(leg) + ' from the pivot.',
+        'Journal: 4 × 2 tube, 12 in long, one each side of the post web (kit ' + J.sku + ').',
+        'Brace: 2 × 2 × 3/16 tube, 45 in (' + HW.brace.sku + '), on brace mount ' + HW.mount.sku + '.',
+        'Brace force ' + n(br.forceLb) + ' lb' + (br.u != null ? ' = ' + pct(br.u) + ' of allowable' : ' (allowable load not entered)') + '.',
+        'Pivot bolt force ' + n(pb.forceLb) + ' lb, two shear planes' + (pb.diaIn ? ': ' + pb.diaIn + ' in ' + pb.grade + ' = ' + pct(pb.u) : ' (bolt not entered)') + '.',
+        'C1 to C4: see the connection schedule. Pin positions are nominal, as calculated.'].forEach((r, i) => { s += T(x0 + 20, ty + i * 13, r, { size: 9.5 }); });
       s += viewTitle(x0 + 14, y0 + ch - 26, 2, 'S-4', 'POST TOP, PIVOT AND BRACE', f.full);
     })();
     /* 3: post in its foundation, plan */
     (function () {
-      const [x0, y0] = cells[2], b = d.block, wIn = d.pier && d.pier.diaIn ? d.pier.diaIn : b ? b.widthIn : 18, hIn = b ? b.lengthIn : wIn, f = fitScale(Math.min((cw - 200) / Math.max(wIn, 14), (ch - 190) / Math.max(hIn, 14))), sc = f.sc, cx = x0 + cw * 0.42, cy = y0 + 50 + (ch - 170) / 2;
-      if (b) s += R(cx - wIn / 2 * sc, cy - hIn / 2 * sc, wIn * sc, hIn * sc, { fill: '#e5e7eb', w: 1 }) + dimH(cx - wIn / 2 * sc, cx + wIn / 2 * sc, cy + hIn / 2 * sc + 26, ftin(wIn) + ' along the row', { from: cy + hIn / 2 * sc, size: 9.5 }) + dimV(cx - wIn / 2 * sc - 24, cy - hIn / 2 * sc, cy + hIn / 2 * sc, ftin(hIn), { from: cx - wIn / 2 * sc, size: 9.5 });
-      else if (d.pier && d.pier.diaIn) s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (wIn / 2 * sc).toFixed(1) + '" fill="#e5e7eb" stroke="' + INK + '" stroke-width="1"/>' + dimH(cx - wIn / 2 * sc, cx + wIn / 2 * sc, cy + wIn / 2 * sc + 26, wIn + ' in dia', { from: cy, size: 9.5 });
+      const [x0, y0] = cells[2], b = d.block, wIn = d.pier && d.pier.diaIn ? d.pier.diaIn : b ? b.widthIn : 18, hIn = b ? b.lengthIn : wIn, f = fitScale(Math.min((cw - 230) / Math.max(wIn, 14), (hh - 118) / Math.max(hIn, 14))), sc = f.sc, cx = x0 + cw * 0.4, cy = y0 + 16 + (hh - 112) / 2;
+      if (b) s += R(cx - wIn / 2 * sc, cy - hIn / 2 * sc, wIn * sc, hIn * sc, { fill: '#e5e7eb', w: 1 }) + dimH(cx - wIn / 2 * sc, cx + wIn / 2 * sc, cy + hIn / 2 * sc + 20, ftin(wIn) + ' along the row', { from: cy + hIn / 2 * sc, size: 9.5, out: wIn * sc < 110 ? 'right' : null }) + dimV(cx - wIn / 2 * sc - 24, cy - hIn / 2 * sc, cy + hIn / 2 * sc, ftin(hIn), { from: cx - wIn / 2 * sc, size: 9.5 });
+      else if (d.pier && d.pier.diaIn) s += dot(cx, cy, (wIn / 2 * sc).toFixed(1), { fill: '#e5e7eb' }) + dimH(cx - wIn / 2 * sc, cx + wIn / 2 * sc, cy + wIn / 2 * sc + 20, wIn + ' in dia', { from: cy, size: 9.5 });
       /* the post: web runs north-south (square to the row), flanges east-west */
       const tw = Math.max(1.4, 0.25 * sc), hw = bf / 2 * sc, hd = pd / 2 * sc;
-      if (post.name.indexOf('pipe') >= 0) s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + hd.toFixed(1) + '" fill="none" stroke="' + BLUE + '" stroke-width="' + (tw * 1.2).toFixed(1) + '"/>';
+      if (post.name.indexOf('pipe') >= 0) s += dot(cx, cy, hd.toFixed(1), { fill: 'none', stroke: BLUE, w: (tw * 1.2).toFixed(1) });
       else s += L(cx - hw, cy - hd, cx + hw, cy - hd, { w: tw * 1.4, stroke: BLUE }) + L(cx - hw, cy + hd, cx + hw, cy + hd, { w: tw * 1.4, stroke: BLUE }) + L(cx, cy - hd, cx, cy + hd, { w: tw, stroke: BLUE });
-      s += leader(cx + hw, cy - hd, cx + wIn / 2 * sc + 20, cy - hd - 18, post.name + ': ' + pd + ' in deep, ' + bf + ' in flange');
-      s += L(x0 + 30, cy, x0 + cw - 30, cy, { w: 0.5, dash: '10 3 2 3', stroke: SOFT }) + T(x0 + cw - 32, cy - 5, 'line of the row', { size: 8.5, fill: SOFT, anchor: 'end' });
-      s += northArrow(x0 + cw - 34, y0 + 44);
-      s += T(x0 + 20, y0 + ch - 76, 'Set the post web square to the row, so the strong axis resists wind on the table.', { size: 9.5 }) + T(x0 + 20, y0 + ch - 63, 'Centre the post in the foundation, plumb within 1 in over 10 ft.', { size: 9.5 });
-      s += viewTitle(x0 + 14, y0 + ch - 26, 3, 'S-4', 'POST IN ITS FOUNDATION, PLAN', f.full);
+      s += leader(cx + hw, cy - hd, cx + wIn / 2 * sc + 18, cy - hd - 16, post.name + ': ' + pd + ' in deep, ' + bf + ' in flange');
+      s += L(x0 + 24, cy, x0 + cw - 60, cy, { w: 0.5, dash: '10 3 2 3', stroke: SOFT }) + T(x0 + cw - 62, cy + 12, 'line of the row', { size: 8.5, fill: SOFT, anchor: 'end' });
+      s += northArrow(x0 + cw - 30, y0 + 40);
+      s += T(x0 + 20, y0 + hh - 64, 'Web square to the row, so the strong axis resists wind on the table.', { size: 9.5 }) + T(x0 + 20, y0 + hh - 51, 'Centre the post in the foundation, plumb within 1 in over 10 ft.', { size: 9.5 });
+      s += viewTitle(x0 + 14, y0 + hh - 24, 3, 'S-4', 'POST IN ITS FOUNDATION, PLAN', f.full);
     })();
     /* 4: row end and the gap between frames, plan */
     (function () {
-      const [x0, y0] = cells[3], g = pl.sectionGapIn, endOff = g / 2, show = 22, f = fitScale((cw - 130) / (show * 3 + g + endOff + 12)), sc = f.sc, cy = y0 + 150, depth = 30 * sc, X0 = x0 + 70;
+      const [x0, y0] = cells[3], g = pl.sectionGapIn, endOff = g / 2, show = 22, f = fitScale((cw - 130) / (show * 3 + g + endOff + 12)), sc = f.sc, cy = y0 + 62, depth = 12 * sc, X0 = x0 + 70;
       const xa = X0, xp1 = xa, xf1 = xa + endOff * sc, xf1e = xf1 + show * sc, brk = 18, xf2 = xf1e + brk, xf2e = xf2 + show * sc, xp2 = xf2e + g / 2 * sc, xf3 = xf2e + g * sc, xf3e = xf3 + show * sc;
       [[xf1, xf1e], [xf2, xf2e], [xf3, xf3e]].forEach(q => { s += R(q[0], cy - depth / 2, q[1] - q[0], depth, { fill: '#dbe7f5', stroke: BLUE, w: 0.9 }); });
-      [xf1e + brk / 2, xf3e].forEach(bx => { s += '<path d="M' + bx.toFixed(1) + ' ' + (cy - depth / 2 - 8).toFixed(1) + ' l-4 ' + (depth / 3 + 5).toFixed(1) + ' l8 ' + (depth / 3).toFixed(1) + ' l-4 ' + (depth / 3 + 11).toFixed(1) + '" fill="none" stroke="' + SOFT + '" stroke-width="0.8"/>'; });
-      [xp1, xp2].forEach(px => { s += '<circle cx="' + px.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="5" fill="' + RED + '"/>'; });
-      s += dimH(xp1, xf1, cy - depth / 2 - 22, ftin(endOff), { from: cy - depth / 2, size: 9.5, out: 'left' }) + dimH(xf2e, xf3, cy - depth / 2 - 22, ftin(g) + ' gap', { from: cy - depth / 2, size: 9.5, out: 'right' }) + dimH(xf2e, xp2, cy + depth / 2 + 30, ftin(g / 2), { from: cy + depth / 2, size: 9.5, out: 'left' });
-      s += T(xp1, cy + depth / 2 + 60, 'ROW-END POST', { size: 9, weight: 700, anchor: 'middle' }) + T(xp2, cy + depth / 2 + 60, 'SHARED POST', { size: 9, weight: 700, anchor: 'middle' });
+      [xf1e + brk / 2, xf3e].forEach(bx => { s += '<path d="M' + bx.toFixed(1) + ' ' + (cy - depth / 2 - 6).toFixed(1) + ' l-4 ' + (depth / 3 + 4).toFixed(1) + ' l8 ' + (depth / 3).toFixed(1) + ' l-4 ' + (depth / 3 + 8).toFixed(1) + '" fill="none" stroke="' + SOFT + '" stroke-width="0.8"/>'; });
+      [xp1, xp2].forEach(px => { s += dot(px, cy, 5, { fill: RED, stroke: RED }); });
+      s += dimH(xp1, xf1, cy - depth / 2 - 20, ftin(endOff), { from: cy - depth / 2, size: 9.5, out: 'left' }) + dimH(xf2e, xf3, cy - depth / 2 - 20, ftin(g) + ' gap', { from: cy - depth / 2, size: 9.5, out: 'right' }) + dimH(xf2e, xp2, cy + depth / 2 + 22, ftin(g / 2), { from: cy + depth / 2, size: 9.5, out: 'left' });
+      s += T(xp1, cy + depth / 2 + 46, 'ROW-END POST (F2)', { size: 9, weight: 700, anchor: 'middle' }) + T(xp2, cy + depth / 2 + 46, 'SHARED POST (F1)', { size: 9, weight: 700, anchor: 'middle' });
+      s += callout(xp1 - 34, cy + 4, 5, 'S-4') + callout(xf3e + 22, cy + depth / 2 + 30, 5, 'S-4', xp2 + 5, cy + 3);
       s += T((xf1 + xf1e) / 2, cy + 3, 'frame', { size: 9, fill: BLUE, anchor: 'middle' }) + T((xf2 + xf2e) / 2, cy + 3, 'frame', { size: 9, fill: BLUE, anchor: 'middle' }) + T((xf3 + xf3e) / 2, cy + 3, 'next frame', { size: 9, fill: BLUE, anchor: 'middle' });
-      ['A row-end post stands ' + ftin(endOff) + ' beyond the end of the frame.', 'Two frames in a row share one post, midway in the ' + ftin(g) + ' gap between them.', 'Post spacing = main rail length + ' + ftin(g) + ': ' + [pl.rows.some(r => r.sections.some(x => x.type === '10')) ? ftin(242 + g) + ' (10.0)' : '', pl.rows.some(r => r.sections.some(x => x.type !== '10')) ? ftin(198 + g) + ' (8.0)' : ''].filter(Boolean).join(', ') + '.', 'One journal kit, one diagonal brace and one brace mount per post.']
-        .forEach((x, i) => { s += T(x0 + 20, y0 + ch - 116 + i * 13, x, { size: 9.5 }); });
-      s += viewTitle(x0 + 14, y0 + ch - 26, 4, 'S-4', 'ROW END AND SHARED POST, PLAN', f.full);
+      ['Post spacing = main rail length + ' + ftin(g) + ': ' + [pl.rows.some(r => r.sections.some(x => x.type === '10')) ? ftin(242 + g) + ' (10.0)' : '', pl.rows.some(r => r.sections.some(x => x.type !== '10')) ? ftin(198 + g) + ' (8.0)' : ''].filter(Boolean).join(', ') + '.',
+        'A row-end post stands ' + ftin(endOff) + ' beyond the frame. Two frames share one post in the ' + ftin(g) + ' gap.', 'One journal kit, one diagonal brace and one brace mount per post.']
+        .forEach((x, i) => { s += T(x0 + 20, y0 + hh - 77 + i * 13, x, { size: 9.5 }); });
+      s += viewTitle(x0 + 14, y0 + hh - 24, 4, 'S-4', 'ROW END AND SHARED POST, PLAN', f.full);
+    })();
+    /* 5: the parts along the pivot bolt, section along the row */
+    (function () {
+      const [x0, y0] = cells[4], f = fitScale(16), sc = f.sc, ya = y0 + 66, J = HW.journal, SP = HW.spacer, g = pl.sectionGapIn, webPx = Math.max(2, (post.tw || 0.17) * sc);
+      const stack = (xs, shared) => {
+        let x = xs, o = ''; const parts = (shared ? ['head', 'frame', 'spacer', 'journal', 'web', 'journal', 'spacer', 'frame', 'nut'] : ['head', 'journal', 'web', 'journal', 'spacer', 'frame', 'nut']), pos = {};
+        parts.forEach((p, i) => {
+          const w = p === 'head' ? 11 : p === 'nut' ? 13 : p === 'frame' ? 1 * sc : p === 'spacer' ? SP.tIn * sc : p === 'journal' ? J.tIn * sc : webPx; pos[p + (pos[p] ? '2' : '')] = [x, w];
+          if (p === 'head' || p === 'nut') o += R(x, ya - 0.8 * sc, w, 1.6 * sc, { fill: '#9ca3af', w: 0.8 });
+          else if (p === 'frame') o += R(x, ya - 1.5 * sc, w, 3 * sc, { fill: '#dbe7f5', stroke: BLUE, w: 0.9 });
+          else if (p === 'spacer') o += R(x, ya - SP.diaIn / 2 * sc, w, SP.diaIn * sc, { fill: '#fff', w: 0.9 }) + L(x, ya - SP.diaIn / 2 * sc, x + w, ya + SP.diaIn / 2 * sc, { w: 0.4, stroke: SOFT });
+          else if (p === 'journal') o += R(x, ya - 1.6 * sc, w, 4.2 * sc, { fill: '#eef2f7', w: 1 });
+          else o += R(x, ya + 1 * sc, w, 1.6 * sc, { fill: BLUE, stroke: BLUE, w: 0.5 });
+          x += w;
+        });
+        o += L(xs + 4, ya, x - 4, ya, { w: 0.5, dash: '8 3 2 3', stroke: SOFT });
+        return { svg: o, end: x, pos: pos };
+      };
+      const A = stack(x0 + 34, true), B = stack(A.end + 64, false), mid = q => q[0] + q[1] / 2;
+      s += A.svg + B.svg;
+      s += dimH(A.pos.spacer[0], A.pos.spacer2[0] + A.pos.spacer2[1], ya - 1.6 * sc - 12, ftin(g) + ' between frames', { from: ya - 1.6 * sc, size: 9 });
+      s += dimH(B.pos.journal2[0], B.pos.spacer[0] + B.pos.spacer[1], ya - 1.6 * sc - 12, ftin(g / 2), { from: ya - 1.6 * sc, size: 9 });
+      s += leader(mid(A.pos.journal2), ya + 2.2 * sc, A.end + 10, ya + 2.5 * sc, 'journal') + leader(mid(A.pos.spacer2), ya + 0.6 * sc, A.end + 10, ya + 1.6 * sc, 'spacer') + leader(mid(A.pos.web), ya + 2.3 * sc, A.pos.web[0] - 50, ya + 2.5 * sc, 'post web', { anchor: 'end' });
+      s += T(mid(A.pos.web), y0 + 146, 'SHARED POST: ' + HW.midKit.boltIn + ' in bolt', { size: 9, weight: 700, anchor: 'middle' }) + T(mid(B.pos.web) + 12, y0 + 146, 'ROW-END POST: ' + HW.endKit.boltIn + ' in bolt', { size: 9, weight: 700, anchor: 'middle' });
+      s += mark(A.pos.head[0] - 14, ya - 1.5 * sc - 4, 'C1', A.pos.head[0] + 3, ya - 0.8 * sc) + mark(B.end + 16, ya + 1.5 * sc + 4, 'C1', B.end - 4, ya + 0.8 * sc);
+      s += T(x0 + 20, y0 + hh - 64, 'Along the bolt: 1 in spacer, 2 in journal, post web, 2 in journal, 1 in spacer.', { size: 9.5 }) + T(x0 + 20, y0 + hh - 51, 'Height of the bolt above the post top is nominal: SEMS installation manual.', { size: 9.5 });
+      s += viewTitle(x0 + 14, y0 + hh - 24, 5, 'S-4', 'PIVOT BOLT, SECTION ALONG THE ROW', f.full);
+    })();
+    /* notes that belong to these details */
+    (function () {
+      const [x0, y0] = cells[5]; let y = y0 + 18;
+      s += T(x0 + 14, y, 'DETAIL NOTES', { size: 11, weight: 800, fill: BLUE }); y += 6;
+      [ 'Read with S-2 (post numbers and stake-out), S-3 (section and foundation checks), G-2 (general notes) and C-1 (calculation summary and code references).',
+        'Parts, sizes and fasteners are as printed on the SEMS cut sheets. Use the SEMS kits; do not substitute. Tightening torque is not on the cut sheets: obtain it from SEMS.',
+        stock ? 'Post: ' + post.name + ', ASTM A992. The SEMS cut sheet lists mill finish: the engineer shall specify the corrosion protection for the site.' : 'Post: ' + post.name + ' is not a stock SEMS post. Material, finish and the hole pattern for the journals and brace mount are by the engineer.',
+        t === 'concrete-pier' ? 'Pier: drill plumb to the full diameter and depth. Hold the post 4 in clear of the bottom, centred and braced, until the concrete has set.' : t === 'driven-pile' ? 'Driven post: drive plumb to the embedment shown. Keep a driving record for every post and report refusal or easy driving to the engineer.' : t === 'ballast' ? 'Block: cast or set on a level, firm subgrade. The anchorage of the post into the block is not designed here.' : 'Ground screw: a rated product. Capacity by the manufacturer or by site load test, to meet the design reactions on this sheet.',
+        'Tolerances: post position within 1 in; plumb within 1 in over 10 ft; top of post within ½ in of a straight line along the row.',
+        'Not checked here: bearing and tear-out at bolt holes, the journal, the brace mount and its bolts, welds and torsion. The engineer of record shall check them.'
+      ].forEach((x, i) => { const ls = wrap(x, cw - 52, 9); s += T(x0 + 14, y + 12, (i + 1) + '.', { size: 9, weight: 700 }); ls.forEach(q => { y += 12; s += T(x0 + 30, y, q, { size: 9 }); }); y += 4; });
     })();
     /* schedules */
-    const tx = AX + 2 * cw + 32, tw = AX + AW - tx; let ty = AY + 24;
-    const put = (title, cols, rows, o) => { const q = table(tx, ty, cols, rows, Object.assign({ title: title, size: 9.5 }, o || {})); s += q.svg; ty += q.h + 12; };
-    const nEnd = m.posts.filter(p => p.type === 'end').length, nInt = m.posts.length - nEnd, c3 = [44, Math.round((tw - 44) * 0.5), tw - 44 - Math.round((tw - 44) * 0.5)];
-    put('FOUNDATION SCHEDULE', c3, [['F1', 'Interior post · ' + n(nInt) + ' off', m.foundationText], ['F2', 'Row-end post · ' + n(nEnd) + ' off', m.foundationText + ' (same size)']], { head: ['Mark', 'Where', 'Foundation'], bold: [0] });
+    const tx = x2 + cw + 14, tw = AX + AW - tx; let ty = AY + 24;
+    const put = (title, cols, rows, o) => { const q = table(tx, ty, cols, rows, Object.assign({ title: title, size: 9.5 }, o || {})); s += q.svg; ty += q.h + 10; };
+    const nEnd = m.posts.filter(p => p.type === 'end').length, nInt = m.posts.length - nEnd, c3 = [36, Math.round((tw - 36) * 0.46), tw - 36 - Math.round((tw - 36) * 0.46)];
+    put('FOUNDATION SCHEDULE (post numbers on S-2)', c3, [['F1', 'Interior post · ' + n(nInt) + ' off', m.foundationText], ['F2', 'Row-end post · ' + n(nEnd) + ' off', m.foundationText + ' (same size)']], { head: ['Mark', 'Where', 'Foundation'], bold: [0] });
     const a = Math.round(tw * 0.4), b2 = Math.round(tw * 0.3);
-    put('DESIGN REACTIONS (allowable stress)', [a, b2, tw - a - b2], [['Down', n(d.postTypes[0].downLb) + ' lb', n(d.postTypes[1].downLb) + ' lb'], ['Uplift', n(d.postTypes[0].upliftLb) + ' lb', n(d.postTypes[1].upliftLb) + ' lb'], ['Lateral, across the row', n(d.postTypes[0].lateralLb) + ' lb', n(d.postTypes[1].lateralLb) + ' lb'],
+    put('DESIGN REACTIONS (allowable stress; trace on C-1)', [a, b2, tw - a - b2], [['Down', n(d.postTypes[0].downLb) + ' lb', n(d.postTypes[1].downLb) + ' lb'], ['Uplift', n(d.postTypes[0].upliftLb) + ' lb', n(d.postTypes[1].upliftLb) + ' lb'], ['Lateral, across the row', n(d.postTypes[0].lateralLb) + ' lb', n(d.postTypes[1].lateralLb) + ' lb'],
       ['Moment at grade', n(d.postTypes[0].momentLbFt) + ' lb-ft', n(d.postTypes[1].momentLbFt) + ' lb-ft'], ['Along the row', n(d.postTypes[0].alongLb) + ' lb', n(d.postTypes[1].alongLb) + ' lb']], { head: ['', 'F1 interior', 'F2 row end'], bold: [1, 2] });
-    const h2 = Math.round(tw * 0.52), jud = (u, ok) => u == null ? 'not judged' : pct(u) + (ok === false ? ' NOT ADEQUATE' : '');
+    const h2 = Math.round(tw * 0.56), jud = (u, ok) => u == null ? 'not judged' : pct(u) + (ok === false ? ' NOT ADEQUATE' : '');
     put('MEMBER CHECKS', [h2, tw - h2], [['Post, bending across the row', pct(d.post.u) + (d.post.ok ? '' : ' overstressed')], ['Post, bending along the row', pct(d.along.u) + (d.along.ok ? '' : ' overstressed')], ['Rail, bending (' + n(d.members.rail.momentLbFt) + ' lb-ft)', jud(d.members.rail.u, d.members.rail.ok)],
       ['Pivot bolt, shear (' + n(d.members.pivotBolt.forceLb) + ' lb)', jud(d.members.pivotBolt.u, d.members.pivotBolt.ok)], ['Diagonal brace (' + n(d.members.brace.forceLb) + ' lb)', jud(d.members.brace.u, d.members.brace.ok)], ['Sway of the post top', n(d.deflection.swayIn, 2) + ' in' + (d.deflection.ratio ? ' (height/' + Math.round(d.deflection.ratio) + ')' : '')]], { bold: [1] });
     if (t === 'concrete-pier' || t === 'ballast') put('CONCRETE', [h2, tw - h2], [['Strength at 28 days', n(d.foundation.concretePsi) + ' psi'], ['Unit weight', n(d.foundation.concretePcf) + ' pcf'], ['Each', n((d.pier || d.block).cuYd, 2) + ' cu yd'], ['Total, ' + n(m.posts.length) + ' foundations', n((d.pier || d.block).cuYd * m.posts.length, 1) + ' cu yd']], { bold: [1] });
-    wrap('"Not judged" means the part data was not entered, so the force is shown for the engineer to check against the manufacturer\u2019s rating.', tw, 9).forEach((x, i) => { s += T(tx, ty + 8 + i * 11, x, { size: 9, fill: SOFT }); });
+    const pb = d.members.pivotBolt, br = d.members.brace, k1 = 30, k2 = 84, k4 = 104, k3 = tw - k1 - k2 - k4;
+    const boltCheck = n(pb.forceLb) + ' lb on two shear planes: ' + (pb.diaIn ? pb.diaIn + ' in ' + pb.grade + ' = ' + jud(pb.u, pb.ok) + (Math.abs(pb.diaIn - HW.pivotBolt.diaIn) > 0.01 ? '. The bolt entered is not the 1 in cut-sheet bolt.' : '') : 'not judged');
+    s += (function () { const q = table(tx, ty, [k1, k2, k3, k4], [
+      ['C1', 'Pivot: frame to journals', '1 bolt 1"-8 Grade 8, zinc finish, top lock nut. ' + HW.endKit.boltIn + ' in long at a row-end post (kit ' + HW.endKit.sku + '), ' + HW.midKit.boltIn + ' in at a shared post (kit ' + HW.midKit.sku + ').', boltCheck],
+      ['C2', 'Journals to the post web', '4 bolts ½"-13 × 5" Grade 5, zinc coated, split lock washers, top lock nuts. 2 journals per post (kit ' + HW.journal.sku + ').', 'Not checked here'],
+      ['C3', 'Brace mount to the post', 'Mount ' + HW.mount.sku + ', A36 steel, galvanized. 4 bolts ½"-13 × 1" Grade 5, lock washers, lock nuts (kit ' + HW.strut.sku + ').', 'Not checked here'],
+      ['C4', 'Brace to mount and to frame', 'Brace ' + HW.brace.sku + ', A36 steel, galvanized. Bolts 1"-8 Grade 8, one 4 in and one 12 in, lock nuts, UHMW spacers (kit ' + HW.strut.sku + ').', n(br.forceLb) + ' lb in the brace: ' + jud(br.u, br.ok) + '. Bolts not checked here']
+    ], { title: 'CONNECTION SCHEDULE (from the SEMS cut sheets)', size: 9, head: ['Mark', 'Connection', 'Parts and fasteners', 'Check'], bold: [0] }); ty += q.h + 10; return q.svg; })();
+    wrap('"Not judged" means the part data was not entered, so the force is shown for the engineer to check against the manufacturer\u2019s rating. "Not checked here" means this set makes no check of it.', tw, 9).forEach((x, i) => { s += T(tx, ty + 6 + i * 11, x, { size: 9, fill: SOFT }); });
     return s;
   }
 

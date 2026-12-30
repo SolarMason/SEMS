@@ -132,7 +132,19 @@ materials, **C-1 (and C-2) Calculation summary and code value trace**, then the 
   bearing and tear-out, welds, module clamps, corrosion, frost heave, the foundation for loads along the
   row, combined axial load and bending, and ASCE 7-22 Section 29.4.5.
 - Rail, pivot bolt and brace are judged only when their data is entered.
-- Sheet S-4 (details) was not changed in this work.
+- Sheet S-4 (details) was redrawn on Dec 29 2026. It now carries five details (foundation section; post top, pivot
+  and brace with the journal, brace and brace mount drawn to their cut-sheet sizes; post in its foundation, plan;
+  row end and shared post, plan; the parts along the pivot bolt at a shared post and at a row-end post), a
+  connection schedule C1 to C4 with part numbers, bolt sizes and grades as printed on the SEMS cut sheets in
+  `site/docs`, the foundation schedule, design reactions, member checks, concrete quantities, and six detail notes.
+  Checked by rendering the sheet for all four foundation types and looking at it, and by a test.
+- What S-4 still does not have, stated on the sheet: no check of bolt bearing or tear-out, the journal, the brace
+  mount and its bolts, welds or torsion ("Not checked here"); tightening torque (not on the cut sheets); the height
+  of the pivot bolt above the post top and the brace pin positions are nominal; post anchorage into a ballast block
+  is "by the engineer".
+- Found while reading the cut sheets: the W6x9 post cut sheet says mill finish, while general note G-2 called for
+  hot-dip galvanizing; and the kits are zinc coated, not ASTM A153 galvanized or stainless. G-2 now states what the
+  cut sheets say and leaves the corrosion protection to the engineer. SEMS should confirm the intended post finish.
 - A permit set needs an engineer of record's seal.
 
 ## 3. Hand-off with Solar Mason

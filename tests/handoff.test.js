@@ -228,3 +228,22 @@ test('configurator: the import button loads a package into the form and layout, 
   assert.equal(JSON.parse(store.sems_handoff_carry).electrical.arrayLayout.moduleCount, 80, 'the electrical design is kept beside the project');
   assert.match(el('handoffNote').innerHTML, /Opened Sample Orchard Solar<\/strong> from Solar Mason/);
 });
+
+test('plan set: the details sheet S-4 carries five details, the connection schedule and notes, for every foundation type', () => {
+  const SH = require('../site/js/sems-sheets.js'), E = require('../site/js/sems-engine.js');
+  const skus = Object.keys(E.BOM_ITEMS).map(k => E.BOM_ITEMS[k].sku).filter(Boolean);
+  ['concrete-pier', 'driven-pile', 'ballast', 'ground-screw'].forEach(ft => {
+    const set = SH.build(H.modelFrom(fresh({ foundationType: ft }))), s4 = set.find(x => x.id === 'S-4').svg, g2 = set.find(x => x.id === 'G-2').svg;
+    ['FOUNDATION F1 AND F2, SECTION', 'POST TOP, PIVOT AND BRACE', 'POST IN ITS FOUNDATION, PLAN', 'ROW END AND SHARED POST, PLAN', 'PIVOT BOLT, SECTION ALONG THE ROW',
+      'FOUNDATION SCHEDULE', 'DESIGN REACTIONS', 'MEMBER CHECKS', 'CONNECTION SCHEDULE', 'DETAIL NOTES', 'HUMAN ENGINEER REVIEW REQUIRED'].forEach(t => assert.ok(s4.includes(t), ft + ': ' + t));
+    /* every part number printed on the sheet is one the parts master knows */
+    const printed = s4.match(/\b(?:SEP|MP|JA|STA|STR|ST|SK)\d{6,}\b/g) || [];
+    assert.ok(printed.length >= 6, ft + ': part numbers are printed'); printed.forEach(k => assert.ok(skus.includes(k), ft + ': ' + k + ' is in the parts master'));
+    /* connections this set does not check say so, and nothing is called verified */
+    assert.ok((s4.match(/Not checked here/g) || []).length >= 3); assert.doesNotMatch(s4, />[^<]*\bverified by an engineer\b(?![^<]*not)/i);
+    /* no text starts outside the sheet border */
+    (s4.match(/<text x="([\d.-]+)" y="([\d.-]+)"/g) || []).forEach(q => { const [, x, y] = q.match(/x="([\d.-]+)" y="([\d.-]+)"/); assert.ok(+x > 24 && +x < 1608 && +y > 24 && +y < 1032, ft + ': text inside the border'); });
+    /* the general notes agree with the cut sheets on finish */
+    assert.doesNotMatch(g2, /ASTM A153/); assert.match(g2, /mill/);
+  });
+});
