@@ -121,8 +121,8 @@ not carry a price list; it carries a pointer (`pricing`) to the sources and thei
 - Price keys are the vocabulary keys: a part's key in the parts master, `modules` per watt, and later
   `inverter.<model>`.
 
-Not decided, so left as it was: the rough cost card rates that are neither a part nor equipment (foundations,
-labour, permitting and overhead, contingency; price class `estimate`) are still set on the admin page.
+Decided Dec 29 2026: the rough cost card rates that are neither a part nor equipment (foundations, labour,
+permitting and overhead, contingency; price class `estimate`) stay on the admin page.
 
 ## 7. EPC roadmap
 
@@ -157,6 +157,6 @@ Renames break readers, so they wait for schema 3.0 and are listed here instead o
 - Mirror this vocabulary, the ID scheme and the units. Keep any `project.id` received; mint one if it creates
   the project first.
 - Read prices through the same two sources (section 6) so both apps show the same number.
-- Provide the address of the page that opens a hand-off package, and implement the receiving side described in
-  `handoff/README.md` under "Sending to Solar Mason". Until then the SEMS button saves the package file and
-  tells the user to open it in Solar Mason.
+- The hand-off opens the design studio (`https://solarmason.com/calculators/design-studio/`). Implement the receiving side
+  described in `handoff/README.md` under "Sending to Solar Mason" there. Until then the SEMS button saves the
+  package file, opens the design studio, and the user loads the file by hand.

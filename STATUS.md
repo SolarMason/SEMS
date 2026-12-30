@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 89 of 89 pass (`node --test tests/`). |
+| Tests | 90 of 90 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -186,15 +186,16 @@ an electrical design riding along: 0 differences each.
 
 **Not finished, and why:**
 
-- **The button cannot take the user to Solar Mason yet.** The address of the Solar Mason page is not known
-  here, so `site/js/sems-handoff-config.js` leaves it empty and the button saves the file and says to open it in
-  Solar Mason. The hand-over to an opened Solar Mason page is written but has never run against a real one.
+- **The button opens the Solar Mason design studio** (`https://solarmason.com/calculators/design-studio/`, approved by
+  Noel Dec 29 2026) in a new tab after saving the package. The design studio does not yet pick the package up by
+  itself: its receiving side is specified in `handoff/README.md` but not built, and the hand-over has never run
+  against the real page. Until then the user loads the saved file there.
 - **Not clicked through in a browser.** Same limit as before; the code is covered by tests against a stand-in page.
 - **The module price will read "on request" once this is published**, until a number is put in
   `site/data/equipment-prices.json`. A module price set on the admin page is no longer used.
 - **The price service must be redeployed** (`worker/deploy.sh`) for it to refuse equipment prices. Not done: nothing live was touched.
 - **Solar Mason does not read either price source yet.** "The same number in both apps" holds only once it does.
-- **Labour, overhead, contingency and foundation rates** on the rough cost card are still on the admin page. They are neither a manufactured part nor equipment; where they live is not decided.
+- **Labour, overhead, contingency and foundation rates** on the rough cost card stay on the admin page (decided by Noel Dec 29 2026).
 - **Vocabulary gaps** (`geometry` should be `array`, `members` should be `racking`, and others) are listed in the document and left for schema 3.0, because renaming breaks readers.
 
 ## Still open from before

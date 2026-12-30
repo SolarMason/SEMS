@@ -34,10 +34,11 @@ generated copy of the schema, `site/js/sems-handoff-schema.js`.
 ### Sending to Solar Mason
 
 The address of the Solar Mason page that opens a package is set in `site/js/sems-handoff-config.js`
-(`solarMasonUrl`, https only). It is empty today, because that page does not exist yet; the button then saves
-the file and tells the user to open it in Solar Mason.
+(`solarMasonUrl`, https only): the Solar Mason design studio, `https://solarmason.com/calculators/design-studio/`
+(approved Dec 29 2026). The button saves the package file and opens that page in a new tab.
 
-When the address is set, the button also opens it in a new tab and hands the package over like this. Nothing
+The package is handed to the opened page like this, once the design studio implements its side (it has not
+been run against the real page yet; until then the user loads the saved file there). Nothing
 is put in the address bar, and the package goes only to the configured address.
 
 1. Solar Mason, once loaded, posts `{ type: "sems-solarmason-handoff:ready" }` to `window.opener`.

@@ -282,3 +282,11 @@ test('prices: one schedule from two sources, and the admin page lists manufactur
   assert.equal(P.checkEquipment({ format: 'other' }), null); assert.equal(P.checkEquipment(Object.assign({}, file, { currency: 'EUR' })), null);
   assert.throws(() => P.registerEquipmentSource({ id: 'x' }), /needs an id and a load/);
 });
+
+test('hand-off: the last card on the page sends to the Solar Mason design studio', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'site', 'configurator.html'), 'utf8'), cfg = fs.readFileSync(path.join(__dirname, '..', 'site', 'js', 'sems-handoff-config.js'), 'utf8');
+  assert.match(cfg, /solarMasonUrl: 'https:\/\/solarmason\.com\/calculators\/design-studio\/'/);
+  assert.equal((page.match(/id="btnHandoff"/g) || []).length, 1); assert.match(page, /id="btnHandoff"[^>]*>Send to Solar Mason for electrical<\/button>/);
+  const at = page.indexOf('id="card-handoff"'), end = page.indexOf('<!-- /config-container -->');
+  assert.ok(at > 0 && at < end); assert.equal((page.slice(at, end).match(/class="cfg-card[ "]/g) || []).length, 0, 'no card comes after the hand-off card');
+});
