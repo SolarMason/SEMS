@@ -357,7 +357,7 @@ an electrical design riding along: 0 differences each.
   sample); the "24 in dia" text on detail 1 ran across its dimension ticks (now beside the dimension).
 - Fixed on S-3: the post label started inside the pier outline (now beside it).
 - After the fixes, re-rendered and looked at: pier S-3 and S-4, and the ground screw schedule on S-4.
-  The driven post red row is covered by the test, not by a second look.
+  The driven post S-4 was then rendered again and the red row looked at: it prints as intended.
 
 ## Still open from before
 
