@@ -1,5 +1,9 @@
 # Changelog
 
+## Standalone 3D view
+
+- `site/js/sems-view3d.js`: the SEMS 3D picture for use on another page, with several blocks, azimuth, placement and a top view.
+
 ## SEMS logo on the sheets
 
 - Every sheet's title block carries the SEMS logo (`site/js/sems-logo.js`).

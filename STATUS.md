@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 111 of 111 pass (`node --test tests/`). |
+| Tests | 115 of 115 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -408,6 +408,30 @@ an electrical design riding along: 0 differences each.
   own folder (`~/Projects/solarmason-planset-visuals`, branch `planset-visuals`), outside this repository.
 - Looked at: the title block of G-1 for the pier sample. Other sheets share the same title block code.
   The page itself was not opened in a browser after the change.
+
+## 18. Standalone 3D view for use on another page (Dec 30 2026)
+
+Noel's directive: every ground-mount project in the Solar Mason design studio is assumed to use SEMS racking and shows the
+SEMS 3D engine in its main view. This section is the SEMS half.
+
+- New `site/js/sems-view3d.js` (`SEMSView3D`). It draws the parts list from `SEMSModel3D.build` with three.js inside any
+  element. The geometry is the SEMS engine's own; this file only draws it.
+  - `loadEngine(base)` loads `sems-engine.js`, `sems-structural.js` and `sems-model3d.js` in a hidden frame of their own,
+    because they declare page-level names (`PANELS`, `RAIL_SPECS` …) that a host page may already use.
+  - `rowModel(eng, spec)` builds one row of frames from module size, tilt, clearance, section types and the structural input.
+  - `create(element, { THREE })` gives a view with `set(blocks)`, `view('top' | '3d')`, `fit`, `resize`, `snapshot`, `dispose`.
+    A block has its own place on the site (inches east and south) and its own compass direction; modules can be switched off.
+  - `place(origin, point)` and `yaw(azimuth)` do the site arithmetic.
+- New over the configurator's own view: several blocks, azimuth, placement, a north-up top view, updating in place.
+- **Not carried over** from the configurator's view: the sun by date and hour, the sun path, the sky, the grid, snapshots to
+  the quote. The sun here is one fixed light from the south.
+- **The configurator still uses its own inline view.** Nothing in `site/configurator.html` was changed. Moving it onto this
+  file, so there is one renderer, is the next step and has not been done.
+- The view prints "PRELIMINARY … human engineer review required" in its note line; a host can add to the note, not remove it.
+- `tests/view3d.test.js` (4 tests): turn direction, site placement, a row model equal to the engine's own plan and parts,
+  a row with no structural input. `tests/view3d-harness.html` is a developer check page (not under `site/`).
+- Looked at in a headless browser: two rows with posts, rails, braces and pier foundations, one facing 200° with two
+  modules off; the top view; a tap on a module showing its card. A host page name `PANELS` did not clash.
 
 ## Still open from before
 

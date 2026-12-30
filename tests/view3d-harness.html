@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Developer check page for site/js/sems-view3d.js. Serve the repository root over http and open /tests/view3d-harness.html.
+     Not part of the site: nothing links to it and it is not under site/. -->
+<html><head><meta charset="utf-8"><title>SEMS 3D view check</title>
+<style>html,body{margin:0;height:100%;font-family:system-ui,sans-serif}#v{position:absolute;inset:0}#bar{position:absolute;left:10px;top:10px;z-index:2}button{font-size:14px;padding:6px 12px}</style></head>
+<body><div id="v"></div><div id="bar"><button id="top">Top view</button> <button id="iso">3D view</button></div>
+<script>const PANELS = 'a host page name that must not clash with the SEMS engine';</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../site/js/sems-view3d.js"></script>
+<script>
+(async () => {
+  try {
+    const eng = await SEMSView3D.loadEngine('../site/js/');
+    const struct = { windSpeed: 115, exposureCat: 'C', snowLoad: 30, frostDepth: 42, soilClass: 'SM', postType: 'w6x9', foundationType: 'concrete-pier' };
+    const spec = s => ({ panelLengthIn: 69.4, panelWidthIn: 44.6, tiltDeg: 30, clearanceIn: 72, moduleGapIn: 1, sectionGapIn: 6, sections: s, struct });
+    const a = SEMSView3D.rowModel(eng, spec(['8', '8', '8'])), b = SEMSView3D.rowModel(eng, spec(['10', '10']));
+    const view = SEMSView3D.create(document.getElementById('v'), { THREE });
+    view.set([{ model: a, xIn: 0, zIn: 0, azimuthDeg: 180, label: 'Row 1' }, { model: b, xIn: 120, zIn: 420, azimuthDeg: 200, label: 'Row 2', off: [true, true] }], { note: 'Check page: row 2 faces 200° with two modules switched off.' });
+    document.getElementById('top').onclick = () => view.view('top'); document.getElementById('iso').onclick = () => view.view('3d');
+    window.view = view; window.ready = { ok: true, state: view.state(), hostPanels: PANELS, leaked: typeof RAIL_SPECS !== 'undefined' || typeof buildSitePlan !== 'undefined' };
+  } catch (e) { window.ready = { ok: false, error: String(e && e.stack || e) }; }
+})();
+</script></body></html>
