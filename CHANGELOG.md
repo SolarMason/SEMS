@@ -1,5 +1,10 @@
 # Changelog
 
+## Post buckling check
+
+- The post is now checked for lateral-torsional and flange buckling (AISC 360-16 F2.2, F3). The allowable
+  stress can only go down from 0.6 Fy. Shown step by step in the calculation. UNVERIFIED like every other value.
+
 ## Sheet S-2, guidance accordion
 
 - **Sheet S-2**: legend, foundation schedule, setting-out notes, references to S-3 and S-4.

@@ -7,7 +7,7 @@
     "producer": {
       "system": "SEMS",
       "tool": "SEMS Array Configurator",
-      "version": "calc 2026-12-29b"
+      "version": "calc 2026-12-29c"
     },
     "direction": "structural-to-electrical",
     "status": "preliminary",
@@ -475,7 +475,7 @@
   "structuralCalcs": {
     "preliminary": true,
     "engineerReviewRequired": true,
-    "calcRevision": "2026-12-29b",
+    "calcRevision": "2026-12-29c",
     "statement": "PRELIMINARY. NOT FOR CONSTRUCTION OR PERMIT. HUMAN ENGINEER REVIEW REQUIRED: code values in this calculation have not been verified by an engineer against the published standards.",
     "adoptedCode": {
       "id": "IBC-2021",
@@ -493,7 +493,7 @@
       "The diagonal brace is not judged: it carries 5750 lb in tension or compression. Enter its allowable load from the manufacturer to check it."
     ],
     "notChecked": [
-      "Lateral-torsional buckling and flange local buckling of the post (AISC 360-16 Sections F2.2 and F3)",
+      "Restraint of the post top against sideways movement and twist, which sets the effective length for lateral-torsional buckling (the check uses the height from grade to the pivot)",
       "Torsion",
       "Bearing and tear-out at bolts",
       "Welds",
@@ -575,6 +575,7 @@
           "asce7-cn",
           "asce7-combos",
           "aisc-flex",
+          "aisc-ltb",
           "aisc-shapes"
         ]
       },
@@ -662,10 +663,10 @@
           4,
           5,
           19,
-          43,
-          45,
-          48,
-          58
+          47,
+          49,
+          52,
+          62
         ]
       },
       {
@@ -774,7 +775,7 @@
           16,
           17,
           18,
-          53
+          57
         ]
       },
       {
@@ -821,9 +822,9 @@
           25,
           31,
           37,
-          44,
-          47,
-          50
+          48,
+          51,
+          54
         ]
       },
       {
@@ -873,7 +874,7 @@
         "id": "aisc-shapes",
         "cite": "AISC Steel Construction Manual, 15th ed., Table 1-1",
         "title": "Post section properties",
-        "text": "Depth, flange width, elastic section modulus Sx and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi W6x9 and W6x15 have flanges that are not compact at Fy = 50 ksi (AISC 360-16, user note to Section F2). The 3 in pipe is Pipe 3 STD (Table 1-14, ASTM A53 Grade B, Fy = 35 ksi): 7.58 lb/ft, I = 2.85 in4, S = 1.63 in3 on the design wall of 0.93 times nominal (AISC 360-16 Section B4.2).",
+        "text": "Depth, flange width, Sx, Zx, Sy, Ix, ry, rts, J, ho, bf/2tf and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi W6x9 and W6x15 have flanges that are not compact at Fy = 50 ksi (AISC 360-16, user note to Section F2). The 3 in pipe is Pipe 3 STD (Table 1-14, ASTM A53 Grade B, Fy = 35 ksi): 7.58 lb/ft, I = 2.85 in4, S = 1.63 in3 on the design wall of 0.93 times nominal (AISC 360-16 Section B4.2).",
         "status": "unverified",
         "verifiedBy": null,
         "verifiedOn": null,
@@ -887,7 +888,7 @@
         },
         "usedIn": [
           40,
-          51
+          55
         ]
       },
       {
@@ -975,7 +976,7 @@
         "id": "aisc-flex",
         "cite": "AISC 360-16 Section F2 (allowable stress design, Ω = 1.67)",
         "title": "Post bending",
-        "text": "Allowable bending stress taken as 0.6 Fy on the elastic section modulus (equal to Fy Sx / 1.67) Section F2.2 (lateral-torsional buckling) lowers the bending strength when the unbraced length of the post is longer than Lp, and Section F3 lowers it for a flange that is not compact. Neither is applied here. The engineer must confirm the post against F2.2 and F3 for its unbraced height.",
+        "text": "Allowable bending stress taken as 0.6 Fy on the elastic section modulus (equal to Fy Sx / 1.67) The 0.6 Fy value is the upper limit. It is lowered for lateral-torsional buckling (Section F2.2) and for a flange that is not compact (Section F3): see the buckling limits entry.",
         "status": "unverified",
         "verifiedBy": null,
         "verifiedOn": null,
@@ -990,7 +991,30 @@
         "usedIn": [
           41,
           42,
-          52
+          56
+        ]
+      },
+      {
+        "id": "aisc-ltb",
+        "cite": "AISC 360-16 Section F2.2 (Eqs. F2-2 to F2-6), Section F3.2 (Eq. F3-1), Table B4.1b case 10, Section F1 (Cb)",
+        "title": "Post bending: buckling limits",
+        "text": "Lp = 1.76 ry √(E/Fy). Lr = 1.95 rts (E / 0.7Fy) √(Jc/(Sx ho) + √((Jc/(Sx ho))² + 6.76 (0.7Fy/E)²)), c = 1. Between Lp and Lr: Mn = Cb [Mp − (Mp − 0.7 Fy Sx)(Lb − Lp)/(Lr − Lp)]. Beyond Lr: Mn = Fcr Sx with Fcr = Cb π² E / (Lb/rts)² × √(1 + 0.078 (Jc/(Sx ho)) (Lb/rts)²). Flange not compact (bf/2tf above 0.38 √(E/Fy)): Mn = Mp − (Mp − 0.7 Fy Sx)(λ − λp)/(λr − λp), λr = 1.0 √(E/Fy). Cb = 1.0. E = 29,000 ksi. Allowable = Mn / 1.67, and never more than 0.6 Fy Sx. The unbraced length is taken as the height from grade to the pivot, with the post held against twist at the foundation and Cb = 1.0. A cantilever whose top is free to move sideways and twist can need a longer effective length: the engineer must confirm how the rail frame restrains the post top. For a driven post the point of fixity is below grade, so the true length is longer than used here.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "partly",
+          "source": "ANSI/AISC 360-16, July 7, 2016 (the AISC PDF, read from a web archive snapshot of aisc.org), Sections F2 and F3 and Table B4.1b",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "Eqs. F2-5, F2-6 and F3-1 and the limits 0.38 and 1.0 times root E/Fy were read. Eqs. F2-2 to F2-4 were NOT re-read: they are written here as the AI knows them. This file gives Lp = 3.20 ft and Lr = 9.75 ft for W6x9, the same as a separate desk calculation; the Manual tables for these lengths were not found."
+        },
+        "usedIn": [
+          43,
+          44,
+          45,
+          46
         ]
       },
       {
@@ -1010,7 +1034,7 @@
           "note": ""
         },
         "usedIn": [
-          46
+          50
         ]
       },
       {
@@ -1030,7 +1054,7 @@
           "note": "Section 29.7 gives the same minimum for other structures."
         },
         "usedIn": [
-          49
+          53
         ]
       },
       {
@@ -1050,8 +1074,8 @@
           "note": ""
         },
         "usedIn": [
-          54,
-          55
+          58,
+          59
         ]
       },
       {
@@ -1071,8 +1095,8 @@
           "note": "The deflection formula is statics and was not compared."
         },
         "usedIn": [
-          56,
-          57
+          60,
+          61
         ]
       }
     ],
@@ -1490,7 +1514,7 @@
       {
         "number": 42,
         "group": "Post",
-        "title": "Allowable bending stress",
+        "title": "Allowable bending stress, upper limit",
         "formula": "0.6 Fy",
         "numbers": "0.6 × 50 ksi",
         "value": 30000,
@@ -1500,6 +1524,46 @@
       {
         "number": 43,
         "group": "Post",
+        "title": "Lateral-torsional buckling: unbraced length and limits",
+        "formula": "Lb = grade to pivot; Lp = 1.76 ry √(E/Fy); Lr from Eq. F2-6",
+        "numbers": "Lb = 4.74 ft; Lp = 3.2 ft; Lr = 9.75 ft",
+        "value": 4.74,
+        "unit": "ft",
+        "reference": "aisc-ltb"
+      },
+      {
+        "number": 44,
+        "group": "Post",
+        "title": "Nominal moment, lateral-torsional buckling",
+        "formula": "Mp − (Mp − 0.7 Fy Sx)(Lb − Lp)/(Lr − Lp), Cb = 1.0",
+        "numbers": "Mp = 50 × 6.23 = 311.5 kip-in",
+        "value": 284,
+        "unit": "kip-in",
+        "reference": "aisc-ltb"
+      },
+      {
+        "number": 45,
+        "group": "Post",
+        "title": "Nominal moment, flange local buckling",
+        "formula": "flange not compact: Mp − (Mp − 0.7 Fy Sx)(λ − λp)/(λr − λp)",
+        "numbers": "bf/2tf = 9.16; λp = 9.15",
+        "value": 311.4,
+        "unit": "kip-in",
+        "reference": "aisc-ltb"
+      },
+      {
+        "number": 46,
+        "group": "Post",
+        "title": "Allowable bending stress",
+        "formula": "smaller of 0.6 Fy and (Mn / 1.67) / Sx",
+        "numbers": "min(30000, 284 × 1000 / 1.67 / 5.56)",
+        "value": 30000,
+        "unit": "psi",
+        "reference": "aisc-ltb"
+      },
+      {
+        "number": 47,
+        "group": "Post",
         "title": "Post length needed",
         "formula": "pier depth − 4 in base block + pivot height",
         "numbers": "11.5 − 0.33 + 4.74",
@@ -1508,7 +1572,7 @@
         "reference": "sems-geom"
       },
       {
-        "number": 44,
+        "number": 48,
         "group": "Members",
         "title": "Largest pressure square to the modules",
         "formula": "max of D + S, D + 0.6W, D + 0.75(0.6W) + 0.75S, 0.6W − 0.6D",
@@ -1518,7 +1582,7 @@
         "reference": "asce7-combos"
       },
       {
-        "number": 45,
+        "number": 49,
         "group": "Members",
         "title": "Load on one east-west rail",
         "formula": "pressure × half a module length",
@@ -1528,7 +1592,7 @@
         "reference": "sems-geom"
       },
       {
-        "number": 46,
+        "number": 50,
         "group": "Members",
         "title": "Bending moment in the rail",
         "formula": "w L² / 8, span = full rail length between the side rails",
@@ -1538,7 +1602,7 @@
         "reference": "mech-beam"
       },
       {
-        "number": 47,
+        "number": 51,
         "group": "Members",
         "title": "Force on the pivot bolt",
         "formula": "√(vertical² + lateral²)",
@@ -1548,7 +1612,7 @@
         "reference": "asce7-combos"
       },
       {
-        "number": 48,
+        "number": 52,
         "group": "Along the row",
         "title": "Area seen end-on, per post",
         "formula": "frame edge × table length + post flange × pivot height",
@@ -1558,7 +1622,7 @@
         "reference": "sems-geom"
       },
       {
-        "number": 49,
+        "number": 53,
         "group": "Along the row",
         "title": "Wind along the row",
         "formula": "0.6 × 16 psf × area",
@@ -1568,7 +1632,7 @@
         "reference": "asce7-minwind"
       },
       {
-        "number": 50,
+        "number": 54,
         "group": "Along the row",
         "title": "Force along the row",
         "formula": "larger of wind and 0.7 E",
@@ -1578,7 +1642,7 @@
         "reference": "asce7-combos"
       },
       {
-        "number": 51,
+        "number": 55,
         "group": "Along the row",
         "title": "Weak-axis bending stress in the post",
         "formula": "F × pivot height / Sy",
@@ -1588,7 +1652,7 @@
         "reference": "aisc-shapes"
       },
       {
-        "number": 52,
+        "number": 56,
         "group": "Along the row",
         "title": "Use of the post about its weak axis",
         "formula": "stress / 0.6 Fy",
@@ -1598,7 +1662,7 @@
         "reference": "aisc-flex"
       },
       {
-        "number": 53,
+        "number": 57,
         "group": "Members",
         "title": "Moment about the pivot",
         "formula": "0.6 × |FW − FL| × L / 4, worst case",
@@ -1608,7 +1672,7 @@
         "reference": "asce7-cn"
       },
       {
-        "number": 54,
+        "number": 58,
         "group": "Members",
         "title": "Lever arm of the brace",
         "formula": "leg × cos((90° + θ)/2), leg = 45 / √(2(1 + sin θ))",
@@ -1618,7 +1682,7 @@
         "reference": "mech-brace"
       },
       {
-        "number": 55,
+        "number": 59,
         "group": "Members",
         "title": "Force in the diagonal brace",
         "formula": "moment / lever arm",
@@ -1628,7 +1692,7 @@
         "reference": "mech-brace"
       },
       {
-        "number": 56,
+        "number": 60,
         "group": "Members",
         "title": "Sway of the post top",
         "formula": "P h³ / 3EI + M h² / 2EI",
@@ -1638,7 +1702,7 @@
         "reference": "mech-cantilever"
       },
       {
-        "number": 57,
+        "number": 61,
         "group": "Members",
         "title": "Sway as a share of the height",
         "formula": "h / sway",
@@ -1648,7 +1712,7 @@
         "reference": "mech-cantilever"
       },
       {
-        "number": 58,
+        "number": 62,
         "group": "Post reactions",
         "title": "Row-end post",
         "formula": "half a frame: 50% of the interior post loads",

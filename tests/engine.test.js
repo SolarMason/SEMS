@@ -644,3 +644,21 @@ test('structural: values corrected against ASCE 7-16 and the AISC shapes databas
   assert.deepEqual(S.registerList().filter(x => x.status === 'verified').map(x => x.id), ['sems-geom']);
   assert.equal(S.design(sbase({})).preliminary, true);
 });
+
+test('structural: post buckling check (AISC 360-16 F2.2 and F3) lowers the allowable stress and never raises it', () => {
+  const P = S.POSTS, a = S.postAllow(P['w6x9'], 8);
+  /* hand: Lp = 1.76 x 0.905 x sqrt(29000/50) = 38.36 in; Mp = 311.5, 0.7 Fy Sx = 194.6 kip-in */
+  assert.ok(Math.abs(a.LpFt - 3.197) < 0.005); assert.ok(Math.abs(a.LrFt - 9.75) < 0.02);
+  const hand = (311.5 - (311.5 - 194.6) * (96 - a.LpFt * 12) / (a.LrFt * 12 - a.LpFt * 12)) / 1.67 / 5.56 * 1000;
+  assert.ok(Math.abs(a.Fb - hand) < 1); assert.equal(a.governs, 'lateral-torsional buckling');
+  /* short post: the old 0.6 Fy limit still governs; nothing is ever above it */
+  assert.equal(S.postAllow(P['w6x9'], 3).Fb, 30000);
+  Object.keys(P).forEach(k => [1, 4, 8, 12, 20].forEach(L => assert.ok(S.postAllow(P[k], L).Fb <= 0.6 * P[k].Fy * 1000 + 1e-6)));
+  /* beyond Lr: elastic buckling */
+  assert.ok(S.postAllow(P['w6x9'], 14).Fb < S.postAllow(P['w6x9'], 9.7).Fb);
+  /* a tall post in a design: the step is shown and the stress is the reduced one */
+  const d = S.design(sbase({ groundClearance: 72 }));
+  assert.ok(d.post.unbracedFt > d.post.LpFt); assert.ok(d.post.Fb <= d.post.FbYield);
+  assert.ok(d.steps.some(x => /Lateral-torsional buckling/.test(x.what || x.label || x.title || JSON.stringify(x))));
+  assert.equal(S.CODE_REGISTER['aisc-ltb'].status, 'unverified');
+});

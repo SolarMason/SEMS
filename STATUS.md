@@ -12,13 +12,13 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 |---|---|
 | Pull request for this branch | Open. Not merged. |
 | Dependency fixes, site check | Done (first three commits). |
-| 1. Structural constants | Compared with the text of the standards and recorded; five wrong values replaced with the printed ones. **0 newly verified, 29 of 30 still UNVERIFIED.** See below. |
+| 1. Structural constants | Compared with the text of the standards and recorded; five wrong values replaced with the printed ones. **0 newly verified, 30 of 31 still UNVERIFIED.** See below. |
 | 2. Plan-set generator | New calculation summary and code value trace sheet; notices strengthened. See below for what is still missing for a permit set. |
 | 3. Hand-off with Solar Mason | Schema, spec, export, import, checks and round trip done. Round trip clean. |
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 97 of 97 pass (`node --test tests/`). |
+| Tests | 98 of 98 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -34,7 +34,7 @@ engineer has checked it against the published standard and signed it off. The pl
 (`SOURCE_CHECKS_DATA`) and shown as "Compared with ...". The result:
 
 - **Verified by an engineer: 1 of 30** (`sems-geom`, rack geometry from the cut sheets; unchanged).
-- **Still UNVERIFIED: 29 of 30.** Every package stays PRELIMINARY.
+- **Still UNVERIFIED: 30 of 31.** Every package stays PRELIMINARY.
 
 ### What was actually read
 
@@ -46,7 +46,7 @@ summary material). Permit documents should cite the standard, section and page, 
 
 | Level | Meaning | Entries |
 |---|---|---|
-| Reproduction of the published text | The text or table itself was read in a copy of the standard. | 22 (20 agree, 2 agree in part) |
+| Reproduction of the published text | The text or table itself was read in a copy of the standard. | 23 (20 agree, 3 agree in part) |
 | Secondary sources only | Technical articles, other codes that repeat the rule, summaries. | 4 (3 agree, 1 agrees in part) |
 | Not compared | Statics formulas and the SEMS geometry. | 4 |
 
@@ -67,12 +67,13 @@ Section 2.4.1; the seismic combinations are in Section 2.4.5; the 16 psf minimum
 
 ### Findings that need an engineer
 
-1. **Post bending check is incomplete (`aisc-flex`).** 0.6 Fy on Sx matches Section F2.1 with the 1.67
-   safety factor. Sections F2.2 (lateral-torsional buckling) and F3 (flange local buckling) are not applied.
-   The user note to Section F3 lists W6x9 and W6x15 as having flanges that are not compact at 50 ksi. A
-   desk calculation from Eq. F2-5 and F2-6 (not read from a table) puts Lp near 3.2 ft and Lr near 9.8 ft
-   for W6x9, so a post 5 to 8 ft tall is in the range where F2.2 lowers the strength. Stated on the package
-   and in "not checked".
+1. **Post buckling is now checked; the post-top restraint is not (`aisc-ltb`).** The allowable bending
+   stress is the smaller of 0.6 Fy and the lateral-torsional and flange buckling strengths of AISC 360-16
+   Sections F2.2 and F3 divided by 1.67, with Cb = 1.0 and the unbraced length taken from grade to the
+   pivot. It only ever lowers the stress. For W6x9 it starts to govern above about 5 ft of post height
+   (8 ft: 24,300 psi instead of 30,000). The engineer must confirm how the rail frame holds the post top;
+   a free cantilever tip, or a driven post fixed below grade, has a longer effective length than used.
+   Eqs. F2-2 to F2-4 were not re-read in the standard. The pipe post is checked at 0.6 Fy only.
 2. **Seismic R (`asce7-seismic`).** R = 1.25 was read in Table 15.4-2 (the row for structures not similar
    to buildings; it carries a 50 ft height limit in Seismic Design Categories D to F). Published
    ground-mount calculations use 1.25 or 2.0; 1.25 gives the larger force. Not applied by this file:
@@ -93,8 +94,8 @@ Section 2.4.1; the seismic combinations are in Section 2.4.5; the 16 psf minimum
 
 ### Changes made to the calculation
 
-- The five replacements in the table above. The calculation revision is now `2026-12-29b`, so any earlier
-  engineer sign-off lapses.
+- The five replacements in the table above, and the post buckling check. The calculation revision is now
+  `2026-12-29c`, so any earlier engineer sign-off lapses.
 - Earlier: the calculation reads its factors from the register instead of repeating them in the code.
 
 ### Every constant, with its citation
@@ -116,11 +117,12 @@ Section 2.4.1; the seismic combinations are in Section 2.4.5; the 16 psf minimum
 | `ibc-uplift` | IBC 2021 Section 1810.3.3.1.5 | Allowable uplift = ultimate uplift resistance divided by a safety factor of 3 | **UNVERIFIED** | Reproduction of published text: agrees | UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1810.3.3.1.5 The exception allows 2 for wind or seismic uplift found by analysis; this file keeps 3. |
 | `ibc-sliding` | IBC 2021 Table 1806.2 (lateral sliding resistance) | Coefficient of friction: 0.35 for sandy gravel and gravel; 0.25 for sand, silty sand, clayey sand, silty gravel and clayey gravel. Clay and silt use a cohesion value instead. | **UNVERIFIED** | Reproduction of published text: agrees | UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Table 1806.2 and Section 1806.3.2 |
 | `stab-0.6d` | ASCE 7-16 Section 2.4.1, combination 0.6D + 0.6W (IBC 2021 Section 1605) | Uplift, sliding and overturning are checked with only 0.6 of the dead load resisting 0.6 of the wind. A further safety factor can be applied on top. | **UNVERIFIED** | Secondary sources only: agrees | UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1605.1.1 for stability; New York City Building Code 2022 Section 1605.3.1 for the combination |
-| `mech-bearing` | Statics of a rigid footing on soil (linear pressure) | e = M/P. If e ≤ L/6: q = P/(L B) × (1 + 6e/L). If e > L/6: q = 2P / (3 B (L/2 − e)). The block overturns when e reaches L/2. | **UNVERIFIED** | Not compared |  |
+| `mech-bearing` | Statics of a rigid footing on soil (linear pressure) | e = M/P. If e ≤ L/6: q = P/(L B) × (1 + 6e/L). If e > L/6: q = 2P / (3 B (L/2 − e)). The block overturns when e reaches L/2. | **UNVERIFIED** | Not compared | — |
 | `ibc-frost` | IBC 2021 Section 1809.5 | Foundations extend below the frost line of the locality | **UNVERIFIED** | Reproduction of published text: agrees | UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1809.5 The section also allows ASCE 32 construction or bearing on solid rock. |
 | `aisc-flex` | AISC 360-16 Section F2 (allowable stress design, Ω = 1.67) | Allowable bending stress taken as 0.6 Fy on the elastic section modulus (equal to Fy Sx / 1.67) | **UNVERIFIED** | Reproduction of published text: agrees | ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Sections F1 and F2, pages 16.1-46 to 16.1-48 Omega = 1.67 and Mn = Fy Zx agree. Sections F2.2 and F3 limit the strength further and are not applied in this file. |
-| `aisc-shapes` | AISC Steel Construction Manual, 15th ed., Table 1-1 | Depth, flange width, elastic section modulus Sx and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi | **UNVERIFIED** | Reproduction of published text: agrees | AISC Shapes Database v15.0 (the AISC spreadsheet, read from a web archive snapshot of aisc.org); ANSI/AISC 360-16 user note to Section F3 and Table B4.1b d, bf, Ix, Sx and Sy of the four W shapes agree. The 3 in pipe was WRONG in this file (I = 3.52, S = 2.01, which is no standard pipe and about 23 percent above Pipe 3 STD) and has been corrected to Pipe 3 STD: I = 2.85, S = 1.63. W6x9 and W6x15 are listed with flanges that are not compact at 50 ksi. The printed Manual tables were not read. |
-| `mech-beam` | Statics of a simply supported beam under uniform load | M = w L² / 8, with w the load per foot of rail and L the span between its supports. Bending stress = M / S. | **UNVERIFIED** | Not compared |  |
+| `aisc-ltb` | AISC 360-16 Section F2.2 (Eqs. F2-2 to F2-6), Section F3.2 (Eq. F3-1), Table B4.1b case 10, Section F1 (Cb) | Lp = 1.76 ry √(E/Fy). Lr = 1.95 rts (E / 0.7Fy) √(Jc/(Sx ho) + √((Jc/(Sx ho))² + 6.76 (0.7Fy/E)²)), c = 1. Between Lp and Lr: Mn = Cb [Mp − (Mp − 0.7 Fy Sx)(Lb − Lp)/(Lr − Lp)]. Beyond Lr: Mn = Fcr Sx with Fcr = Cb π² E / (Lb/rts)² × √(1 + 0.078 (Jc/(Sx ho)) (Lb/rts)²). Flange not compact (bf/2tf above 0.38 √(E/Fy)): Mn = Mp − (Mp − 0.7 Fy Sx)(λ − λp)/(λr − λp), λr = 1.0 √(E/Fy). Cb = 1.0. E = 29,000 ksi. Allowable = Mn / 1.67, and never more than 0.6 Fy Sx. | **UNVERIFIED** | Reproduction of published text: agrees in part | ANSI/AISC 360-16, July 7, 2016 (the AISC PDF, read from a web archive snapshot of aisc.org), Sections F2 and F3 and Table B4.1b Eqs. F2-5, F2-6 and F3-1 and the limits 0.38 and 1.0 times root E/Fy were read. Eqs. F2-2 to F2-4 were NOT re-read: they are written here as the AI knows them. This file gives Lp = 3.20 ft and Lr = 9.75 ft for W6x9, the same as a separate desk calculation; the Manual tables for these lengths were not found. |
+| `aisc-shapes` | AISC Steel Construction Manual, 15th ed., Table 1-1 | Depth, flange width, Sx, Zx, Sy, Ix, ry, rts, J, ho, bf/2tf and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi | **UNVERIFIED** | Reproduction of published text: agrees | AISC Shapes Database v15.0 (the AISC spreadsheet, read from a web archive snapshot of aisc.org); ANSI/AISC 360-16 user note to Section F3 and Table B4.1b d, bf, Ix, Sx and Sy of the four W shapes agree. The 3 in pipe was WRONG in this file (I = 3.52, S = 2.01, which is no standard pipe and about 23 percent above Pipe 3 STD) and has been corrected to Pipe 3 STD: I = 2.85, S = 1.63. W6x9 and W6x15 are listed with flanges that are not compact at 50 ksi. The printed Manual tables were not read. |
+| `mech-beam` | Statics of a simply supported beam under uniform load | M = w L² / 8, with w the load per foot of rail and L the span between its supports. Bending stress = M / S. | **UNVERIFIED** | Not compared | — |
 | `aisc-bolt` | AISC 360-16 Table J3.2 and Section J3.6 (allowable stress design, Ω = 2.00) | Allowable shear per shear plane = Fnv Ab / Ω. Nominal shear stress Fnv, threads in the shear plane: A307 27 ksi; Group A (A325) 54 ksi; Group B (A490) 68 ksi. | **UNVERIFIED** | Reproduction of published text: agrees | ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Table J3.2, page 16.1-129, and Section J3.6, page 16.1-131 |
 | `aci-plain` | ACI 318-19 Section 14.5.2.1 and Table 21.2.1 (structural plain concrete) | φMn = φ × 5 λ √f′c × Sm, with φ = 0.60, λ = 1.0 for normal-weight concrete and Sm the elastic section modulus. | **UNVERIFIED** | Reproduction of published text: agrees in part | ACI 318M-19 (SI edition) excerpt, Section 14.5.2.1; the inch-pound form of the equation was read only on a secondary site The equation agrees. The 0.60 factor of Table 21.2.1 was NOT read in the standard. The 0.85 f′c Sm limit and Section 14.5.1.7 (thickness 2 in less for concrete cast against soil) are not applied by this file. |
 | `aci-minsteel` | ACI 318-19 Section 24.4.3.2 | Area of deformed bars not less than 0.0018 × gross concrete area, each direction. | **UNVERIFIED** | Secondary sources only: agrees | American Concrete Institute presentation on ACI 318-19 ("318-19: Ratio not less than 0.0018"); StructurePoint summary of changes quoting Section 24.4.3.2 In 318-19 this is a sentence in Section 24.4.3.2, not a table. |
@@ -128,7 +130,7 @@ Section 2.4.1; the seismic combinations are in Section 2.4.5; the 16 psf minimum
 | `asce7-lrfd` | ASCE 7-16 Section 2.3.1 (strength design) | Soil pressure from the allowable-stress combinations is multiplied by 1.6 to reach strength level (a single factor). | **UNVERIFIED** | Secondary sources only: agrees in part | Strength and allowable-stress combinations as reproduced in the New York City Building Code 2022 Sections 1605.2 and 1605.3.1 The combinations give 1.0W against 0.6W, a ratio of 1.67. The single factor of 1.6 is a simplification made in this file, not a code value. |
 | `asce7-seismic` | ASCE 7-16 Section 12.8.1.1 (Eq. 12.8-2), Section 15.4.1 (Eq. 15.4-1), Table 15.4-2, Table 1.5-2, Section 2.4.5 | V = Cs W with Cs = SDS Ie / R, not less than 0.044 SDS Ie and not less than 0.03. Nonbuilding structure not similar to buildings, all other self-supporting structures: R = 1.25. Importance factor Ie = 1.00 (Risk Category I and II), 1.25 (III), 1.50 (IV). Allowable stress design uses 0.7 E. | **UNVERIFIED** | Reproduction of published text: agrees in part | ASCE/SEI 7-16, first printing, printed page 5, 9, 101, 147 and 148, read in a full-text copy of the standard on archive.org (a user upload, not the publisher's site; cite the standard, not the copy). Errata were not checked. R = 1.25, the importance factors, Eq. 12.8-2, the minimum of Eq. 15.4-1 with the 0.03 floor, and 0.7 Eh agree as read; the minimum was missing from this file and has been added. Not applied: Eq. 15.4-2 for S1 of 0.6 g or more, the vertical effect Ev, and the 50 ft height limit of the row. |
 | `mech-cantilever` | Statics of a cantilever | Deflection = P h³ / (3 E I) + M h² / (2 E I), post taken as fixed at grade, E = 29,000 ksi for steel. | **UNVERIFIED** | Reproduction of published text: agrees | ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Symbols, page 16.1-xxvii (E = 29,000 ksi) The deflection formula is statics and was not compared. |
-| `mech-brace` | Statics of the brace triangle | Brace force = moment about the pivot / perpendicular distance from the pivot to the brace. The brace (45 in) meets the post and the frame at equal distances from the pivot. | **UNVERIFIED** | Not compared |  |
+| `mech-brace` | Statics of the brace triangle | Brace force = moment about the pivot / perpendicular distance from the pivot to the brace. The brace (45 in) meets the post and the frame at equal distances from the pivot. | **UNVERIFIED** | Not compared | — |
 | `code-editions` | Adopted building codes and the ASCE 7 edition each references | IBC 2018 and IBC 2021 reference ASCE 7-16. IBC 2024 references ASCE 7-22. Florida Building Code 8th Edition (2023) references ASCE 7-22. Puerto Rico Building Code 2018 is based on IBC 2018 and references ASCE 7-16. | **UNVERIFIED** | Reproduction of published text: agrees | UpCodes reproductions of Chapter 35 of IBC 2018 and 2021 (Wyoming adoption), IBC 2024 (GSA), the Florida Building Code 8th Edition (2023) and the Puerto Rico Building Code 2018 IBC 2021 references ASCE 7-16 with Supplement 1; IBC 2018 and the Puerto Rico code reference ASCE 7-16. |
 | `sems-geom` | SEMS Avans cut sheets (main rail, journal, pole hardware, strut kit) | Post spacing = main rail length + 6 in. Table = 2 modules up the slope, pivot at the table centre. | Verified (cut-sheet bolt lengths) | Not compared | — |
 
@@ -150,7 +152,7 @@ materials, **C-1 (and C-2) Calculation summary and code value trace**, then the 
 
 **Not permit-ready, and why:**
 
-- 29 of 30 code values are unverified by an engineer.
+- 30 of 31 code values are unverified by an engineer.
 - The structural checks listed under "not checked" are not done: post buckling (F2.2, F3), torsion, bolt
   bearing and tear-out, welds, module clamps, corrosion, frost heave, the foundation for loads along the
   row, combined axial load and bending, and ASCE 7-22 Section 29.4.5.
