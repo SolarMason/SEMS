@@ -1,5 +1,10 @@
 # Changelog
 
+## G sheets
+
+- **G-1**: codes and standards used, and what the engineer of record must add.
+- **G-2**: items for the engineer of record. **G-3**: post allowable stress and buckling lengths, seismic coefficient.
+
 ## Post buckling check
 
 - The post is now checked for lateral-torsional and flange buckling (AISC 360-16 F2.2, F3). The allowable

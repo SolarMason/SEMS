@@ -173,6 +173,13 @@
       ['Status', (d && !d.preliminary ? 'Every code value used has been checked by an engineer. ' : 'PRELIMINARY: code values are not yet verified by an engineer. Human engineer review required. ') + 'Not valid for permit or construction without the seal of a licensed Professional Engineer.']], { bold: [0] });
     const hist = m.issue && m.issue.history ? m.issue.history : [];
     put(0, 'ISSUES AND REVISIONS', [44, 78, half - 122], hist.length ? hist.slice(-8).map(r => [r.rev, r.date || '', r.desc || '']) : [['—', '', 'Working copy. Not yet issued.']], { head: ['Rev', 'Date', 'Description'], bold: [0] });
+    if (d) put(0, 'CODES AND STANDARDS USED BY THE CALCULATION', [86, half - 86], [['Building', d.code.label + (d.code.matches ? '' : '. It references ASCE ' + d.code.asce + '; the engineer shall confirm the loads against that edition.')],
+      ['Loads', 'ASCE 7-16: wind (Chapters 26 and 27), snow (Chapter 7), seismic (Chapters 12 and 15), load combinations (Chapter 2)'],
+      ['Foundations', 'IBC 2021 Chapter 18: presumptive soil values, embedded posts, uplift'], ['Steel', 'AISC 360-16, allowable stress design'], ['Concrete', 'ACI 318-19'],
+      ['Citations', 'Every value, with its section or table, is listed on C-1.']], { bold: [0] });
+    put(0, 'TO BE ADDED BY THE ENGINEER OF RECORD', [22, half - 22], ['Site plan: property lines, setbacks, easements, access, utilities, grading and drainage.',
+      'Soil: a geotechnical report, or confirmation that the presumptive values apply.', 'Seismic site class and seismic design category.',
+      'Statement of special inspections for the building official.', 'Review of every code value on C-1, then seal and signature on each sheet.'].map((x, i) => [String(i + 1), x]), { bold: [0] });
     put(1, 'ABBREVIATIONS AND SYMBOLS', [70, half - 70], [['TYP', 'Typical'], ['O.C.', 'On centre'], ['CLR', 'Clear'], ['T.O.', 'Top of'], ['F1, F2', 'Foundation marks, see S-2 and S-4'], ['R2-P05', 'Post 5 of row 2, counted from the west'],
       ['(n / S-4)', 'Detail n on sheet S-4'], ['psf · pcf', 'Pounds per square foot · per cubic foot'], ['f′c', 'Concrete strength at 28 days']], { bold: [0] });
     return s;
@@ -222,8 +229,16 @@
     sec('INSPECTIONS', [
       'Provide the special inspections the building official requires under Chapter 17 of the building code. These normally include ' + (t === 'concrete-pier' ? 'pier excavations, concrete placement and concrete strength tests' : t === 'driven-pile' ? 'driven post installation records' : t === 'ballast' ? 'subgrade, reinforcing and concrete placement' : 'ground screw installation and load tests') + '.',
       'Keep installation records for every post, numbered as on sheet S-2.']);
+    if (d) sec('ITEMS FOR THE ENGINEER OF RECORD', [
+      d.post.unbracedFt != null ? 'Post buckling: the post is checked for lateral-torsional buckling over the height from grade to the pivot (' + n(d.post.unbracedFt, 2) + ' ft) with Cb = 1.0. Confirm how the rail frame restrains the post top. A top that is free to move sideways and twist' + (t === 'driven-pile' ? ', and a driven post fixed below grade, need' : ' needs') + ' a longer length than used.' : 'The pipe post is checked for bending at 0.6 Fy only. SEMS has no cut sheet for a pipe post: confirm the section.',
+      'Bolts supplied by SEMS are SAE J429 Grade 5 and Grade 8 (connection schedule on S-4). These grades are not listed in AISC 360-16 Section A3.3. Justify them or specify the ASTM equivalent.',
+      'Corrosion protection of the post in the ground or in concrete is not specified by the SEMS cut sheet. Specify it.',
+      d.seismic.sds ? 'Seismic: not included are the minimum base shear that applies where S1 is 0.6 g or more, the vertical seismic effect, and the height limit of the Table 15.4-2 row used.' : 'Seismic: no SDS value was entered. Confirm that seismic load need not be considered, or enter it.',
+      'Wind: ASCE 7-16 Figure 27.3-4 applies for a height-to-length ratio between 0.25 and 1.0. Confirm it applies to this table.',
+      'Rail, pivot bolt and diagonal brace are judged only where their section data has been entered. See MEMBERS on G-3.',
+      d.preliminary ? 'No code value in the calculation is verified until an engineer checks it against the published standard. The list, with citations, is on C-1.' : '']);
     sec('LIMITS OF THIS SET', [
-      'Not checked here: torsion, bearing and tear-out at bolts, welds, module clamps, corrosion allowance, frost heave, and foundations for loads along the row.',
+      'Not checked here: torsion, bearing and tear-out at bolts, welds, module clamps, corrosion allowance, frost heave, combined axial load and bending in the post, and foundations for loads along the row.',
       'Material standards on this sheet are the usual ones for this work. The engineer of record shall confirm them.',
       'This set is produced by the SEMS Array Configurator as an aid to a licensed Professional Engineer. It is not valid for permit or construction without a seal.']);
     return N;
@@ -298,13 +313,13 @@
       put(2, 'POST REACTIONS (allowable stress)', [['Interior post: down / uplift', n(d.postTypes[0].downLb) + ' / ' + n(d.postTypes[0].upliftLb) + ' lb'], ['Interior post: lateral / moment', n(d.postTypes[0].lateralLb) + ' lb / ' + n(d.postTypes[0].momentLbFt) + ' lb-ft'],
         ['Row-end post: down / uplift', n(d.postTypes[1].downLb) + ' / ' + n(d.postTypes[1].upliftLb) + ' lb'], ['Row-end post: lateral / moment', n(d.postTypes[1].lateralLb) + ' lb / ' + n(d.postTypes[1].momentLbFt) + ' lb-ft']]);
       const jud = (u, ok) => u == null ? 'not judged (part data not entered)' : pct(u) + (ok === false ? ' NOT ADEQUATE' : '');
-      put(2, 'MEMBERS', [['Post across the row', pct(d.post.u) + (d.post.ok ? '' : ' overstressed')], ['Post along the row (' + d.along.governs + ', ' + n(d.along.forceLb) + ' lb)', pct(d.along.u) + (d.along.ok ? '' : ' overstressed')],
+      put(2, 'MEMBERS', [['Post across the row', pct(d.post.u) + (d.post.ok ? '' : ' overstressed')], ['Post allowable bending stress', n(d.post.Fb) + ' psi, set by ' + d.post.governs + (d.post.unbracedFt != null ? ' (unbraced ' + n(d.post.unbracedFt, 2) + ' ft; Lp ' + n(d.post.LpFt, 2) + ', Lr ' + n(d.post.LrFt, 2) + ' ft)' : '')], ['Post along the row (' + d.along.governs + ', ' + n(d.along.forceLb) + ' lb)', pct(d.along.u) + (d.along.ok ? '' : ' overstressed')],
         ['Rail bending, ' + n(d.members.rail.momentLbFt) + ' lb-ft', jud(d.members.rail.u, d.members.rail.ok)], ['Pivot bolt, ' + n(d.members.pivotBolt.forceLb) + ' lb', jud(d.members.pivotBolt.u, d.members.pivotBolt.ok)],
         ['Diagonal brace, ' + n(d.members.brace.forceLb) + ' lb', jud(d.members.brace.u, d.members.brace.ok)], ['Sway of the post top', n(d.deflection.swayIn, 2) + ' in' + (d.deflection.ratio ? ' (height/' + Math.round(d.deflection.ratio) + ')' : '')]]);
-      put(2, 'SEISMIC', d.seismic.sds ? [['SDS · R · Ie', n(d.seismic.sds, 2) + ' · ' + d.seismic.R + ' · ' + d.seismic.Ie], ['Design seismic force, 0.7 E', n(d.seismic.asd) + ' lb per post'], ['Governs the lateral load', d.seismic.governs ? 'yes' : 'no, wind governs']] : [['SDS', 'not entered: seismic load not included']]);
+      put(2, 'SEISMIC', d.seismic.sds ? [['SDS · R · Ie', n(d.seismic.sds, 2) + ' · ' + d.seismic.R + ' · ' + d.seismic.Ie], ['Seismic coefficient Cs', n(d.seismic.Cs, 3)], ['Design seismic force, 0.7 E', n(d.seismic.asd) + ' lb per post'], ['Governs the lateral load', d.seismic.governs ? 'yes' : 'no, wind governs']] : [['SDS', 'not entered: seismic load not included']]);
       const lv = k => d.register.filter(x => x.comparison && x.comparison.level === k && x.comparison.result === 'agrees').length;
       put(2, 'CODE REFERENCES', [['Checked by an engineer', (d.register.length - d.unverified.length) + ' of ' + d.register.length], ['Not yet checked by an engineer', d.unverified.length ? d.unverified.length + ': PRELIMINARY until checked' : 'none'],
-        ['Desk comparison (not an engineer\'s check)', (lv('published') + lv('reproduction')) + ' agree with the published text or a reproduction of it · ' + lv('secondary') + ' agree with secondary sources only · ' + (d.register.length - lv('published') - lv('reproduction') - lv('secondary')) + ' not compared'], ['Where each value is used', 'see sheet C-1']]);
+        ['Desk comparison (not an engineer\'s check)', (lv('published') + lv('reproduction')) + ' agree with the text of the standard · ' + d.register.filter(x => x.comparison && x.comparison.result === 'partly').length + ' agree in part · ' + lv('secondary') + ' agree with secondary sources only · ' + d.register.filter(x => !x.comparison || !x.comparison.level || x.comparison.level === 'none').length + ' not compared'], ['Where each value is used', 'see sheet C-1']]);
     }
     return s;
   }

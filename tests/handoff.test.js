@@ -353,3 +353,11 @@ test('guidance feed is an accordion, closed by default; S-2 has its legend and f
   const SH = require('../site/js/sems-sheets.js'), s2 = SH.build(H.modelFrom(fresh())).find(x => x.id === 'S-2').svg;
   ['LEGEND', 'FOUNDATION SCHEDULE (detail 1 on S-4)', 'SETTING-OUT NOTES', 'no bearings, elevations or benchmark', 'detail 3 on S-4', 'Squaring check: the diagonal from'].forEach(t => assert.ok(s2.includes(t), t));
 });
+
+test('plan set: G sheets name the standards, what the engineer must add, and the open items', () => {
+  const SH = require('../site/js/sems-sheets.js'), set = SH.build(H.modelFrom(fresh())), txt = id => set.find(x => x.id === id).svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const g1 = txt('G-1'), g2 = txt('G-2'), g3 = txt('G-3');
+  ['CODES AND STANDARDS USED BY THE CALCULATION', 'AISC 360-16', 'ACI 318-19', 'TO BE ADDED BY THE ENGINEER OF RECORD', 'PRELIMINARY'].forEach(t => assert.ok(g1.includes(t), t));
+  ['ITEMS FOR THE ENGINEER OF RECORD', 'SAE J429', 'Post buckling'].forEach(t => assert.ok(g2.includes(t), t));
+  ['Post allowable bending stress', 'Seismic coefficient Cs', 'agree in part'].forEach(t => assert.ok(g3.includes(t), t));
+});

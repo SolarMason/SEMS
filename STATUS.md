@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 98 of 98 pass (`node --test tests/`). |
+| Tests | 99 of 99 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -265,6 +265,18 @@ an electrical design riding along: 0 differences each.
   feed. **Not covered:** Safari and real phones, pages after interaction (for example the configurator with
   a large layout loaded), and a visual review of every page; only the home page and configurator were
   looked at as screenshots.
+
+## 7. Post buckling check and G sheets (Dec 29 2026, night)
+
+- **Post buckling** is applied (section 1, finding 1). Checked against a hand calculation in the tests and
+  against an independent desk calculation of Lp and Lr for all four W shapes.
+- **G-1 cover** now lists the codes and standards the calculation uses and what the engineer of record must
+  add (site plan, soil confirmation, seismic site class, special inspections, review and seal).
+- **G-2 general notes** has a new section, "Items for the engineer of record": post-top restraint, SAE bolts
+  not listed by AISC, corrosion protection, the seismic items left out, the limits of the wind figure.
+- **G-3 design data** shows the post's allowable stress with what sets it and the buckling lengths, the
+  seismic coefficient, and a corrected count of the desk comparisons.
+- Rendered and looked at: G-1, G-2 and G-3 for the pier sample. Other foundation types were not viewed.
 
 ## Still open from before
 
