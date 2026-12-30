@@ -986,7 +986,7 @@
           "source": "ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Sections F1 and F2, pages 16.1-46 to 16.1-48",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
-          "note": "Omega = 1.67 and Mn = Fy Zx agree. Sections F2.2 and F3 limit the strength further and are not applied in this file."
+          "note": "Omega = 1.67 and Mn = Fy Zx agree. Sections F2.2 and F3 limit the strength further: see the buckling limits entry."
         },
         "usedIn": [
           41,
@@ -1175,7 +1175,7 @@
         "number": 8,
         "group": "Wind",
         "title": "Directionality factor Kd",
-        "formula": "",
+        "formula": "main wind force resisting system",
         "numbers": "",
         "value": 0.85,
         "unit": "",
@@ -1195,7 +1195,7 @@
         "number": 10,
         "group": "Wind",
         "title": "Gust-effect factor G",
-        "formula": "",
+        "formula": "rigid structure",
         "numbers": "",
         "value": 0.85,
         "unit": "",

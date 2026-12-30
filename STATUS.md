@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 99 of 99 pass (`node --test tests/`). |
+| Tests | 100 of 100 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -280,6 +280,20 @@ an electrical design riding along: 0 differences each.
   ballast). Layouts are clean. ACI 318 is now listed on G-1 only where concrete is used. The driven-post
   sample correctly prints NOT ADEQUATE (bearing 239%, post longer than stock): that is the sample's design
   result, not a drawing fault.
+
+## 8. Calculation sheets (Dec 29 2026, night)
+
+- **Every step is numbered** on the step-by-step sheets, so the "Steps" column of the trace table on C-1
+  now points at something a reviewer can find.
+- **Notes and warnings are printed in full**, numbered N1, N2…, followed by a numbered list of what the
+  calculation does not check (X1…). Before, they were cut off with "more in the calculation package".
+- The nearly empty last sheet is gone: the sample set is 12 sheets instead of 13.
+- **C-1 design basis** adds risk category, tilt, low edge, soil values, frost depth and the calculation
+  revision. A stale note saying buckling is not applied was corrected.
+- Tested for all four foundation types (every warning present, nothing cut, unique sheet numbers).
+  Rendered and looked at: C-1 and C-4 for the pier sample, C-4 for ballast.
+- Known wart: step numbers follow calculation order, but steps are grouped by topic, so within "Members"
+  the numbers jump (48–51, then 57–61).
 
 ## Still open from before
 

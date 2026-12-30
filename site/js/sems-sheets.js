@@ -840,17 +840,21 @@
   function calcPages(m) {
     const d = m.struct, head = pg => T(AX, AY + 4, 'STRUCTURAL CALCULATION, STEP BY STEP' + (pg ? ', CONTINUED' : ''), { size: 15, weight: 800, fill: BLUE });
     if (!d) return [head(0) + T(AX, AY + 40, 'Add at least one section to run the calculation.', { size: 12 })];
-    const cw = Math.floor((AW - 16) / 2), cols = [Math.round(cw * 0.27), Math.round(cw * 0.25), Math.round(cw * 0.23), Math.round(cw * 0.12), cw - Math.round(cw * 0.27) - Math.round(cw * 0.25) - Math.round(cw * 0.23) - Math.round(cw * 0.12)];
+    const cw = Math.floor((AW - 16) / 2), cols = [26, Math.round(cw * 0.25), Math.round(cw * 0.25), Math.round(cw * 0.22), Math.round(cw * 0.12)]; cols.push(cw - cols.reduce((a, b) => a + b, 0));
     const short = id => { const r = d.register.find(x => x.id === id); return r ? r.cite.replace(/ \(.*$/, '').replace('Section ', '§').replace('Sections ', '§').replace('Figure ', 'Fig. ').replace('Table ', 'Tbl. ').replace('Commentary ', '').replace(/, combination .*$/, '').replace(/^Statics of a simply supported beam.*$/, 'Beam statics').replace(/^Statics of a rigid footing.*$/, 'Footing statics').replace(/^Statics of a cantilever$/, 'Cantilever statics').replace(/^Statics of the brace triangle$/, 'Brace statics').replace(/^Adopted building codes.*$/, 'Adopted code').replace('AISC Steel Construction Manual, 15th ed.,', 'AISC Manual 15th ed.').replace(/, Tbl\. 15\.4-2.*$/, '') : ''; };
     const refNo = id => { const q = d.register.find(z => z.id === id); return q ? q.ref : null; };
-    const groups = []; d.steps.forEach(x => { let g = groups.find(q => q.name === x.group); if (!g) groups.push(g = { name: x.group, rows: [] }); g.rows.push([x.title, x.formula, x.sub, (typeof x.value === 'number' ? n(x.value, 2) : x.value) + (x.unit ? ' ' + x.unit : ''), (x.cite && refNo(x.cite) ? '[' + refNo(x.cite) + '] ' : '') + short(x.cite)]); });
-    const HEAD = ['Step', 'Formula', 'Numbers', 'Result', 'Reference (see C-1)'], top = AY + 22, limit = AY + AH - 4, FOOT = 96;
+    const groups = []; d.steps.forEach(x => { let g = groups.find(q => q.name === x.group); if (!g) groups.push(g = { name: x.group, rows: [] }); g.rows.push([String(x.n || d.steps.indexOf(x) + 1), x.title, x.formula, x.sub, (typeof x.value === 'number' ? n(x.value, 2) : x.value) + (x.unit ? ' ' + x.unit : ''), (x.cite && refNo(x.cite) ? '[' + refNo(x.cite) + '] ' : '') + short(x.cite)]); });
+    const HEAD = ['No.', 'Step', 'Formula', 'Numbers', 'Result', 'Reference (see C-1)'], top = AY + 22, limit = AY + AH - 4, FOOT = 96;
     const pages = []; let s = '', ys = [top, top], col = 0;
-    const draw = (c, y, rows, title) => table(AX + c * (cw + 16), y, cols, rows, { title: title, head: HEAD, size: 8.5, bold: [3] });
+    let gNow = null;
+    const draw = (c, y, rows, title) => table(AX + c * (cw + 16), y, gNow && gNow.cols ? gNow.cols : cols, rows, { title: title, head: gNow && gNow.head ? gNow.head : HEAD, size: 8.5, bold: gNow && gNow.cols ? [0] : [0, 4] });
     const newPage = () => { pages.push({ svg: s, ys: ys.slice() }); s = ''; ys = [top, top]; col = 0; };
     /* a group goes whole into the current column, else the next column, else it is split row by row across columns and sheets */
+    /* after the steps: every note and warning the calculation raised, in full, and what is not checked */
+    if ((d.warnings || []).length) groups.push({ name: 'Notes and warnings from the calculation', cols: [26, cw - 26], head: ['No.', 'Note'], rows: d.warnings.map((w, i) => ['N' + (i + 1), w]) });
+    if (ST && ST.NOT_CHECKED) groups.push({ name: 'Not checked by this calculation', cols: [26, cw - 26], head: ['No.', 'Item for the engineer of record'], rows: ST.NOT_CHECKED.map((w, i) => ['X' + (i + 1), w]) });
     groups.forEach(g => {
-      let rows = g.rows, title = g.name.toUpperCase(), guard = 0;
+      gNow = g; let rows = g.rows, title = g.name.toUpperCase(), guard = 0;
       while (rows.length && guard++ < 60) {
         if (ys[col] + draw(col, ys[col], rows, title).h <= limit) { const t = draw(col, ys[col], rows, title); s += t.svg; ys[col] += t.h + 8; rows = []; break; }
         if (ys[col] === top || rows.length > 3) {             /* fill what fits here, carry the rest */
@@ -860,18 +864,11 @@
         if (col === 0) col = 1; else newPage();
       }
     });
-    /* closing box: what is and is not verified, and the notes */
-    if (Math.max(ys[0], ys[1]) > limit - FOOT) newPage();
-    const fy = AY + AH - 84, un = d.unverified.length;
-    s += R(AX, fy, AW, 84, { stroke: RED, w: 1 });
-    s += T(AX + 10, fy + 18, un ? un + ' of ' + d.register.length + ' code references used here are not yet verified against the published standard:' : 'All code references used here are marked verified.', { size: 10, weight: 700, fill: RED });
-    const ul = wrap(d.unverified.map(x => x.cite.replace(/ \(.*$/, '')).join('  ·  '), AW - 20, 9), ulShown = ul.slice(0, 3);
-    if (ul.length > 3) ulShown[2] = ulShown[2].slice(0, Math.max(0, ulShown[2].length - 50)) + ' … (full list in the calculation package, section 5)';
-    ulShown.forEach((t, i) => { s += T(AX + 10, fy + 34 + i * 12, t, { size: 9 }); });
-    const wl = wrap((d.warnings || []).join('  '), AW - 20, 8.5), wy = fy + 34 + ulShown.length * 12 + (ulShown.length ? 0 : -6);
-    const room = Math.max(1, Math.floor((fy + 81 - wy) / 11) + 1), cut = wl.length > room, shown = wl.slice(0, room);
-    if (cut) shown[room - 1] = shown[room - 1].slice(0, Math.max(0, shown[room - 1].length - 60)) + ' … (more in the calculation package, section 4)';
-    shown.forEach((t, i) => { s += T(AX + 10, wy + i * 11, t, { size: 8.5, fill: SOFT }); });
+    /* closing statement, in the column where the tables ended */
+    { const un = d.unverified.length, msg = (un ? un + ' of ' + d.register.length + ' code references used here are not yet verified against the published standard. They are listed with their citations on C-1. ' : 'All code references used here are marked verified. ') + (ST ? ST.statement(d) : '');
+      const ls = wrap(msg, (cw - 20) * 0.84, 9.5), bh = ls.length * 13 + 14;
+      if (ys[col] + bh > limit) { if (col === 0) col = 1; else newPage(); }
+      const bx = AX + col * (cw + 16); s += R(bx, ys[col], cw, bh, { stroke: RED, w: 1.2 }); ls.forEach((q, i) => { s += T(bx + 10, ys[col] + 17 + i * 13, q, { size: 9.5, weight: 700, fill: RED }); }); ys[col] += bh + 8; }
     pages.push({ svg: s });
     return pages.map((p, i) => head(i) + p.svg);
   }
@@ -896,6 +893,9 @@
       ['Ground snow · on the array', n(d.input.snowLoad || 0) + ' psf · ' + n(d.loads.snowPsf, 1) + ' psf'], ['Seismic SDS', d.seismic.sds ? n(d.seismic.sds, 2) + ' g' : 'not entered: seismic load not included'],
       ['Design forces on an interior post', n(d.comb.down) + ' lb down · ' + n(d.comb.uplift) + ' lb net uplift · ' + n(d.comb.lateral) + ' lb lateral · ' + n(d.comb.moment) + ' lb-ft at grade'],
       ['Foundation as designed', m.foundationText || d.foundation.label], ['Post', d.post.name],
+      ['Risk category · tilt · low edge', (d.input.riskCategory || 'II') + ' · ' + m.state.tiltAngle + '° · ' + ftin(m.state.groundClearance)],
+      ['Soil class · bearing · lateral · frost', (d.soil.cls || '—') + ' · ' + n(d.soil.bearingPsf) + ' psf · ' + n(d.soil.lateralPsfPerFt) + ' psf/ft · ' + n(d.input.frostDepth || 0) + ' in'],
+      ['Calculation revision', (ST.CALC_REVISION || '—') + '. A change of revision cancels every earlier engineer sign-off.'],
       ['Adopted code', d.code.label + (d.code.matches ? '' : ' (references ASCE ' + d.code.asce + '; calculated with ASCE 7-16 tables)')]], { title: 'DESIGN BASIS', size: 8.5, bold: [1] }); s += t.svg; y += t.h + 10;
     t = table(AX, y, [a, lw - a], [
       ['Numbers in brackets', 'Each [n] is a code reference in the table at right. Every step on the calculation sheets carries the same number, so any result on this set can be followed back to the cited value it rests on.'],
@@ -909,7 +909,7 @@
     const steps = list => { if (!list || !list.length) return '—'; const out = []; let i = 0; while (i < list.length) { let j = i; while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++; out.push(j > i ? list[i] + '–' + list[j] : String(list[i])); i = j + 1; } return out.join(', '); };
     let rows = d.register.map(x => ['[' + x.ref + ']', x.cite, x.title + ': ' + x.text + (x.note ? ' NOTE: ' + x.note : ''),
       x.status === 'verified' ? 'Verified' + (x.verifiedBy ? ': ' + x.verifiedBy + (x.verifiedOn ? ', ' + x.verifiedOn : '') : '') : 'Not verified',
-      ST.comparisonText(x.comparison) + (x.comparison && x.comparison.source ? '. ' + x.comparison.source + '.' : '') + (x.comparison && x.comparison.note ? ' Note: ' + x.comparison.note : ''), steps(x.usedIn)]);
+      ST.comparisonText(x.comparison) + (x.comparison && x.comparison.source ? '. ' + x.comparison.source.replace(/\.$/, '') + '.' : '') + (x.comparison && x.comparison.note ? ' Note: ' + x.comparison.note : ''), steps(x.usedIn)]);
     const slots = [{ x: rx, w: rw }]; let slot = 0, guard = 0, title = 'CODE VALUES USED, AND WHERE EACH ONE COMES FROM';
     while (rows.length && guard++ < 40) {
       const k0 = slots[slot], c = cols(k0.w); let k = rows.length;

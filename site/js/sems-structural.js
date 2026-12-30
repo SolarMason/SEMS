@@ -144,7 +144,7 @@
     'ibc-sliding': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Table 1806.2 and Section 1806.3.2', '', '76cfe6ce'],
     'ibc-frost': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1809.5', 'The section also allows ASCE 32 construction or bearing on solid rock.', '1b06fe54'],
     'stab-0.6d': ['secondary', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1605.1.1 for stability; New York City Building Code 2022 Section 1605.3.1 for the combination', '', '4eeccbee'],
-    'aisc-flex': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Sections F1 and F2, pages 16.1-46 to 16.1-48', 'Omega = 1.67 and Mn = Fy Zx agree. Sections F2.2 and F3 limit the strength further and are not applied in this file.', 'db46dc5a'],
+    'aisc-flex': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Sections F1 and F2, pages 16.1-46 to 16.1-48', 'Omega = 1.67 and Mn = Fy Zx agree. Sections F2.2 and F3 limit the strength further: see the buckling limits entry.', 'db46dc5a'],
     'aisc-ltb': ['reproduction', 'partly', 'ANSI/AISC 360-16, July 7, 2016 (the AISC PDF, read from a web archive snapshot of aisc.org), Sections F2 and F3 and Table B4.1b', 'Eqs. F2-5, F2-6 and F3-1 and the limits 0.38 and 1.0 times root E/Fy were read. Eqs. F2-2 to F2-4 were NOT re-read: they are written here as the AI knows them. This file gives Lp = 3.20 ft and Lr = 9.75 ft for W6x9, the same as a separate desk calculation; the Manual tables for these lengths were not found.', 'd09f23bd'],
     'aisc-shapes': ['reproduction', 'agrees', 'AISC Shapes Database v15.0 (the AISC spreadsheet, read from a web archive snapshot of aisc.org); ANSI/AISC 360-16 user note to Section F3 and Table B4.1b', 'd, bf, Ix, Sx and Sy of the four W shapes agree. The 3 in pipe was WRONG in this file (I = 3.52, S = 2.01, which is no standard pipe and about 23 percent above Pipe 3 STD) and has been corrected to Pipe 3 STD: I = 2.85, S = 1.63. W6x9 and W6x15 are listed with flanges that are not compact at 50 ksi. The printed Manual tables were not read.', 'fb6d097a'],
     'aisc-bolt': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Table J3.2, page 16.1-129, and Section J3.6, page 16.1-131', '', '4b532e8a'],
@@ -296,10 +296,10 @@
     const exp = input.exposureCat || 'C', Kz = CODE_REGISTER['asce7-kz'].data[exp] || 0.85, Kzt = +input.kzt || 1, Ke = +input.ke || 1, Kd = CODE_REGISTER['asce7-kd'].data, G = CODE_REGISTER['asce7-g'].data;
     if (topFt > 15) warn.push('The top edge is above 15 ft; Kz for 0 to 15 ft no longer applies and must be raised.');
     step('Wind', 'Exposure coefficient Kz', 'Exposure ' + exp + ', height ≤ 15 ft', '', Kz, '', 'asce7-kz');
-    step('Wind', 'Directionality factor Kd', '', '', Kd, '', 'asce7-kd');
+    step('Wind', 'Directionality factor Kd', 'main wind force resisting system', '', Kd, '', 'asce7-kd');
     const qh = CODE_REGISTER['asce7-vel'].data.coefficient * Kz * Kzt * Kd * Ke * V * V;
     step('Wind', 'Velocity pressure qh', '0.00256 Kz Kzt Kd Ke V²', '0.00256 × ' + Kz + ' × ' + Kzt + ' × ' + Kd + ' × ' + Ke + ' × ' + V + '²', r(qh), 'psf', 'asce7-vel');
-    step('Wind', 'Gust-effect factor G', '', '', G, '', 'asce7-g');
+    step('Wind', 'Gust-effect factor G', 'rigid structure', '', G, '', 'asce7-g');
 
     /* wind cases: forces on one interior post, strength level */
     const cases = cnFor(Math.min(tilt, 45)).map(c => {

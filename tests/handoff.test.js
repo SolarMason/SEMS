@@ -364,3 +364,18 @@ test('plan set: G sheets name the standards, what the engineer must add, and the
   ['ITEMS FOR THE ENGINEER OF RECORD', 'SAE J429', 'Post buckling'].forEach(t => assert.ok(g2.includes(t), t));
   ['Post allowable bending stress', 'Seismic coefficient Cs', 'agree in part'].forEach(t => assert.ok(g3.includes(t), t));
 });
+
+test('plan set: calculation sheets number every step and print every note in full, for each foundation type', () => {
+  const SH = require('../site/js/sems-sheets.js');
+  ['concrete-pier', 'driven-pile', 'ground-screw', 'ballast'].forEach(ft => {
+    const i = fresh(); i.form.foundationType = ft; const m = H.modelFrom(i), set = SH.build(m), calc = set.filter(x => /^C-/.test(x.id)), all = calc.map(x => x.svg).join(' '), txt = all.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.equal(new Set(calc.map(x => x.id)).size, calc.length, 'sheet numbers are unique');
+    assert.doesNotMatch(txt, /more in the calculation package|full list in the calculation package/, 'nothing is cut short');
+    ['NOTES AND WARNINGS FROM THE CALCULATION', 'NOT CHECKED BY THIS CALCULATION', 'Calculation revision', 'HUMAN ENGINEER REVIEW REQUIRED'].forEach(t => assert.ok(txt.includes(t), ft + ': ' + t));
+    m.struct.warnings.forEach(w => assert.ok(txt.includes(w.split(' ').slice(0, 4).join(' ')), ft + ': ' + w.slice(0, 40)));
+    assert.ok(txt.includes('N' + m.struct.warnings.length + ' '));
+    /* the last step number appears, and the trace table on C-1 points at step numbers */
+    assert.ok(new RegExp('>' + m.struct.steps.length + '<').test(all), ft + ': last step is numbered');
+    assert.doesNotMatch(txt, /checked\.\. /);
+  });
+});

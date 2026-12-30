@@ -1,5 +1,9 @@
 # Changelog
 
+## Calculation sheets
+
+- Steps are numbered; notes, warnings and unchecked items are printed in full; the empty last sheet is gone.
+
 ## G sheets
 
 - **G-1**: codes and standards used, and what the engineer of record must add.
