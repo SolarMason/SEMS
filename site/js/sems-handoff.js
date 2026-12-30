@@ -7,6 +7,11 @@
    validate(pkg)             { ok, errors }
    importPackage(textOrObj)  check a package from either tool against the schema (throws if not valid) and return
                              what the SEMS tool needs to open it: form, layout, structural inputs, electrical slot
+   checkInverters(pkg)       is each inverter in the package the entity the inverter catalog says it is? Identity
+                             only (unified ID and model name); SEMS checks nothing electrical. importPackage and
+                             exportPackage both run it and refuse a package that names two different inverters as one.
+   setInverterCatalog(doc)   the catalog to check against (data/ppnl-approved-inverters.json or its identity copy,
+                             site/data/inverter-index.json). Under Node the identity copy is loaded by itself.
    modelFrom(inputs)         rebuild the sheet model from imported inputs, with the same engine the configurator uses
 
    The electrical slot belongs to Solar Mason. SEMS reads the module and the module count from it and writes the
@@ -14,11 +19,11 @@
    engineer has verified every code value; nothing here is a sealed design.
    Lengths are inches unless the name says otherwise. x runs along the row (west to east), y from the front row back. */
 (function (root, factory) {
-  if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./sems-sheets.js'), require('./sems-schema.js'), require('./sems-handoff-schema.js'), require('./sems-structural.js'), require('./sems-engine.js'));
-  else root.SEMSHandoff = factory(root.SEMSSheets, root.SEMSSchema, root.SEMSHandoffSchema, root.SEMSStruct, null);
-})(typeof self !== 'undefined' ? self : this, function (SH, SC, SCHEMA, ST, E) {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./sems-sheets.js'), require('./sems-schema.js'), require('./sems-handoff-schema.js'), require('./sems-structural.js'), require('./sems-engine.js'), require('./sems-inverters.js'), (function () { try { return require('../data/inverter-index.json'); } catch (e) { return null; } })());
+  else root.SEMSHandoff = factory(root.SEMSSheets, root.SEMSSchema, root.SEMSHandoffSchema, root.SEMSStruct, null, root.SEMSInverters, null);
+})(typeof self !== 'undefined' ? self : this, function (SH, SC, SCHEMA, ST, E, INV, INV_DOC) {
   'use strict';
-  const FORMAT = 'sems-solarmason-handoff', SCHEMA_VERSION = '2.2.0', TOOL = 'SEMS Array Configurator';
+  const FORMAT = 'sems-solarmason-handoff', SCHEMA_VERSION = '2.3.0', TOOL = 'SEMS Array Configurator';
   const UNITS = { length: 'in', force: 'lb', moment: 'lb-ft', pressure: 'psf', speed: 'mph' };
   const r = (v, p) => (typeof v === 'number' && isFinite(v)) ? +v.toFixed(p == null ? 3 : p) : null;
   const str = v => (v == null ? '' : String(v));
@@ -161,10 +166,40 @@
     }
     return res;
   }
+  /* ───────── inverter identity against the catalog ───────── */
+  let invIndex = null, invInfo = null;
+  function setInverterCatalog(doc) {
+    if (!doc) { invIndex = null; invInfo = null; return { ok: true, families: 0 }; }
+    if (!INV) return { ok: false, errors: ['the inverter catalog code is not loaded'] };
+    const full = doc.format !== 'sems-inverter-index', chk = full ? INV.check(doc) : checkIndex(doc);
+    if (!chk.ok) { invIndex = null; invInfo = null; return chk; }
+    invIndex = INV.index(doc); invInfo = { catalog: doc.catalog || null, listDated: (doc.source || {}).documentLastUpdated || null, families: doc.families.length };
+    return { ok: true, families: doc.families.length };
+  }
+  /* the identity copy is checked for what the identity check relies on: sound IDs, no ID or model twice */
+  function checkIndex(doc) {
+    const errors = [], ids = new Set(), models = new Set();
+    if (!doc || !Array.isArray(doc.families) || !doc.families.length) return { ok: false, errors: ['not an inverter index: no families'] };
+    doc.families.forEach(f => { if (!f || !INV.ID_RE.test(String(f.id))) { errors.push('a family without a sound ID'); return; } if (ids.has(f.id)) errors.push(f.id + ' is used twice'); ids.add(f.id);
+      (f.models || []).forEach(m => { const k = INV.norm(m && m.model); if (!k) { errors.push(f.id + ' has a model without a name'); return; } if (models.has(k)) errors.push('model "' + m.model + '" is in two families'); models.add(k); }); });
+    return { ok: errors.length === 0, errors: errors };
+  }
+  function inverterCatalog() { return invInfo ? Object.assign({}, invInfo) : null; }
+  /* { checked, ok, errors[], notes[], items[], catalog } — checked is false when no catalog is loaded */
+  function checkInverters(pkg) {
+    const list = pkg && pkg.electrical && pkg.electrical.equipment && pkg.electrical.equipment.inverters;
+    if (!Array.isArray(list) || !list.length) return { checked: !!invIndex, ok: true, errors: [], notes: [], items: [], catalog: inverterCatalog() };
+    if (!invIndex) return { checked: false, ok: true, errors: [], notes: ['The inverter catalog is not loaded, so the inverters in this package were not checked against it. They are carried as written.'], items: [], catalog: null };
+    const res = INV.checkItems(invIndex, list); res.checked = true; res.catalog = inverterCatalog(); return res;
+  }
+  if (INV && INV_DOC) setInverterCatalog(INV_DOC);
+
   function fail(what, errors) { const err = new Error(what + '\n' + SC.explain(errors)); err.errors = errors; err.code = 'SEMS_HANDOFF_INVALID'; return err; }
   function exportPackage(m, opts) {
     const pkg = build(m, opts), v = validate(pkg);
     if (!v.ok) throw fail('The hand-off package was not written: it does not match the schema (' + v.errors.length + ' problem' + (v.errors.length === 1 ? '' : 's') + ').', v.errors);
+    const inv = checkInverters(pkg);
+    if (!inv.ok) throw fail('The hand-off package was not written: an inverter in it does not agree with the inverter catalog (' + inv.errors.length + ' problem' + (inv.errors.length === 1 ? '' : 's') + ').', inv.errors);
     return pkg;
   }
 
@@ -177,6 +212,8 @@
     if (pkg.format === FORMAT && typeof pkg.schemaVersion === 'string' && !/^2\./.test(pkg.schemaVersion)) throw fail('This package was written for schema version ' + pkg.schemaVersion + '. This tool reads version 2.', [{ path: '/schemaVersion', message: 'must be 2.x.y, found ' + pkg.schemaVersion }]);
     const v = validate(pkg);
     if (!v.ok) throw fail('The hand-off package was not opened: it does not match the schema (' + v.errors.length + ' problem' + (v.errors.length === 1 ? '' : 's') + ').', v.errors);
+    const inv = checkInverters(pkg);
+    if (!inv.ok) throw fail('The hand-off package was not opened: an inverter in it does not agree with the inverter catalog (' + inv.errors.length + ' problem' + (inv.errors.length === 1 ? '' : 's') + '). The inverter catalog gives every inverter one ID, the same in SEMS and Solar Mason.', inv.errors);
     const notes = [], p = pkg.project, mod = pkg.module, el = pkg.electrical, s = pkg.site, own = pkg.semsInputs;
     let form, layout, structural = null, exact = false;
     if (own) {                                             /* a SEMS project coming back: reopen it exactly */
@@ -200,7 +237,9 @@
     Object.assign(form, { projectName: p.name, customerName: str(p.customer), siteName: str(p.site), siteAddress: str(p.address), jobNumber: str(p.job), preparedBy: str(p.preparedBy), projectDate: str(p.date) });
     if (!exact || form.projectNotes === undefined) form.projectNotes = str(p.notes);
     if (el) notes.push('Electrical design by Solar Mason is carried with the project (' + el.arrayLayout.moduleCount + ' modules' + (el.equipment.inverters && el.equipment.inverters.length ? ', ' + el.equipment.inverters.map(x => x.quantity + ' × ' + x.model).join(', ') : '') + '). The SEMS tool does not check it.');
-    return { package: pkg, direction: pkg.package.direction, producer: pkg.package.producer.system, packageId: pkg.package.id, projectId: p.id || null, moduleOrigin: mod && mod.origin ? plain(mod.origin) : null, exact: exact, form: form, layout: layout, structural: structural, electrical: el ? plain(el) : null,
+    if (inv.items.length && inv.items.every(x => x.status === 'same')) notes.push((inv.items.length === 1 ? 'The inverter is' : 'All ' + inv.items.length + ' inverters are') + ' in the inverter catalog under the ID the package carries: the same inverter here and in Solar Mason. This is a check of identity, not an electrical check.');
+    inv.notes.forEach(n => notes.push(n));
+    return { inverters: inv, package: pkg, direction: pkg.package.direction, producer: pkg.package.producer.system, packageId: pkg.package.id, projectId: p.id || null, moduleOrigin: mod && mod.origin ? plain(mod.origin) : null, exact: exact, form: form, layout: layout, structural: structural, electrical: el ? plain(el) : null,
       moduleName: own && own.moduleName ? own.moduleName : (mod && mod.name) || '', extensions: pkg.extensions ? plain(pkg.extensions) : null, pricing: pkg.pricing ? plain(pkg.pricing) : null, procurement: pkg.procurement ? plain(pkg.procurement) : null, construction: pkg.construction ? plain(pkg.construction) : null, notes: notes };
   }
   /* A first layout for an electrical-first project: Avans 10.0 sections, enough for the module count,
@@ -262,5 +301,5 @@
     }
     return [{ path: path || '/', was: a === undefined ? '(missing)' : a, now: b === undefined ? '(missing)' : b }];
   }
-  return { FORMAT: FORMAT, SCHEMA_VERSION: SCHEMA_VERSION, SCHEMA: SCHEMA, build: build, exportPackage: exportPackage, validate: validate, importPackage: importPackage, modelFrom: modelFrom, roundTrip: roundTrip, diff: diff, newId: newId, isId: isId, ID_PREFIXES: ID_PREFIXES };
+  return { FORMAT: FORMAT, SCHEMA_VERSION: SCHEMA_VERSION, SCHEMA: SCHEMA, build: build, exportPackage: exportPackage, validate: validate, importPackage: importPackage, modelFrom: modelFrom, roundTrip: roundTrip, diff: diff, checkInverters: checkInverters, setInverterCatalog: setInverterCatalog, inverterCatalog: inverterCatalog, newId: newId, isId: isId, ID_PREFIXES: ID_PREFIXES };
 });

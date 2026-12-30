@@ -142,7 +142,18 @@
     } catch (e) { say('<strong>The package is valid but could not be loaded into the form.</strong><pre>' + escH(e.message || e) + '</pre>', true); return null; }
     return imp;
   }
-  function importFile(e) { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { importText(String(rd.result)); e.target.value = ''; }; rd.onerror = () => say('<strong>The file could not be read.</strong>', true); rd.readAsText(f); }
+  /* The inverter catalog's identity copy (IDs, families, model names), so an inverter in a package is checked to be the
+     same entity here as in Solar Mason. Identity only: this page sizes and checks nothing electrical. Loaded once, when
+     first needed; a package still opens if the file cannot be had, with a note that says the check was not made. */
+  let invCat = null;
+  function inverterCatalog() {
+    if (invCat) return invCat;
+    invCat = (async () => { try { if (!window.SEMSHandoff || !SEMSHandoff.setInverterCatalog || typeof fetch !== 'function') return false;
+      const res = await fetch((window.SEMS_HANDOFF && window.SEMS_HANDOFF.inverterIndexUrl) || 'data/inverter-index.json', { cache: 'no-cache' }); if (!res.ok) return false;
+      return !!SEMSHandoff.setInverterCatalog(await res.json()).ok; } catch (e) { return false; } })();
+    return invCat;
+  }
+  function importFile(e) { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { inverterCatalog().then(() => { importText(String(rd.result)); e.target.value = ''; }); }; rd.onerror = () => say('<strong>The file could not be read.</strong>', true); rd.readAsText(f); }
   function print() {
     if (!sheets.length) return note('Add at least one section first.');
     css();
@@ -160,5 +171,5 @@
     const hf = $('handoffFile'); if (hf) hf.addEventListener('change', importFile);
     [['btnSheetPrint', print], ['btnSheetOne', downloadOne], ['btnSheetAll', downloadAll], ['btnHandoff', handoff], ['btnHandoffImport', () => { const f = $('handoffFile'); if (f) f.click(); }]].forEach(([id, fn]) => { const b = $(id); if (b) b.addEventListener('click', fn); });
   });
-  window.SEMSSheetsUI = { render: render, print: print, current: () => sheets, select: i => { active = i; show(); }, handoff: handoff, importText: importText, model: () => model };
+  window.SEMSSheetsUI = { render: render, print: print, current: () => sheets, select: i => { active = i; show(); }, handoff: handoff, importText: importText, inverterCatalog: inverterCatalog, model: () => model };
 })();

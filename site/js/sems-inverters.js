@@ -15,7 +15,11 @@
      SEMSInverters.index(doc)            -> { byId, bySlug, byModel, families }
      SEMSInverters.resolve(index, item)  -> { family, model, matchedBy: 'id' | 'model' | null }   item: an id, a model name or a hand-off inverter
      SEMSInverters.priceRows(doc)        -> the catalog's priced representative models as equipment price rows
-     SEMSInverters.priceKeys(id, prices) -> the price keys of one family in an equipment price document */
+     SEMSInverters.priceKeys(id, prices) -> the price keys of one family in an equipment price document
+     SEMSInverters.slim(doc)             -> the identity part of the catalog only (IDs, families, model names): the file
+                                            the browser loads, site/data/inverter-index.json (handoff/build-inverter-index.js)
+     SEMSInverters.checkItems(index, inverters) -> { errors[], notes[], items[] }: is each inverter of a hand-off package
+                                            the entity the catalog says it is? Identity only; nothing electrical. */
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
   else root.SEMSInverters = factory();
@@ -82,5 +86,42 @@
   }
   function priceKeys(id, prices) { return Object.keys(prices || {}).filter(k => k === 'inverter.' + id || k.indexOf('inverter.' + id + '.') === 0); }
 
-  return { ID_RE: ID_RE, check: check, index: index, resolve: resolve, entries: entries, priceRows: priceRows, priceKeys: priceKeys, norm: norm };
+  /* The identity part of the catalog: what is needed to say "this inverter is that entity", and nothing else.
+     No ratings beyond the model name, no prices, no datasheet notes. */
+  function slim(doc) {
+    const s = doc.source || {};
+    return { format: 'sems-inverter-index', schemaVersion: '1.0.0', catalog: doc.catalog || null, generated: doc.generated || null,
+      source: { document: s.document || null, documentLastUpdated: s.documentLastUpdated || null, rows: s.rows, uniqueModels: s.uniqueModels, manufacturers: s.manufacturers, families: s.families },
+      note: 'Identity only: unified inverter IDs, families and model names from data/ppnl-approved-inverters.json. For modelling consistency between SEMS and Solar Mason. SEMS is structural only and checks nothing electrical.',
+      families: (doc.families || []).map(f => ({ id: f.id, slug: f.slug, name: f.name, manufacturer: f.manufacturer, type: f.type, models: (f.models || []).map(m => ({ model: m.model })) })) };
+  }
+
+  /* Is each inverter of a hand-off package the entity the catalog says it is?
+       ID in the catalog, model in that family            -> the same entity (status 'same')
+       ID in the catalog, model not on the list            -> the ID decides ('same-by-id'), with a note
+       ID in the catalog, model in ANOTHER family          -> ERROR: the package says two different things
+       ID not in the catalog, model in the catalog         -> ERROR: that model already has another ID; one entity, one ID
+       ID not in the catalog, model not in the catalog     -> carried as written ('unknown-id'), with a note
+       no ID, model in the catalog                         -> 'model-only', with a note that names the ID to carry
+       no ID, model not in the catalog                     -> 'not-listed', with a note
+     Nothing is repaired or filled in: the electrical part of a package belongs to Solar Mason. */
+  function checkItems(ix, inverters) {
+    const errors = [], notes = [], items = [];
+    (Array.isArray(inverters) ? inverters : []).forEach((it, i) => {
+      const path = '/electrical/equipment/inverters/' + i, id = it && typeof it.id === 'string' ? it.id : null, model = it ? String(it.model == null ? '' : it.model) : '';
+      const byId = id ? ix.byId[id] || null : null, hit = norm(model) ? ix.byModel[norm(model)] || null : null, out = { index: i, id: id, model: model, status: null, family: null };
+      if (id && !ID_RE.test(id)) { errors.push({ path: path + '/id', message: 'is "' + id + '", which is not an inverter ID (inv_ and a 26-character lower-case ULID)' }); out.status = 'bad-id'; }
+      else if (byId && hit && hit.family !== byId) { errors.push({ path: path, message: 'names two different inverters: the ID ' + id + ' is ' + byId.name + ' in the catalog, and the model "' + model + '" is in ' + hit.family.name + ' (' + hit.family.id + ')' }); out.status = 'conflict'; out.family = byId; }
+      else if (byId) { out.family = byId; out.status = hit ? 'same' : 'same-by-id'; if (!hit) notes.push('Inverter "' + model + '" carries the catalog ID of ' + byId.name + ', but that model name is not on the list under it. The ID decides which inverter it is.'); }
+      else if (id && hit) { errors.push({ path: path + '/id', message: 'is ' + id + ', but the model "' + model + '" is ' + hit.family.name + ' in the catalog with the ID ' + hit.family.id + '. One inverter has one ID' }); out.status = 'conflict'; out.family = hit.family; }
+      else if (id) { out.status = 'unknown-id'; notes.push('Inverter "' + model + '" carries the ID ' + id + ', which is not in this copy of the inverter catalog. It is carried as written.'); }
+      else if (hit) { out.status = 'model-only'; out.family = hit.family; notes.push('Inverter "' + model + '" has no ID in the package. In the catalog it is ' + hit.family.name + ', ' + hit.family.id + '. Solar Mason should write that ID.'); }
+      else { out.status = 'not-listed'; notes.push('Inverter "' + model + '" has no ID and is not in the inverter catalog. It is carried as written.'); }
+      if (out.family) out.family = { id: out.family.id, slug: out.family.slug, name: out.family.name, manufacturer: out.family.manufacturer };
+      items.push(out);
+    });
+    return { ok: errors.length === 0, errors: errors, notes: notes, items: items };
+  }
+
+  return { slim: slim, checkItems: checkItems, ID_RE: ID_RE, check: check, index: index, resolve: resolve, entries: entries, priceRows: priceRows, priceKeys: priceKeys, norm: norm };
 });

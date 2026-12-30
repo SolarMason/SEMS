@@ -2153,6 +2153,11 @@
                 ],
                 "additionalProperties": true,
                 "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^inv_[0-9a-hjkmnp-tv-z]{26}$",
+                    "description": "Unified inverter ID from the shared inverter catalog (data/ppnl-approved-inverters.json): the ID of the datasheet family the model belongs to, the same in SEMS and Solar Mason. Optional. When present the reader checks it against the catalog and refuses a package whose ID and model name are two different inverters. A model name is a natural key and is never the ID. Added in 2.3."
+                  },
                   "manufacturer": {
                     "type": "string"
                   },

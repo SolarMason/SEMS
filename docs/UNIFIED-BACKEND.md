@@ -19,7 +19,7 @@ edits or judges it. If a package arrives with an electrical design, SEMS keeps i
 
 ## 2. The schema is the seed of the shared database
 
-`handoff/sems-solarmason.schema.json` (schema version 2.2.0) is the nucleus of the future merged database, not
+`handoff/sems-solarmason.schema.json` (schema version 2.3.0) is the nucleus of the future merged database, not
 only a file format. Every change to it is made as if it were a database change:
 
 1. One name per thing. If a term exists in either app, the other app adopts it. No synonyms.
@@ -35,7 +35,7 @@ only a file format. Every change to it is made as if it were a database change:
 ## 3. Vocabulary
 
 The canonical name is the one both codebases, the schema and the future database tables use. "Where today" is
-the place in schema 2.2.0. "Reserved" means the name and the ID prefix are set aside and nothing is built yet.
+the place in schema 2.3.0. "Reserved" means the name and the ID prefix are set aside and nothing is built yet.
 
 | Entity (canonical name) | ID prefix | Meaning | Where today | Written by |
 |---|---|---|---|---|
@@ -135,8 +135,12 @@ one unified ID (`inv_` + ULID); Solar Mason uses the same IDs. `site/js/sems-inv
 family by ID or by exact model name, and makes the inverter rows of the equipment price file from it.
 
 - SEMS is structural only. The catalog is here so that an inverter modelled in a project is the same entity in both apps
-  and in the hand-off (`electrical.equipment.inverters[]`). SEMS sizes no inverter and checks nothing electrical, and no
-  SEMS page loads the catalog.
+  and in the hand-off (`electrical.equipment.inverters[]`). SEMS sizes no inverter and checks nothing electrical.
+- The hand-off checks identity (schema 2.3.0): an inverter item may carry `id`, and a package whose `id` and `model`
+  are two different inverters in the catalog is refused, on reading and on writing. The cases are tabled in
+  `handoff/README.md` under "Inverter identity". The configurator loads only `site/data/inverter-index.json`, the
+  identity copy (IDs, families, model names), made by `node handoff/build-inverter-index.js`. The full catalog, with
+  its ratings and prices, is not served by the SEMS site.
 - 28 families have a price, from the mean of public US listings recorded in the catalog (32 rows, since two families
   have several priced models). A price is for the representative model named in the row, not for every model of the
   family. 13 families have no public price: they have no row and are "on request", never estimated.
@@ -229,6 +233,8 @@ Renames break readers, so they wait for schema 3.0 and are listed here instead o
 - Mirror this vocabulary, the ID scheme and the units. Keep any `project.id` received; mint one if it creates
   the project first.
 - Read prices through the same two sources (section 6) so both apps show the same number.
+- Write the unified inverter ID from the shared catalog as `id` on every item of `electrical.equipment.inverters[]`,
+  with the model name exactly as the catalog has it. SEMS refuses a package whose ID and model disagree.
 - The hand-off opens the design studio (`https://solarmason.com/calculators/design-studio/`). Implement the receiving side
   described in `handoff/README.md` under "Sending to Solar Mason" there. Until then the SEMS button saves the
   package file, opens the design studio, and the user loads the file by hand.

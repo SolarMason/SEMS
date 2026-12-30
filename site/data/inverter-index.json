@@ -1,0 +1,1190 @@
+{
+ "format": "sems-inverter-index",
+ "schemaVersion": "1.0.0",
+ "catalog": "PPNL (PPL Electric Utilities) Approved Smart Inverter List — equipment catalog",
+ "generated": "2026-12-29",
+ "source": {
+  "document": "PPL Electric Utilities - Approved Smart Inverter List (PDF)",
+  "documentLastUpdated": "2026-11-24",
+  "rows": 362,
+  "uniqueModels": 268,
+  "manufacturers": 21,
+  "families": 41
+ },
+ "note": "Identity only: unified inverter IDs, families and model names from data/ppnl-approved-inverters.json. For modelling consistency between SEMS and Solar Mason. SEMS is structural only and checks nothing electrical.",
+ "families": [
+  {
+   "id": "inv_01mb274zgznns7xyb5nf6nwmjz",
+   "slug": "capstone-microturbine",
+   "name": "Capstone C-Series microturbine (inverter-interfaced CHP)",
+   "manufacturer": "Capstone Green Energy",
+   "type": "other-chp-microturbine",
+   "models": [
+    {
+     "model": "C1000S"
+    },
+    {
+     "model": "C200"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zh23yp0gf5j1n2zkbsp",
+   "slug": "cps-sca",
+   "name": "CPS SCA-KTL-DO/US string inverters",
+   "manufacturer": "Chint Power Systems (CPS)",
+   "type": "string-commercial",
+   "models": [
+    {
+     "model": "SCA100K-T-US-480"
+    },
+    {
+     "model": "SCA25KTL-DO/US-208"
+    },
+    {
+     "model": "SCA25KTL-DO/US-480"
+    },
+    {
+     "model": "SCA36KTL-DO/US-480"
+    },
+    {
+     "model": "SCA50KTL-DO/US-480"
+    },
+    {
+     "model": "SCA60KTL-DO/US-480"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zh4en5ncsd9hj2m2bke",
+   "slug": "cps-sch",
+   "name": "CPS SCH-KTL-DO/US high-power string inverters",
+   "manufacturer": "Chint Power Systems (CPS)",
+   "type": "string-commercial",
+   "models": [
+    {
+     "model": "SCH100KTL-DO/US-480"
+    },
+    {
+     "model": "SCH100KTL-DO/US-600"
+    },
+    {
+     "model": "SCH125KTL-DO/US-600"
+    },
+    {
+     "model": "SCH200K-T-US-480"
+    },
+    {
+     "model": "SCH250K-T-US-600"
+    },
+    {
+     "model": "SCH275KTL-DO/US-800"
+    },
+    {
+     "model": "SCH350KTL-DO/US-800"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zh6cge2he2x6kqms83n",
+   "slug": "delta-e-tl-us",
+   "name": "Delta E-TL-US residential string (legacy)",
+   "manufacturer": "Delta",
+   "type": "string-residential",
+   "models": [
+    {
+     "model": "E4-TL-US"
+    },
+    {
+     "model": "E6-TL-US"
+    },
+    {
+     "model": "E8-TL-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zh8hmczbyjfvsvnshmk",
+   "slug": "delta-m-tl-us",
+   "name": "Delta M-TL-US residential string (legacy)",
+   "manufacturer": "Delta",
+   "type": "string-residential",
+   "models": [
+    {
+     "model": "M10-4-TL-US"
+    },
+    {
+     "model": "M10-TL-US"
+    },
+    {
+     "model": "M4-TL-US"
+    },
+    {
+     "model": "M5-TL-US"
+    },
+    {
+     "model": "M6-TL-US"
+    },
+    {
+     "model": "M8-TL-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zha9w4cc68r3sm8r4rr",
+   "slug": "duracell-max-hybrid",
+   "name": "Duracell Power Center Max Hybrid",
+   "manufacturer": "Duracell Power Center",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "Max Hybrid 15"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zhcns6jq305gtrgerh4",
+   "slug": "eg4-12kpv-18kpv",
+   "name": "EG4 12kPV / 18kPV hybrid inverters",
+   "manufacturer": "EG4 Electronics",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "IV-12000-HYB-AW (a.k.a. 18KPV-12LV)"
+    },
+    {
+     "model": "IV-8000-HYB-AW (a.k.a. 12kPV)"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zhenarb4h1t948fkdbc",
+   "slug": "eg4-flexboss",
+   "name": "EG4 FlexBOSS18 / FlexBOSS21 hybrid inverters",
+   "manufacturer": "EG4 Electronics",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "IV-13000-HYB-AW-FX (a.k.a. FlexBOSS18)"
+    },
+    {
+     "model": "IV-16000-HYB-AW-FX (a.k.a. FlexBOSS21)"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zhhj2n6hyv1tkr53qgs",
+   "slug": "enphase-iq7",
+   "name": "Enphase IQ7 microinverters",
+   "manufacturer": "Enphase",
+   "type": "micro",
+   "models": [
+    {
+     "model": "IQ7-60-2-US"
+    },
+    {
+     "model": "IQ7A-72-2-US"
+    },
+    {
+     "model": "IQ7AS-66-ACM-US"
+    },
+    {
+     "model": "IQ7HS-66-M-US"
+    },
+    {
+     "model": "IQ7PD-72-2-US"
+    },
+    {
+     "model": "IQ7PD-84-2-US"
+    },
+    {
+     "model": "IQ7PLUS-72-2-US"
+    },
+    {
+     "model": "IQ7X-96-2-US"
+    },
+    {
+     "model": "IQ7XS-96-ACM-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zhks4vmx0f67m9r61n2",
+   "slug": "enphase-iq8",
+   "name": "Enphase IQ8 microinverters",
+   "manufacturer": "Enphase",
+   "type": "micro",
+   "models": [
+    {
+     "model": "IQ8-60-2-US"
+    },
+    {
+     "model": "IQ8-60-M-US"
+    },
+    {
+     "model": "IQ8A-72-2-US"
+    },
+    {
+     "model": "IQ8A-72-M-US"
+    },
+    {
+     "model": "IQ8AC-72-2-US"
+    },
+    {
+     "model": "IQ8AC-72-M-DOM-US"
+    },
+    {
+     "model": "IQ8AC-72-M-US"
+    },
+    {
+     "model": "IQ8H-208-72-2-US"
+    },
+    {
+     "model": "IQ8H-208-72-M-US"
+    },
+    {
+     "model": "IQ8H-240-72-2-US"
+    },
+    {
+     "model": "IQ8H-240-72-M-US"
+    },
+    {
+     "model": "IQ8H-3P-72-E-US"
+    },
+    {
+     "model": "IQ8H-3P-72-M-US"
+    },
+    {
+     "model": "IQ8HC-72-2-US"
+    },
+    {
+     "model": "IQ8HC-72-M-DOM-US"
+    },
+    {
+     "model": "IQ8HC-72-M-US"
+    },
+    {
+     "model": "IQ8M-72-2-US"
+    },
+    {
+     "model": "IQ8M-72-M-US"
+    },
+    {
+     "model": "IQ8MC-72-2-US"
+    },
+    {
+     "model": "IQ8MC-72-M-DOM-US"
+    },
+    {
+     "model": "IQ8MC-72-M-US"
+    },
+    {
+     "model": "IQ8P-3P-72-E-DOM-US"
+    },
+    {
+     "model": "IQ8P-3P-72-E-US"
+    },
+    {
+     "model": "IQ8P-3P-72-M-US"
+    },
+    {
+     "model": "IQ8P-72-2-US"
+    },
+    {
+     "model": "IQ8P-72-M-US"
+    },
+    {
+     "model": "IQ8PLUS-72-2-US"
+    },
+    {
+     "model": "IQ8PLUS-72-M-DOM-US"
+    },
+    {
+     "model": "IQ8PLUS-72-M-US"
+    },
+    {
+     "model": "IQ8X-80-E-US"
+    },
+    {
+     "model": "IQ8X-80-M-DOM-US"
+    },
+    {
+     "model": "IQ8X-80-M-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zhn3nep835g3hcdr4aw",
+   "slug": "enphase-iq9",
+   "name": "Enphase IQ9 commercial microinverters",
+   "manufacturer": "Enphase",
+   "type": "micro",
+   "models": [
+    {
+     "model": "IQ9N-3P-277-A-DOM-US"
+    },
+    {
+     "model": "IQ9N-3P-277-A-US"
+    },
+    {
+     "model": "IQ9N-A-DOM-US"
+    },
+    {
+     "model": "IQ9N-A-DOM-US-HPA"
+    },
+    {
+     "model": "IQ9N-A-DOM-US-HPB"
+    },
+    {
+     "model": "IQ9N-A-US"
+    },
+    {
+     "model": "IQ9S-3P-277-B-DOM-US"
+    },
+    {
+     "model": "IQ9S-3P-277-B-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zhqjd67amteseeytnvv",
+   "slug": "fortress-envy",
+   "name": "Fortress Power Envy True hybrid inverters",
+   "manufacturer": "Fortress Power",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "FP-ENVY-10K"
+    },
+    {
+     "model": "FP-ENVY-12K"
+    },
+    {
+     "model": "FP-ENVY-8K"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zhs7st7gnbswcjzr1qn",
+   "slug": "fronius-primo-gen24",
+   "name": "Fronius Primo GEN24 hybrid inverters",
+   "manufacturer": "Fronius",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "Primo GEN24 10.0 208-240"
+    },
+    {
+     "model": "Primo GEN24 3.8 208-240"
+    },
+    {
+     "model": "Primo GEN24 5.0 208-240"
+    },
+    {
+     "model": "Primo GEN24 6.0 208-240"
+    },
+    {
+     "model": "Primo GEN24 7.7 208-240"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zhvzqvk1k53vazwpg1s",
+   "slug": "goodwe-es-us20",
+   "name": "GoodWe ES-US20 hybrid inverters",
+   "manufacturer": "GoodWe Technologies",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "GW11K4-ES-US20"
+    },
+    {
+     "model": "GW5000-ES-US20"
+    },
+    {
+     "model": "GW7600-ES-US20"
+    },
+    {
+     "model": "GW9600-ES-US20"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zhx4eadfxe3w53t56ct",
+   "slug": "goodwe-ms-us30",
+   "name": "GoodWe MS-US30 string inverters",
+   "manufacturer": "GoodWe Technologies",
+   "type": "string-residential",
+   "models": [
+    {
+     "model": "GW11K4-MS-US30"
+    },
+    {
+     "model": "GW5000-MS-US30"
+    },
+    {
+     "model": "GW6000-MS-US30"
+    },
+    {
+     "model": "GW7700-MS-US30"
+    },
+    {
+     "model": "GW9600-MS-US30"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zj0h9c0te956p9w1nwh",
+   "slug": "growatt-min-tl-xh-us",
+   "name": "Growatt MIN TL-XH-US string inverters (battery-ready)",
+   "manufacturer": "Growatt (Shenzhen Growatt New Energy)",
+   "type": "string-residential",
+   "models": [
+    {
+     "model": "MIN 10000-TL-XH-US"
+    },
+    {
+     "model": "MIN 11400-TL-XH-US"
+    },
+    {
+     "model": "MIN 3000-TL-XH-US"
+    },
+    {
+     "model": "MIN 3800-TL-XH-US"
+    },
+    {
+     "model": "MIN 3800-TL-XH-US(S)"
+    },
+    {
+     "model": "MIN 5000-TL-XH-US"
+    },
+    {
+     "model": "MIN 6000-TL-XH-US"
+    },
+    {
+     "model": "MIN 7600-TL-XH-US"
+    },
+    {
+     "model": "MIN 7600-TL-XH-US(S)"
+    },
+    {
+     "model": "MIN 8200-TL-XH-US"
+    },
+    {
+     "model": "MIN 9000-TL-XH-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zj20gsaadxqzt2k0jxr",
+   "slug": "luxpower-lxp-lb-us",
+   "name": "LuxPowerTek LXP-LB-US hybrid inverters",
+   "manufacturer": "LuxPowerTek",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "LXP-LB-US 10K"
+    },
+    {
+     "model": "LXP-LB-US 11.4K"
+    },
+    {
+     "model": "LXP-LB-US 12K"
+    },
+    {
+     "model": "LXP-LB-US 5K"
+    },
+    {
+     "model": "LXP-LB-US 7.6K"
+    },
+    {
+     "model": "LXP-LB-US 8K"
+    },
+    {
+     "model": "LXP-LB-US 9.6K"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zj42zp23mbe8y70ynvj",
+   "slug": "mango-power-m-hybrid",
+   "name": "Mango Power M Hybrid inverter",
+   "manufacturer": "Mango Power",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "M Hybrid Inverter 12kW"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zj6x0e1sr8cj3tchtxj",
+   "slug": "qcells-qvolt",
+   "name": "Q CELLS Q.VOLT hybrid inverters (Q.HOME)",
+   "manufacturer": "Hanwha Q CELLS America",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "Q.VOLT H3.8SX"
+    },
+    {
+     "model": "Q.VOLT H7.6SX"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zj8nv1n5md4zb452nf5",
+   "slug": "siemens-blueplanet",
+   "name": "Siemens blueplanet TL3 string inverters (KACO-built)",
+   "manufacturer": "Siemens Industry, Inc.",
+   "type": "string-commercial",
+   "models": [
+    {
+     "model": "blueplanet105 TL3 GEN2 M1 WM OD USG0"
+    },
+    {
+     "model": "blueplanet105 TL3 GEN2 M1 WM OD USGX"
+    },
+    {
+     "model": "blueplanet125 TL3 GEN2 M1 WM OD USK0"
+    },
+    {
+     "model": "blueplanet125 TL3 GEN2 M1 WM OD USKX"
+    },
+    {
+     "model": "blueplanet125 TL3 GEN2 M1 WM OD USP0"
+    },
+    {
+     "model": "blueplanet125 TL3 GEN2 M1 WM OD USPX"
+    },
+    {
+     "model": "blueplanet150 TL3 GEN2 M1 WM OD USQ0"
+    },
+    {
+     "model": "blueplanet150 TL3 GEN2 M1 WM OD USQX"
+    },
+    {
+     "model": "blueplanet155 TL3 GEN2 M1 WM OD USP0"
+    },
+    {
+     "model": "blueplanet155 TL3 GEN2 M1 WM OD USPX"
+    },
+    {
+     "model": "blueplanet165 TL3 GEN2 M1 WM OD USQ0"
+    },
+    {
+     "model": "blueplanet165 TL3 GEN2 M1 WM OD USQX"
+    },
+    {
+     "model": "blueplanet87.0 TL3 GEN2 M1 WM OD USF0"
+    },
+    {
+     "model": "blueplanet87.0 TL3 GEN2 M1 WM OD USFX"
+    },
+    {
+     "model": "blueplanet92.0 TL3 GEN2 M1 WM OD USG0"
+    },
+    {
+     "model": "blueplanet92.0 TL3 GEN2 M1 WM OD USGX"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zjaeej723s0w2ps3jag",
+   "slug": "sigenergy-sigenstor-ec",
+   "name": "Sigenergy SigenStor EC hybrid inverters",
+   "manufacturer": "Sigenergy Technology Co.",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "SigenStor EC 3.8 SP US"
+    },
+    {
+     "model": "SigenStor EC 4.8 SP US"
+    },
+    {
+     "model": "SigenStor EC 5.7 SP US"
+    },
+    {
+     "model": "SigenStor EC 7.6 SP US"
+    },
+    {
+     "model": "SigenStor EC 9.6 SP US"
+    },
+    {
+     "model": "SigenStor EC SP US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zjc8k46dhhymta97914",
+   "slug": "sma-sunny-boy-smart-energy",
+   "name": "SMA Sunny Boy Smart Energy (SBSE) hybrid inverters",
+   "manufacturer": "SMA",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "SBSE11.5-US-50"
+    },
+    {
+     "model": "SBSE3.8-US-50"
+    },
+    {
+     "model": "SBSE4.8-US-50"
+    },
+    {
+     "model": "SBSE5.8-US-50"
+    },
+    {
+     "model": "SBSE7.7-US-50"
+    },
+    {
+     "model": "SBSE9.6-US-50"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zjensh9asbne124rs5h",
+   "slug": "sma-sunny-central",
+   "name": "SMA Sunny Central UP-US central inverters",
+   "manufacturer": "SMA",
+   "type": "central-utility",
+   "models": [
+    {
+     "model": "SC 2660 UP-US"
+    },
+    {
+     "model": "SC 2800 UP-US"
+    },
+    {
+     "model": "SC 2930 UP-US"
+    },
+    {
+     "model": "SC 3060 UP-US"
+    },
+    {
+     "model": "SC 4000 UP-US"
+    },
+    {
+     "model": "SC 4200 UP-US"
+    },
+    {
+     "model": "SC 4400 UP-US"
+    },
+    {
+     "model": "SC 4600 UP-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zjhfnf090zfkvm251wf",
+   "slug": "sma-sunny-highpower",
+   "name": "SMA Sunny Highpower (SHP) inverters",
+   "manufacturer": "SMA",
+   "type": "string-utility",
+   "models": [
+    {
+     "model": "SHP 125-US-21"
+    },
+    {
+     "model": "SHP 150-US-21"
+    },
+    {
+     "model": "SHP 165-US-21"
+    },
+    {
+     "model": "SHP 172-US-21"
+    },
+    {
+     "model": "SHP FLEX-US-21"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zjkpj5raycc0tzsapcn",
+   "slug": "sma-sunny-tripower",
+   "name": "SMA Sunny Tripower (STP) inverters",
+   "manufacturer": "SMA",
+   "type": "string-commercial",
+   "models": [
+    {
+     "model": "STP 20-US-50"
+    },
+    {
+     "model": "STP 25-US-50"
+    },
+    {
+     "model": "STP 27-US-80"
+    },
+    {
+     "model": "STP 30-US-50"
+    },
+    {
+     "model": "STP 33-US-41"
+    },
+    {
+     "model": "STP 50-US-41"
+    },
+    {
+     "model": "STP 50-US-80"
+    },
+    {
+     "model": "STP 62-US-41"
+    },
+    {
+     "model": "STP 62-US-80"
+    },
+    {
+     "model": "STP 70-US-80"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zjnp49da7znekpc330z",
+   "slug": "solaredge-home-hub",
+   "name": "SolarEdge single-phase H-US inverters (HD-Wave / Energy Hub / Home Hub)",
+   "manufacturer": "SolarEdge",
+   "type": "string-residential-optimizer",
+   "models": [
+    {
+     "model": "SE10000H-US"
+    },
+    {
+     "model": "SE11400H-US"
+    },
+    {
+     "model": "SE3000H-US"
+    },
+    {
+     "model": "SE3800H-US"
+    },
+    {
+     "model": "SE5000H-US"
+    },
+    {
+     "model": "SE5700H-US"
+    },
+    {
+     "model": "SE6000H-US"
+    },
+    {
+     "model": "SE7600H-US"
+    },
+    {
+     "model": "SE9600H-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zjq09xt8rk1t3a0g2k1",
+   "slug": "solaredge-nx",
+   "name": "SolarEdge Nexis (NX-T-US) single-phase residential hybrid inverters",
+   "manufacturer": "SolarEdge",
+   "type": "hybrid-residential",
+   "models": [
+    {
+     "model": "NX-10000T-US"
+    },
+    {
+     "model": "NX-11500T-US"
+    },
+    {
+     "model": "NX-13000T-US"
+    },
+    {
+     "model": "NX-3800T-US"
+    },
+    {
+     "model": "NX-5700T-US"
+    },
+    {
+     "model": "NX-7600T-US"
+    },
+    {
+     "model": "NX-9600T-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zjs57af3esa6gwc7nyf",
+   "slug": "solaredge-three-phase",
+   "name": "SolarEdge three-phase KUS commercial inverters",
+   "manufacturer": "SolarEdge",
+   "type": "string-commercial-optimizer",
+   "models": [
+    {
+     "model": "SE100KUS"
+    },
+    {
+     "model": "SE10KUS"
+    },
+    {
+     "model": "SE110KUS"
+    },
+    {
+     "model": "SE120KUS"
+    },
+    {
+     "model": "SE14.4KUS"
+    },
+    {
+     "model": "SE17.3KUS"
+    },
+    {
+     "model": "SE30KUS"
+    },
+    {
+     "model": "SE33.3KUS"
+    },
+    {
+     "model": "SE40KUS"
+    },
+    {
+     "model": "SE43.2KUS"
+    },
+    {
+     "model": "SE50KUS"
+    },
+    {
+     "model": "SE66.6KUS"
+    },
+    {
+     "model": "SE80KUS"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zjv6adnqz3tb4xn0h47",
+   "slug": "solark-3p",
+   "name": "Sol-Ark 3-phase commercial hybrid inverters",
+   "manufacturer": "Sol-Ark",
+   "type": "hybrid-commercial",
+   "models": [
+    {
+     "model": "30K-3P-208V"
+    },
+    {
+     "model": "60K-3P-480V"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zjx020wtpvxyx697ks6",
+   "slug": "solark-limitless",
+   "name": "Sol-Ark Limitless 15K/18K hybrid inverters",
+   "manufacturer": "Sol-Ark",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "Limitless 15K-LV (a.k.a. 15K-2P-N)"
+    },
+    {
+     "model": "Limitless 18K-2P-LV"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zjz7cabmd4npx2g67tx",
+   "slug": "solark-sa",
+   "name": "Sol-Ark SA 8K/12K hybrid inverters",
+   "manufacturer": "Sol-Ark",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "SA-12K-P"
+    },
+    {
+     "model": "SA-8K-48-ST"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zk10r2cjpfsz246t6x7",
+   "slug": "solectria-pvi-tl",
+   "name": "Solectria PVI TL commercial string inverters",
+   "manufacturer": "Yaskawa Solectria Solar",
+   "type": "string-commercial",
+   "models": [
+    {
+     "model": "PVI 25TL-208"
+    },
+    {
+     "model": "PVI 50TL-480"
+    },
+    {
+     "model": "PVI 60TL-480"
+    },
+    {
+     "model": "PVI-36TL-480-V2"
+    },
+    {
+     "model": "PVI25TL-480-R"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zk3jtgw0rx4m9c8b1gb",
+   "slug": "solectria-xgi-1500",
+   "name": "Solectria XGI 1500 utility string inverters",
+   "manufacturer": "Yaskawa Solectria Solar",
+   "type": "string-utility",
+   "models": [
+    {
+     "model": "XGI 1500 150/166-UL-A"
+    },
+    {
+     "model": "XGI 1500 175-480"
+    },
+    {
+     "model": "XGI 1500 200/200-480"
+    },
+    {
+     "model": "XGI 1500 225-600"
+    },
+    {
+     "model": "XGI 1500 250/250-600"
+    },
+    {
+     "model": "XGI 1500-125/125-UL"
+    },
+    {
+     "model": "XGI 1500-125/125-UL-A"
+    },
+    {
+     "model": "XGI 1500-125/150-UL"
+    },
+    {
+     "model": "XGI 1500-125/150-UL-A"
+    },
+    {
+     "model": "XGI 1500-150/166-UL"
+    },
+    {
+     "model": "XGI 1500-166/166-UL"
+    },
+    {
+     "model": "XGI 1500-166/166-UL-A"
+    },
+    {
+     "model": "XGI 1500-175-480-DCG"
+    },
+    {
+     "model": "XGI 1500-200/200-480-DCG"
+    },
+    {
+     "model": "XGI 1500-225-600-DCG"
+    },
+    {
+     "model": "XGI 1500-250/250-600-DCG"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zk626v3hw7ev0ec3d11",
+   "slug": "solis-1p-4g",
+   "name": "Solis-1P 4G-US residential string (legacy)",
+   "manufacturer": "Ginlong Technologies (Solis)",
+   "type": "string-residential",
+   "models": [
+    {
+     "model": "Solis-1P10K-4G-US"
+    },
+    {
+     "model": "Solis-1P3.6K-4G-US"
+    },
+    {
+     "model": "Solis-1P5K-4G-US"
+    },
+    {
+     "model": "Solis-1P6K-4G-US"
+    },
+    {
+     "model": "Solis-1P7.6K-4G-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zk8dme568faxwa254pn",
+   "slug": "solis-ehv-5g",
+   "name": "Solis EHV-5G-PLUS utility string inverters",
+   "manufacturer": "Ginlong Technologies (Solis)",
+   "type": "string-utility",
+   "models": [
+    {
+     "model": "Solis-125K-EHV-5G-US-PLUS"
+    },
+    {
+     "model": "Solis-185K-EHV-5G-US-PLUS"
+    },
+    {
+     "model": "Solis-255K-EHV-5G-US-PLUS"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zkax250vqtd76gpzdqh",
+   "slug": "solis-s5-gc",
+   "name": "Solis S5-GC commercial string inverters",
+   "manufacturer": "Ginlong Technologies (Solis)",
+   "type": "string-commercial",
+   "models": [
+    {
+     "model": "S5-GC100K-US"
+    },
+    {
+     "model": "S5-GC60K-LV-US"
+    },
+    {
+     "model": "S5-GC75K-US"
+    },
+    {
+     "model": "S5-GC80K-US"
+    },
+    {
+     "model": "S5-GC90K-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zkc8n0vp3awq6dgrfze",
+   "slug": "solis-s6-eh1p",
+   "name": "Solis S6-EH1P-H-US residential hybrid inverters",
+   "manufacturer": "Ginlong Technologies (Solis)",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "S6-EH1P10K-H-US"
+    },
+    {
+     "model": "S6-EH1P11.4K-H-US"
+    },
+    {
+     "model": "S6-EH1P3.8K-H-US"
+    },
+    {
+     "model": "S6-EH1P5K-H-US"
+    },
+    {
+     "model": "S6-EH1P6K-H-US"
+    },
+    {
+     "model": "S6-EH1P7.6K-H-US"
+    },
+    {
+     "model": "S6-EH1P8K-H-US"
+    },
+    {
+     "model": "S6-EH1P9.9K-H-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zke39jzhk234z6zjpyr",
+   "slug": "solis-s6-eh2p",
+   "name": "Solis S6-EH2P hybrid inverters",
+   "manufacturer": "Ginlong Technologies (Solis)",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "S6-EH2P11.4K03-SV-YD-L-US"
+    },
+    {
+     "model": "S6-EH2P12K03-SV-YD-L-US"
+    },
+    {
+     "model": "S6-EH2P14K03-SV-YD-L-US"
+    },
+    {
+     "model": "S6-EH2P16K03-SV-YD-L-US"
+    },
+    {
+     "model": "S6-EH2P9.6K03-SV-YD-L-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zkg0g702585z744289k",
+   "slug": "solis-s6-eh3p",
+   "name": "Solis S6-EH3P commercial hybrid inverters",
+   "manufacturer": "Ginlong Technologies (Solis)",
+   "type": "hybrid-commercial",
+   "models": [
+    {
+     "model": "S6-EH3P100K10-NV-YD-H-US"
+    },
+    {
+     "model": "S6-EH3P125K10-NV-YD-H-US"
+    },
+    {
+     "model": "S6-EH3P150K10-NV-YD-H-US"
+    },
+    {
+     "model": "S6-EH3P30K03-LV-YD-H-US(21A)"
+    },
+    {
+     "model": "S6-EH3P30K03-NV-YD-H-US(21A)"
+    },
+    {
+     "model": "S6-EH3P40K04-NV-YD-H-US(21A)"
+    },
+    {
+     "model": "S6-EH3P50K04-NV-YD-H-US(21A)"
+    },
+    {
+     "model": "S6-EH3P60K04-NV-YD-H-US(21A)"
+    },
+    {
+     "model": "S6-EH3P75K10-LV-YD-H-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zkjvqmg1202qrt661pf",
+   "slug": "solis-s6-gc",
+   "name": "Solis S6-GC string inverters",
+   "manufacturer": "Ginlong Technologies (Solis)",
+   "type": "string-commercial",
+   "models": [
+    {
+     "model": "S6-GC25K-US"
+    },
+    {
+     "model": "S6-GC30KLV-US"
+    },
+    {
+     "model": "S6-GC33K-US"
+    },
+    {
+     "model": "S6-GC36K-US"
+    },
+    {
+     "model": "S6-GC40K-US"
+    },
+    {
+     "model": "S6-GC50K-US"
+    },
+    {
+     "model": "S6-GC60K-US"
+    }
+   ]
+  },
+  {
+   "id": "inv_01mb274zkm8fqgq4er7g41e491",
+   "slug": "tigo-tsi",
+   "name": "Tigo EI (TSI) hybrid inverters",
+   "manufacturer": "Tigo Energy",
+   "type": "hybrid",
+   "models": [
+    {
+     "model": "TSI-11.4K-US"
+    },
+    {
+     "model": "TSI-3.8K-US"
+    },
+    {
+     "model": "TSI-7.6K-US"
+    }
+   ]
+  }
+ ]
+}

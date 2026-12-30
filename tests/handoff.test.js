@@ -258,7 +258,7 @@ test('unified IDs: one scheme for both apps, minted once and kept through the ro
   ['project', 'site', 'array', 'module', 'inverter', 'racking', 'load', 'conductor', 'bom', 'vendor', 'permit', 'inspection'].forEach(k => assert.ok(H.ID_PREFIXES[k], k));
   const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'UNIFIED-BACKEND.md'), 'utf8');
   Object.keys(H.ID_PREFIXES).forEach(k => assert.ok(doc.includes('`' + H.ID_PREFIXES[k] + '_`'), 'docs/UNIFIED-BACKEND.md lists the prefix ' + H.ID_PREFIXES[k]));
-  const p = pkgOf(); assert.equal(p.project.id, inputs.projectId); assert.equal(p.schemaVersion, '2.2.0');
+  const p = pkgOf(); assert.equal(p.project.id, inputs.projectId); assert.equal(p.schemaVersion, '2.3.0');
   assert.equal(H.importPackage(p).projectId, inputs.projectId); assert.deepEqual(H.roundTrip(p).differences, []);
   /* a 2.0 package without a project ID still opens; reserved EPC slots and the pricing pointer are carried back unchanged */
   const old = clone(p); delete old.project.id; old.schemaVersion = '2.0.0'; assert.equal(H.importPackage(old).projectId, null);

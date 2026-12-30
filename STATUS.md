@@ -495,3 +495,29 @@ For the Solar Mason design studio, which shows the SEMS 3D view for every ground
   - The hand-off schema was not changed: an inverter item may carry `id` already (extra fields are allowed), but nothing
     yet requires it or checks it against the catalog on import.
   - The catalog is at `data/`, outside the published `site/` folder, so a browser cannot fetch it from the SEMS site.
+
+## 22. Hand-off checks an inverter's ID against the catalog (Dec 30 2026)
+
+- **What it does:** when a hand-off package is read or written, each inverter in `electrical.equipment.inverters[]` is
+  compared with the inverter catalog. A package whose inverter `id` and `model` are two different inverters in the
+  catalog is refused, with the place and both names. This is a check of identity only; SEMS still checks nothing
+  electrical and an inverter never changes the structural project.
+- **Refused:** an ID of one family with a model of another; a catalog model under an ID the catalog does not have; an
+  `id` that is not `inv_` and a ULID (by the schema).
+- **Opens with a note:** an ID and model the catalog does not have (carried as written); a catalog model with no ID
+  (the note names the ID Solar Mason should write); an inverter not in the catalog and without an ID.
+- **Nothing is filled in.** The electrical part belongs to Solar Mason and is written back exactly as found.
+- **Schema 2.3.0:** optional `id` on an inverter item. Older packages (2.0 to 2.2) still open.
+- **In the browser:** the configurator loads `site/data/inverter-index.json`, a 22 KB identity copy of the catalog (IDs,
+  families, model names; no prices, no ratings), the first time a package is opened. If it cannot be had the package
+  still opens and says the check was not made. The full catalog is still not served. Checked in a real browser page:
+  a conflicting package was refused and the form kept its values; a matching one opened with the note.
+- **Command line:** `import` and `validate` run the same check.
+- **Tests:** 6 more in `tests/inverters.test.js` (14 there). `node --test tests/`: 130 of 130 pass.
+- **To know:**
+  - The catalog is one utility's list (PPL). An inverter outside it opens with a note and is not refused, so a project
+    in another territory is not blocked.
+  - The identity copy is a second file: after the catalog changes, run `node handoff/build-inverter-index.js`. A test
+    fails until then.
+  - Solar Mason does not write the ID yet. Until it does, every package from it opens with a "no ID" note.
+  - Section 21's last two "to know" points are now closed by this section.

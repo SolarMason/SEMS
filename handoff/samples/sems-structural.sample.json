@@ -1,6 +1,6 @@
 {
   "format": "sems-solarmason-handoff",
-  "schemaVersion": "2.2.0",
+  "schemaVersion": "2.3.0",
   "package": {
     "id": "sems-20261229235500-04fc4efe",
     "exportedAt": "2026-12-29T23:55:00Z",

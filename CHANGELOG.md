@@ -1,5 +1,11 @@
 # Changelog
 
+## Hand-off: an inverter's ID is checked against the catalog
+
+- Schema 2.3.0: optional unified inverter `id` on `electrical.equipment.inverters[]`.
+- Reading or writing a package refuses one whose inverter ID and model name are two different inverters in the catalog; inverters the catalog cannot place open with a note. Identity only: SEMS stays structural only.
+- `site/data/inverter-index.json`: the identity copy of the catalog the configurator loads (`node handoff/build-inverter-index.js`).
+
 ## Inverter catalog and the equipment price rule
 
 - The PPL Electric Utilities approved smart inverter list is in the repo as a catalog with unified inverter IDs shared with Solar Mason (268 models, 41 families). SEMS stays structural only; the catalog is for modelling consistency and the hand-off.

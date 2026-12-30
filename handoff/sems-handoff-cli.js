@@ -30,7 +30,10 @@ try {
   if (cmd === 'validate') {
     const v = H.validate(data);
     if (!v.ok) { console.error('NOT VALID: ' + file + ' does not match the schema (' + v.errors.length + ' problem' + (v.errors.length === 1 ? '' : 's') + ').\n' + v.errors.map(e => '  ' + e.path + ' ' + e.message).join('\n')); process.exit(1); }
+    const inv = H.checkInverters(data);
+    if (!inv.ok) { console.error('NOT VALID: ' + file + ' matches the schema, but an inverter in it does not agree with the inverter catalog (' + inv.errors.length + ' problem' + (inv.errors.length === 1 ? '' : 's') + ').\n' + inv.errors.map(e => '  ' + e.path + ' ' + e.message).join('\n')); process.exit(1); }
     console.log('VALID: ' + file + '\n' + describe(data));
+    inv.notes.forEach(n => console.log('  note       ' + n));
   } else if (cmd === 'export') {
     let imp, opts = {};
     if (data.format) { imp = H.importPackage(data); opts = { basedOn: imp.packageId, electrical: imp.electrical, extensions: imp.extensions }; }

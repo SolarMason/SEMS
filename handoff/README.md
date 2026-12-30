@@ -6,7 +6,7 @@ does the electrical design. Either tool writes a **hand-off package** and the ot
 | | |
 |---|---|
 | Schema (the record) | [`sems-solarmason.schema.json`](sems-solarmason.schema.json), JSON Schema draft 2020-12 |
-| Schema version | `2.2.0` (2.2 adds `origin` on the module and the racking; 2.1 adds the unified project ID, the pricing pointer and the reserved `procurement` and `construction` slots; a 2.0 package still opens) |
+| Schema version | `2.3.0` (2.3 adds the optional unified inverter `id` on `electrical.equipment.inverters[]`, checked against the inverter catalog; 2.2 adds `origin` on the module and the racking; 2.1 adds the unified project ID, the pricing pointer and the reserved `procurement` and `construction` slots; a 2.0 package still opens) |
 | Owner | SEMS. Changes to the schema are made here and nowhere else. |
 | Code | `site/js/sems-handoff.js` (export, import, checks), `site/js/sems-schema.js` (schema checker) |
 | Command line | `handoff/sems-handoff-cli.js` |
@@ -86,7 +86,33 @@ Beyond the schema, the code also refuses a package when:
 - any code reference is unverified but the package does not say `preliminary`;
 - the structural calculation is present without geometry, loads or members;
 - the module count does not equal the sum of the sections;
-- the side named by `package.direction` is missing.
+- the side named by `package.direction` is missing;
+- an inverter's `id` and `model` are two different inverters in the inverter catalog (see below).
+
+#### Inverter identity
+
+SEMS is structural only and checks nothing electrical. It does check that an inverter in a package is the **same
+entity** in both tools. The inverter catalog (`data/ppnl-approved-inverters.json`, the PPL Electric Utilities Approved
+Smart Inverter List) gives every datasheet family one unified ID, `inv_` and a ULID. Solar Mason writes that ID as
+`id` on each item of `electrical.equipment.inverters[]`. On reading and on writing a package:
+
+| The package says | Result |
+|---|---|
+| `id` in the catalog, `model` in that family | Opens. The note says it is the same inverter in both tools. |
+| `id` in the catalog, `model` not on the list at all | Opens. The ID decides; a note says the model name is not listed under it. |
+| `id` in the catalog, `model` in **another** family | **Refused.** The package names two different inverters. |
+| `id` not in the catalog, `model` in the catalog | **Refused.** That model already has an ID; one inverter has one ID. |
+| `id` not in the catalog, `model` not in it either | Opens, carried as written, with a note (a newer list, or an inverter outside it). |
+| no `id`, `model` in the catalog | Opens, with a note that names the ID Solar Mason should write. |
+| no `id`, `model` not in the catalog | Opens, carried as written, with a note. |
+| `id` that is not `inv_` and a 26-character lower-case ULID | **Refused** by the schema. |
+
+A model name matches only exactly (case, spaces and punctuation aside); a similar name is not a match. SEMS never
+fills in or corrects an ID: the electrical part belongs to Solar Mason and is written back as it was found.
+The browser loads only the identity copy of the catalog, `site/data/inverter-index.json` (IDs, families, model names;
+no prices or ratings), the first time a package is opened. If it cannot be had, the package still opens and a note says
+the inverters were not checked. When the catalog changes, run `node handoff/build-inverter-index.js`; a test fails
+while the copy and the catalog disagree.
 
 ## 2. The data model
 
@@ -145,7 +171,7 @@ it found it.
 |---|---|
 | `status` | `draft`, `designed` or `for-review`. |
 | `arrayLayout` | **Array layout**: `moduleCount` (required), DC rating, modules per string, string count, `strings[]`, and optionally `rows[]` with the modules wanted in each row, front row first. |
-| `equipment` | **Equipment**: `inverters[]` (model and quantity required), optimizers, other items. |
+| `equipment` | **Equipment**: `inverters[]` (model and quantity required; optional `id`, the unified inverter ID from the shared catalog, see "Inverter identity" under Checks), optimizers, other items. |
 | `calcsSummary` | **Electrical calculation summary**: code edition, AC rating, DC/AC ratio, maximum system voltage, cold string voltage, AC current, overcurrent device, interconnection, and `verified`. |
 
 The three parts accept extra fields, so Solar Mason can add detail without a schema change. The fields
