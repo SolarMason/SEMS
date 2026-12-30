@@ -1,5 +1,9 @@
 # Changelog
 
+## S-1 array plan
+
+- Row labels, high and low edge labels, table depth dimension, array summary table, north note.
+
 ## S-3 section sheet
 
 - Section notes, labelled force arrows, grade and module labels; post table states the unbraced length.

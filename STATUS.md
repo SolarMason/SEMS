@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 103 of 103 pass (`node --test tests/`). |
+| Tests | 104 of 104 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -308,6 +308,18 @@ an electrical design riding along: 0 differences each.
 - Row-to-row view: the "clear" dimension text moves to one side when the dashed sun line would cross it.
   Looked at on the pier sample only (the view is the same for every foundation type).
 - Not changed: no engineering value. The sheet stays PRELIMINARY.
+
+## 10. S-1 array plan (Dec 29 2026, night)
+
+- Added to the drawing: ROW 1, ROW 2 … labels, HIGH EDGE and LOW EDGE (SOUTH) labels, and a dimension
+  for the table depth on the last row.
+- Added an ARRAY SUMMARY table: modules, sections and rows, posts, tilt and low edge, table depth,
+  module extents out to out, footprint, foundation, post.
+- Added a plan note that north is as assumed by the layout and is not a surveyed bearing.
+- The row schedule column now reads "Avans sections by model, west to east".
+- Rendered and looked at for the pier and ballast samples (the plan is the same for the other two).
+- Still for the engineer or surveyor: property lines, setbacks, access and the other site information
+  listed in plan note 4. No engineering value changed. The sheet stays PRELIMINARY.
 
 ## Still open from before
 

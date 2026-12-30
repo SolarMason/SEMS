@@ -329,7 +329,7 @@
     const pl = m.plan, st = m.state; let s = '';
     const schedRows = pl.rows.slice(0, 14).map((r, i) => [String(i + 1), r.sections.map(x => x.type === '10' ? '10.0' : '8.0').join(' '), n(r.modules), n(r.postsIn.length), ftin(r.widthIn), ftin(r.yIn)]);
     if (pl.rows.length > 14) schedRows.push(['…', (pl.rows.length - 14) + ' more rows, same pattern', '', '', '', '']);
-    const schedCols = [44, 300, 80, 70, 110, 130], schedHead = ['Row', 'Sections, west to east', 'Modules', 'Posts', 'Post to post', 'Front edge from row 1'];
+    const schedCols = [44, 300, 80, 70, 110, 130], schedHead = ['Row', 'Avans sections by model, west to east', 'Modules', 'Posts', 'Post to post', 'Front edge from row 1'];
     const wideRow = pl.rows.reduce((a, b) => (b.widthIn > a.widthIn ? b : a), pl.rows[0]);
     const stn = wideRow.postsIn.slice(0, 24), per = Math.ceil(stn.length / 2), stnRows = [];
     for (let k = 0; k < per; k++) stnRows.push([String(k + 1), ftin(stn[k]), k + per < stn.length ? String(k + per + 1) : '', k + per < stn.length ? ftin(stn[k + per]) : '']);
@@ -348,7 +348,7 @@
         if (mw > 3) { for (let k = 1; k < sec.panelsPerRow; k++) s += L(X(sec.moduleXIn) + k * mw, Y(r.yIn), X(sec.moduleXIn) + k * mw, Y(r.yIn + r.depthIn), { w: 0.4, stroke: BLUE }); s += L(X(sec.moduleXIn), Y(r.yIn + r.depthIn / 2), X(sec.moduleXIn + sec.moduleWidthIn), Y(r.yIn + r.depthIn / 2), { w: 0.4, stroke: BLUE }); }
       });
       r.postsIn.forEach(p => { s += '<circle cx="' + X(p).toFixed(1) + '" cy="' + Y(r.yIn + r.depthIn / 2).toFixed(1) + '" r="' + Math.max(1.6, Math.min(4, 9 * sc)).toFixed(1) + '" fill="' + RED + '"/>'; });
-      if (i === 0 || (i + 1) % labelEvery === 0) s += T(X(0) - 10, Y(r.yIn + r.depthIn / 2) + 4, String(i + 1), { size: 10, anchor: 'end', fill: SOFT });
+      if (i === 0 || (i + 1) % labelEvery === 0) s += T(X(0) - 10, Y(r.yIn + r.depthIn / 2) + 4, 'ROW ' + (i + 1), { size: 9, anchor: 'end', fill: SOFT, weight: 600 });
     });
     const r0 = pl.rows[0], wide = wideRow;
     s += dimH(X(0), X(pl.widthIn), oy - 40, ftin(pl.widthIn) + ' post to post', { from: Y(wide.yIn) });
@@ -363,7 +363,11 @@
       if (pl.rowGapIn * sc > 16) s += L(gx, Y(a.yIn + a.depthIn), gx, Y(b.yIn), { w: 0.8, stroke: RED }) + T(gx + 6, (Y(a.yIn + a.depthIn) + Y(b.yIn)) / 2 + 4, ftin(pl.rowGapIn) + ' clear', { size: 10, fill: RED, weight: 600 });
     }
     s += T(X(0), Y(pl.depthIn) + 20, 'Table depth on the ground ' + ftin(pl.tableDepthIn) + ' (' + ftin(pl.tableSlopeIn) + ' up the slope at ' + st.tiltAngle + '°). Low edge faces ' + (m.shade && m.shade.hemisphere === 'south' ? 'north' : 'south') + '.', { size: 10, fill: SOFT });
-    s += T(X(0), Y(pl.depthIn) + 36, n(pl.moduleCount) + ' modules · ' + n(pl.sectionCount) + ' sections · ' + n(pl.postCount) + ' posts (red) · footprint ' + n(pl.footprintSqFt) + ' sq ft (' + n(pl.acres, 2) + ' acres)', { size: 10, fill: SOFT });
+    /* table depth on the last row, and which edge is high and which low */
+    const lowSide = m.shade && m.shade.hemisphere === 'south' ? 'NORTH' : 'SOUTH';
+    if (pl.rows.length > 1 && pl.tableDepthIn * sc > 40) { const rl = pl.rows[pl.rows.length - 1]; s += dimV(X(0) - 58, Y(rl.yIn), Y(rl.yIn + rl.depthIn), ftin(rl.depthIn), { from: X(0) - 2, size: 10 }); }
+    if (r0.sections.length > 1 && r0.depthIn * sc > 30) { const sl = r0.sections[r0.sections.length - 1], cx = X(sl.moduleXIn + sl.moduleWidthIn / 2), up = lowSide === 'SOUTH';
+      s += T(cx, Y(r0.yIn) - 4, up ? 'HIGH EDGE' : 'LOW EDGE (' + lowSide + ')', { size: 8, anchor: 'middle', fill: SOFT, weight: 600 }) + T(cx, Y(r0.yIn + r0.depthIn) + 11, up ? 'LOW EDGE (' + lowSide + ')' : 'HIGH EDGE', { size: 8, anchor: 'middle', fill: SOFT, weight: 600 }); }
     /* section and detail marks: where the other sheets cut this plan */
     { const s0 = r0.sections[0], cxm = X(s0.xIn + s0.widthIn * 0.5), yt = Y(r0.yIn), ybm = Y(r0.yIn + r0.depthIn), room = pl.rows.length < 2 || pl.rowGapIn * sc > 52;
       if (room) s += L(cxm, yt - 6, cxm, ybm + 12, { w: 1, dash: '12 3 3 3' }) + '<polygon points="' + [cxm - 9, ybm + 4, cxm, ybm + 8, cxm, ybm].map(v => v.toFixed(1)).join(' ') + '" fill="' + INK + '"/>' + callout(cxm, ybm + 26, 'A', 'S-3');
@@ -382,9 +386,19 @@
         'Post spacing is the main rail length plus ' + ftin(pl.sectionGapIn) + '. Row pitch is ' + ftin(pl.pitchIn) + ' front edge to front edge.',
         'NOT SHOWN on this plan: property lines, setbacks, easements, access, fences, existing structures, underground utilities, grading and drainage. The engineer or surveyor shall add the site information the building official requires.',
         'Electrical equipment, trenches and conduit are by others and are not shown.',
+        'North is up the sheet as assumed by the layout. It is not a surveyed bearing: confirm the direction of the rows on site.',
         'Verify the layout on site before setting out. Report any conflict to the engineer.'
       ].forEach((x, i) => { wrap(x, w - 34, 9.5).forEach((q, k) => { y += 12.5; s += (k ? '' : T(x0 + 6, y, (i + 1) + '.', { size: 9.5, weight: 700 })) + T(x0 + 22, y, q, { size: 9.5 }); }); y += 4; });
-      s += R(x0, y1, w, y - y1 + 4, { stroke: SOFT, w: 0.6 }); }
+      s += R(x0, y1, w, y - y1 + 4, { stroke: SOFT, w: 0.6 }); y += 18;
+      /* array summary: as many rows as fit above the schedules */
+      { let e0 = Infinity, e1 = -Infinity; pl.rows.forEach(r => r.sections.forEach(q => { e0 = Math.min(e0, q.moduleXIn); e1 = Math.max(e1, q.moduleXIn + q.moduleWidthIn); }));
+        const d = m.struct, rows = [['Modules', n(pl.moduleCount) + ', two up the slope'], ['Sections · rows', n(pl.sectionCount) + ' · ' + n(pl.rows.length)], ['Posts and foundations', n(pl.postCount)],
+          ['Tilt · low edge', st.tiltAngle + '° · ' + ftin(+st.groundClearance) + ' above grade'], ['Table depth on the ground', ftin(pl.tableDepthIn)],
+          ['Modules, out to out', ftin(e1 - e0) + ' east-west × ' + ftin(pl.depthIn) + ' north-south'], ['Footprint', n(pl.footprintSqFt) + ' sq ft (' + n(pl.acres, 2) + ' acres)']];
+        if (d) rows.push(['Foundation', m.foundationText], ['Post', d.post.name]);
+        const a = Math.round(w * 0.44), mk = k => table(x0, y, [a, w - a], rows.slice(0, k), { title: 'ARRAY SUMMARY', size: 9.5, bold: [1] });
+        let k = rows.length; while (k > 0 && y + mk(k).h > schedY - 12) k--;
+        if (k > 0) s += mk(k).svg; } }
     s += northArrow(AX + 34, AY + 40) + scaleBar(AX + 10, schedY - 44, f);
     s += T(AX, AY + 4, 'ARRAY PLAN', { size: 15, weight: 800, fill: BLUE });
     s += table(AX, schedY, schedCols, schedRows, { title: 'ROW SCHEDULE', head: schedHead, size: 10 }).svg;

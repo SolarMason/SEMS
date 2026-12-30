@@ -406,3 +406,15 @@ test('S-3: every foundation type gets section notes, labelled forces, and the bu
     assert.match(s3, /PRELIMINARY/, ft);
   });
 });
+
+test('S-1: rows are labelled, the edges are named, and the array summary and north note are printed', () => {
+  const SH = require('../site/js/sems-sheets.js');
+  ['concrete-pier', 'driven-pile', 'ground-screw', 'ballast'].forEach(ft => {
+    const m = H.modelFrom(fresh({ foundationType: ft })), txt = SH.build(m).find(x => x.id === 'S-1').svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    m.plan.rows.forEach((r, i) => assert.ok(txt.indexOf('ROW ' + (i + 1)) > 0, ft + ': row ' + (i + 1) + ' labelled'));
+    assert.match(txt, /HIGH EDGE/, ft); assert.match(txt, /LOW EDGE \(SOUTH\)/, ft);
+    assert.match(txt, /ARRAY SUMMARY/, ft); assert.match(txt, /Modules, out to out/, ft); assert.match(txt, /Post W6x9/, ft + ': the whole summary fits');
+    assert.match(txt, /not a surveyed bearing/, ft); assert.match(txt, /PRELIMINARY/, ft);
+  });
+});
+
