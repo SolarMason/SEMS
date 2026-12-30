@@ -159,7 +159,7 @@ test('code register: every value has a citation, and a desk comparison never mak
   assert.deepEqual(list.filter(x => x.status === 'verified').map(x => x.id), ['sems-geom']);
   /* nothing was read from the publisher's own pages, and the file does not claim otherwise */
   assert.equal(list.filter(x => x.comparison.level === 'published').length, 0);
-  assert.equal(S.comparison('asce7-saffir').result, 'differs'); assert.equal(S.comparison('asce7-cn').result, 'partly');
+  assert.equal(S.comparison('asce7-saffir').result, 'agrees'); assert.equal(S.comparison('asce7-cn').result, 'agrees');
   /* a comparison lapses when the entry changes */
   const e = S.CODE_REGISTER['ibc-uplift'], was = S.SOURCE_CHECKS['ibc-uplift'];
   assert.equal(was.level, 'reproduction');
@@ -182,8 +182,8 @@ test('calculation: each step has a number and a reference, and the summary ties 
   assert.match(html, /HUMAN ENGINEER REVIEW REQUIRED/); assert.match(html, /Summary of checks/); assert.match(html, /Not verified by an engineer/); assert.match(html, /Compared with a reproduction of the published text: agrees/);
   assert.match(html, /Lateral-torsional buckling/);
   /* an odd post and a storm rating bring their own warnings */
-  assert.ok(S.design(Object.assign({}, d.input, { postType: 'round-pipe' })).warnings.some(w => /UNVERIFIED: confirm the pipe section/.test(w)));
-  assert.ok(S.design(Object.assign({}, d.input, { stormCat: '4' })).warnings.some(w => /differ by 1 mph/.test(w)));
+  assert.ok(S.design(Object.assign({}, d.input, { postType: 'round-pipe' })).warnings.some(w => /Pipe 3 STD.*UNVERIFIED by an engineer/.test(w)));
+  assert.ok(S.design(Object.assign({}, d.input, { stormCat: '4' })).warnings.some(w => /guide only\. UNVERIFIED by an engineer/.test(w)));
 });
 
 test('plan set: a calculation summary and code value trace sheet, and the notice on every sheet', () => {

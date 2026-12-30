@@ -27,7 +27,7 @@
     'asce7-cn': {
       cite: 'ASCE 7-16 Figure 27.3-4 (monoslope free roof, clear wind flow) with Eq. 27.3-2, p = qh G CN',
       title: 'Net pressure coefficients, monoslope free roof', status: 'unverified',
-      text: 'CNW on the windward half and CNL on the leeward half of the surface; load cases A and B; wind direction 0° and 180°. Positive acts toward the top surface. Linear interpolation between roof angles.',
+      text: 'CNW on the windward half and CNL on the leeward half of the surface; load cases A and B; wind direction 0° and 180°. Positive acts toward the top surface. Linear interpolation between 7.5° and 45°; below 7.5° the 0° coefficients are used (Note 3). The figure applies for 0.25 ≤ h/L ≤ 1.0.',
       note: 'ASCE 7-22 Section 29.4.5 adds a dedicated method for ground-mounted fixed-tilt arrays. This file does not implement it yet; where the adopted code is ASCE 7-22 the engineer must confirm this method is acceptable to the AHJ or substitute 29.4.5.',
       /* angle: { g0: {A:[CNW,CNL], B:[CNW,CNL]}, g180: {...} } */
       data: {
@@ -36,17 +36,17 @@
         15:   { g0: { A: [-0.9, -1.3], B: [-1.9, 0.0] },  g180: { A: [1.3, 1.6], B: [1.8, 0.6] } },
         22.5: { g0: { A: [-1.5, -1.6], B: [-2.4, -0.3] }, g180: { A: [1.7, 1.8], B: [2.2, 0.7] } },
         30:   { g0: { A: [-1.8, -1.8], B: [-2.5, -0.5] }, g180: { A: [2.1, 2.1], B: [2.6, 1.0] } },
-        37.5: { g0: { A: [-1.8, -1.8], B: [-2.4, -0.6] }, g180: { A: [2.1, 2.2], B: [2.5, 1.2] } },
+        37.5: { g0: { A: [-1.8, -1.8], B: [-2.4, -0.6] }, g180: { A: [2.1, 2.2], B: [2.7, 1.1] } },
         45:   { g0: { A: [-1.6, -1.8], B: [-2.3, -0.7] }, g180: { A: [2.2, 2.5], B: [2.6, 1.4] } }
       }
     },
-    'asce7-minwind': { cite: 'ASCE 7-16 Section 27.1.5', title: 'Minimum design wind load, open buildings', text: 'Not less than 16 psf on the area projected normal to the wind', data: 16, status: 'unverified' },
+    'asce7-minwind': { cite: 'ASCE 7-16 Section 27.1.5', title: 'Minimum design wind load, open buildings', text: 'Design wind force for open buildings not less than 16 psf multiplied by the area Af (Section 26.3: the area normal to the wind direction or projected on a plane normal to it)', data: 16, status: 'unverified' },
     'asce7-snow': { cite: 'ASCE 7-16 Eq. 7.3-1 and Section 7.4', title: 'Roof snow load', text: 'pf = 0.7 Ce Ct Is pg, with Ce = 1.0, Ct = 1.2 (unheated, open), Is = 1.0, Cs = 1.0 (no slope reduction taken)', data: { coefficient: 0.7, Ce: 1.0, Ct: 1.2, Is: 1.0, Cs: 1.0 }, status: 'unverified' },
-    'asce7-combos': { cite: 'ASCE 7-16 Section 2.4.1 (allowable stress design)', title: 'Load combinations', text: 'D + S;  D + 0.6W;  D + 0.75(0.6W) + 0.75S;  0.6D + 0.6W', data: { wind: 0.6, deadResisting: 0.6, combined: 0.75 }, status: 'unverified' },
+    'asce7-combos': { cite: 'ASCE 7-16 Section 2.4.1, combinations 3, 5, 6 and 7 (allowable stress design)', title: 'Load combinations', text: 'D + S (3);  D + 0.6W (5);  D + 0.75(0.6W) + 0.75S (6, live load zero);  0.6D + 0.6W (7)', data: { wind: 0.6, deadResisting: 0.6, combined: 0.75 }, status: 'unverified' },
     'asce7-saffir': {
       cite: 'ASCE 7-16 Commentary Table C26.5-2', title: 'Saffir-Simpson category and equivalent 3-second gust over land (Exposure C)', status: 'unverified',
-      text: 'Category 1: 81 to 105 mph; 2: 106 to 121; 3: 122 to 143; 4: 144 to 171; 5: 172 and above. Sustained 1-minute speeds over water: 74, 96, 111, 130 and 157 mph thresholds (NOAA Saffir-Simpson scale).',
-      data: { 1: [81, 105], 2: [106, 121], 3: [122, 143], 4: [144, 171], 5: [172, null] }
+      text: 'Category 1: 81 to 105 mph; 2: 106 to 121; 3: 122 to 142; 4: 143 to 172; 5: above 173. The commentary gives these as a guide only. Sustained 1-minute speeds over water: 74, 96, 111, 130 and 157 mph thresholds (NOAA Saffir-Simpson scale).',
+      data: { 1: [81, 105], 2: [106, 121], 3: [122, 142], 4: [143, 172], 5: [173, null] }
     },
     'ibc-lateral': { cite: 'IBC 2021 Section 1807.3.2.1, Eq. 18-1 (nonconstrained)', title: 'Embedded post depth for lateral load', text: 'd = 0.5A{1 + [1 + (4.36h/A)]^½},  A = 2.34P / (S1 b);  S1 = lateral bearing at one-third the embedment, d limited to 12 ft for S1', data: { a: 2.34, k: 4.36, maxDepthFt: 12 }, status: 'unverified' },
     'ibc-soil': { cite: 'IBC 2021 Table 1806.2', title: 'Presumptive load-bearing values', status: 'unverified',
@@ -62,15 +62,17 @@
     'aisc-flex': { cite: 'AISC 360-16 Section F2 (allowable stress design, Ω = 1.67)', title: 'Post bending', text: 'Allowable bending stress taken as 0.6 Fy on the elastic section modulus (equal to Fy Sx / 1.67)', data: { fraction: 0.6, omega: 1.67 },
       note: 'Section F2.2 (lateral-torsional buckling) lowers the bending strength when the unbraced length of the post is longer than Lp, and Section F3 lowers it for a flange that is not compact. Neither is applied here. The engineer must confirm the post against F2.2 and F3 for its unbraced height.', status: 'unverified' },
     'aisc-shapes': { cite: 'AISC Steel Construction Manual, 15th ed., Table 1-1', title: 'Post section properties', text: 'Depth, flange width, elastic section modulus Sx and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi',
-      note: 'W6x9 and W6x15 have flanges that are not compact at Fy = 50 ksi (AISC 360-16, user note to Section F2). The 3 in pipe offered as a post is not from this table and is unverified.', status: 'unverified' },
+      note: 'W6x9 and W6x15 have flanges that are not compact at Fy = 50 ksi (AISC 360-16, user note to Section F2). The 3 in pipe is Pipe 3 STD (Table 1-14, ASTM A53 Grade B, Fy = 35 ksi): 7.58 lb/ft, I = 2.85 in4, S = 1.63 in3 on the design wall of 0.93 times nominal (AISC 360-16 Section B4.2).', status: 'unverified' },
     'mech-beam': { cite: 'Statics of a simply supported beam under uniform load', title: 'Bending in a rail', text: 'M = w L² / 8, with w the load per foot of rail and L the span between its supports. Bending stress = M / S.', status: 'unverified' },
     'aisc-bolt': { cite: 'AISC 360-16 Table J3.2 and Section J3.6 (allowable stress design, Ω = 2.00)', title: 'Bolt shear', text: 'Allowable shear per shear plane = Fnv Ab / Ω. Nominal shear stress Fnv, threads in the shear plane: A307 27 ksi; Group A (A325) 54 ksi; Group B (A490) 68 ksi.', data: { A307: 27, A325: 54, A490: 68, omega: 2 }, status: 'unverified' },
-    'aci-plain': { cite: 'ACI 318-19 Section 14.5.2.1 and Table 21.2.1 (structural plain concrete)', title: 'Bending strength of unreinforced concrete', text: 'φMn = φ × 5 λ √f′c × Sm, with φ = 0.60, λ = 1.0 for normal-weight concrete and Sm the elastic section modulus.', data: { phi: 0.6, coefficient: 5 }, status: 'unverified' },
+    'aci-plain': { cite: 'ACI 318-19 Section 14.5.2.1 and Table 21.2.1 (structural plain concrete)', title: 'Bending strength of unreinforced concrete', text: 'φMn = φ × 5 λ √f′c × Sm, with φ = 0.60, λ = 1.0 for normal-weight concrete and Sm the elastic section modulus.', data: { phi: 0.6, coefficient: 5 }, status: 'unverified',
+      note: 'Not applied here: the second limit of Section 14.5.2.1, 0.85 f′c Sm at the compression face, and Section 14.5.1.7, which takes the thickness of concrete cast against soil as 2 in less than specified.' },
     'aci-minsteel': { cite: 'ACI 318-19 Section 24.4.3.2', title: 'Minimum shrinkage and temperature steel', text: 'Area of deformed bars not less than 0.0018 × gross concrete area, each direction.', data: 0.0018, status: 'unverified' },
     'astm-bars': { cite: 'ASTM A615, nominal bar areas; ACI 318-19 Section 24.4.3.3 for the 18 in spacing limit', title: 'Reinforcing bar sizes', text: 'Bar area: #4 = 0.20 sq in, #5 = 0.31 sq in, #6 = 0.44 sq in. Bars spaced not more than 18 in apart.', data: { '#4': 0.20, '#5': 0.31, '#6': 0.44, maxSpacingIn: 18 }, status: 'unverified' },
     'asce7-lrfd': { cite: 'ASCE 7-16 Section 2.3.1 (strength design)', title: 'Service to strength factor for the block', text: 'Soil pressure from the allowable-stress combinations is multiplied by 1.6 to reach strength level (a single factor).', data: 1.6,
       note: 'Wind at strength level is 1.0W against 0.6W in allowable stress design, a ratio of 1.67, so 1.6 is slightly low where wind governs the soil pressure and high where dead load governs. The engineer should confirm the factor for the governing case.', status: 'unverified' },
-    'asce7-seismic': { cite: 'ASCE 7-16 Sections 12.8.1.1 and 15.4, Table 15.4-2, Table 1.5-2', title: 'Seismic base shear', text: 'V = Cs W with Cs = SDS Ie / R. Nonbuilding structure not similar to buildings, all other self-supporting structures: R = 1.25. Importance factor Ie = 1.00 (Risk Category I and II), 1.25 (III), 1.50 (IV). Allowable stress design uses 0.7 E.', data: { R: 1.25, Ie: { I: 1, II: 1, III: 1.25, IV: 1.5 }, asd: 0.7 }, status: 'unverified' },
+    'asce7-seismic': { cite: 'ASCE 7-16 Section 12.8.1.1 (Eq. 12.8-2), Section 15.4.1 (Eq. 15.4-1), Table 15.4-2, Table 1.5-2, Section 2.4.5', title: 'Seismic base shear', text: 'V = Cs W with Cs = SDS Ie / R, not less than 0.044 SDS Ie and not less than 0.03. Nonbuilding structure not similar to buildings, all other self-supporting structures: R = 1.25. Importance factor Ie = 1.00 (Risk Category I and II), 1.25 (III), 1.50 (IV). Allowable stress design uses 0.7 E.', data: { R: 1.25, Ie: { I: 1, II: 1, III: 1.25, IV: 1.5 }, asd: 0.7, minFactor: 0.044, minCs: 0.03 }, status: 'unverified',
+      note: 'Not applied here: Eq. 15.4-2 (Cs not less than 0.8 S1 / (R/Ie) where S1 is 0.6 g or more; S1 is not an input), the vertical seismic effect Ev, and the 50 ft height limit of this row in Seismic Design Categories D to F. Published ground-mount calculations also use R = 1.25 from the cantilever column row of Table 12.2-1, and R = 2 under ASCE 7-22; 1.25 gives the largest force of these.' },
     'mech-cantilever': { cite: 'Statics of a cantilever', title: 'Sway of the post top', text: 'Deflection = P h³ / (3 E I) + M h² / (2 E I), post taken as fixed at grade, E = 29,000 ksi for steel.', data: { E: 29000 }, status: 'unverified' },
     'mech-brace': { cite: 'Statics of the brace triangle', title: 'Force in the diagonal brace', text: 'Brace force = moment about the pivot / perpendicular distance from the pivot to the brace. The brace (45 in) meets the post and the frame at equal distances from the pivot.', status: 'unverified' },
     'code-editions': { cite: 'Adopted building codes and the ASCE 7 edition each references', title: 'Code edition by jurisdiction', text: 'IBC 2018 and IBC 2021 reference ASCE 7-16. IBC 2024 references ASCE 7-22. Florida Building Code 8th Edition (2023) references ASCE 7-22. Puerto Rico Building Code 2018 is based on IBC 2018 and references ASCE 7-16.', data: { 'IBC-2018': '7-16', 'IBC-2021': '7-16', 'IBC-2024': '7-22', 'FBC-2023': '7-22', 'PRBC-2018': '7-16' }, status: 'unverified' },
@@ -102,7 +104,7 @@
      An engineer who has compared an entry with the published standard can sign it off (on the Admin page).
      A sign-off carries a fingerprint of exactly what was reviewed. If the entry's wording or numbers change,
      or the calculation revision below is raised, the fingerprint no longer matches and the sign-off lapses. */
-  const CALC_REVISION = '2026-12-29';      /* raise whenever the calculation logic changes: every sign-off must then be repeated */
+  const CALC_REVISION = '2026-12-29b';      /* raise whenever the calculation logic changes: every sign-off must then be repeated */
   let SIGNOFFS = {};
   function fnv(str, seed) { let h = seed >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
   function fingerprint(id) {
@@ -122,15 +124,15 @@
   const CHECK_BY = 'Desk comparison by Claude (AI). Not an engineer\'s check.', CHECK_ON = '2026-12-29';
   /* id: [level, result, source read, note, hash of the wording and numbers that were compared] */
   const SOURCE_CHECKS_DATA = {
-    'asce7-vel': ['secondary', 'agrees', 'ASCE Northeast Texas Branch slides "Changes in Wind Design with ASCE 7-16", p. 18; SkyCiv technical note on ASCE 7-16 solar panel wind load', '', 'ac7ef3da'],
-    'asce7-kz': ['secondary', 'partly', 'Stamped ground-mount calculation packages (Vector Structural Engineering for SunModo; Taylor & Syfan for K2) quote 0.57 for Exposure B and 0.85 for C', 'Exposure D = 1.03 was not found quoted anywhere; it matches the Kz formula with the Exposure D constants.', 'b416da0a'],
-    'asce7-kd': ['secondary', 'agrees', 'SkyCiv technical notes and stamped ground-mount calculation packages citing Table 26.6-1', 'Confirmed as the value for main wind force resisting systems. The table row for this type of structure was not read.', '6046854c'],
-    'asce7-g': ['secondary', 'agrees', 'SkyCiv technical notes citing Section 26.11.1', '', '5357800a'],
-    'asce7-cn': ['secondary', 'partly', 'Stamped ground-mount calculation packages (Vector Structural Engineering for SunModo, tilts 5 to 35 degrees; Taylor & Syfan for K2) and a SkyCiv technical note, all citing Figure 27.3-4', 'Rows 0, 15 and 30 degrees agree. 22.5 degrees agrees by interpolation at 20 degrees. At 35 degrees two packages show wind 180 degrees, case B, CNW = 2.7 and case A, CNL = 2.1, where this table interpolates to 2.53 and 2.17: the 37.5 degree row for wind 180 degrees is UNRESOLVED. Rows 7.5 and 45 degrees were not found in any source.', '4b9001bf'],
-    'asce7-minwind': ['secondary', 'agrees', 'New York City Building Code 2022 Section 1609.1.3, which gives the same rule in its own words; stamped calculation packages apply a 16 psf minimum', 'The wording of ASCE 7-16 Section 27.1.5 itself was not read.', 'c6d33df2'],
-    'asce7-snow': ['secondary', 'agrees', 'Stamped ground-mount calculation packages citing Eq. 7.3-1 and Table 7.3-2 (Ct = 1.2); STRUCTURE magazine on thermal factors', 'The packages use Is = 0.8 for Risk Category I; this file uses 1.0 for every risk category.', '3e3d38a3'],
-    'asce7-combos': ['secondary', 'agrees', 'New York City Building Code 2022 Section 1605.3.1 (same combinations with added terms); load combinations in a stamped calculation package', 'The wording of ASCE 7-16 Section 2.4.1 itself was not read.', '767254fd'],
-    'asce7-saffir': ['secondary', 'differs', 'Pan American Health Organization, "Design Wind Speed Maps for the Caribbean", which reproduces the table and attributes it to ASCE 7-16', 'That source gives gusts over land of 122 to 142 mph for Category 3, 143 to 172 for Category 4 and above 173 for Category 5. This file has 122 to 143, 144 to 171 and 172 and above. UNRESOLVED: one secondary source; the published table was not read. The storm floors for Categories 3, 4 and 5 may be 1 mph off.', 'a7918b6a'],
+    'asce7-vel': ['reproduction', 'agrees', 'ASCE/SEI 7-16, first printing, printed page 268, read in a full-text copy of the standard on archive.org (a user upload, not the publisher\'s site; cite the standard, not the copy). Errata were not checked.', '', 'ac7ef3da'],
+    'asce7-kz': ['reproduction', 'agrees', 'ASCE/SEI 7-16, first printing, printed page 268, read in a full-text copy of the standard on archive.org (a user upload, not the publisher\'s site; cite the standard, not the copy). Errata were not checked.', 'Exposure B 0.57, C 0.85, D 1.03 for 0 to 15 ft all read. The 0.70 in the Exposure B cell applies to Chapter 28 only.', 'b416da0a'],
+    'asce7-kd': ['reproduction', 'agrees', 'ASCE/SEI 7-16, first printing, printed page 266, read in a full-text copy of the standard on archive.org (a user upload, not the publisher\'s site; cite the standard, not the copy). Errata were not checked.', 'The table has no row for ground-mounted solar or free roofs. Buildings, main wind force resisting system = 0.85, and every other row that could be argued (freestanding walls and signs, open frames) is also 0.85.', '6046854c'],
+    'asce7-g': ['reproduction', 'agrees', 'ASCE/SEI 7-16, first printing, printed page 269, read in a full-text copy of the standard on archive.org (a user upload, not the publisher\'s site; cite the standard, not the copy). Errata were not checked.', '', '5357800a'],
+    'asce7-cn': ['reproduction', 'agrees', 'ASCE/SEI 7-16, first printing, printed page 279, read in a full-text copy of the standard on archive.org (a user upload, not the publisher\'s site; cite the standard, not the copy). Errata were not checked. The page image of Figure 27.3-4 was also read.', 'All seven rows read. One value in this file was WRONG and has been corrected: 37.5 degrees, wind 180 degrees, case B was CNW 2.5, CNL 1.2 and is 2.7, 1.1 as printed. The rule for angles below 7.5 degrees (use the 0 degree row) is now applied. The limit 0.25 to 1.0 on h/L is not checked by this file.', '781b78df'],
+    'asce7-minwind': ['reproduction', 'agrees', 'ASCE/SEI 7-16, first printing, printed page 273 and 247, read in a full-text copy of the standard on archive.org (a user upload, not the publisher\'s site; cite the standard, not the copy). Errata were not checked.', 'Section 29.7 gives the same minimum for other structures.', '4c01fdb1'],
+    'asce7-snow': ['reproduction', 'agrees', 'ASCE/SEI 7-16, first printing, printed page 51 and 58, read in a full-text copy of the standard on archive.org (a user upload, not the publisher\'s site; cite the standard, not the copy). Errata were not checked.', 'Table 1.5-2 gives Is = 0.80 for Risk Category I, 1.10 for III and 1.20 for IV; this file uses 1.0 for every risk category. Table 7.3-1 gives Ce from 0.7 to 1.2 by exposure; this file uses 1.0.', '3e3d38a3'],
+    'asce7-combos': ['reproduction', 'agrees', 'ASCE/SEI 7-16, first printing, printed page 8, read in a full-text copy of the standard on archive.org (a user upload, not the publisher\'s site; cite the standard, not the copy). Errata were not checked.', 'Combination 6 in the standard also carries 0.75L; live load is zero here. Seismic combinations are in Section 2.4.5.', '59334e66'],
+    'asce7-saffir': ['reproduction', 'agrees', 'ASCE/SEI 7-16, first printing, printed page 736 (Commentary Table C26.5-2), read in a full-text copy of the standard on archive.org (a user upload, not the publisher\'s site; cite the standard, not the copy). Errata were not checked. Sustained speeds: NOAA National Hurricane Center, nhc.noaa.gov/aboutsshws.php.', 'This file had 122 to 143, 144 to 171 and 172 and above, which is not the ASCE 7-16 table. Corrected to 122 to 142, 143 to 172 and above 173 as printed. The Florida code references ASCE 7-22, whose table was not read.', '320bc58b'],
     'ibc-lateral': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1807.3.2.1 and Equation 18-1', '', '4d548336'],
     'ibc-soil': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Table 1806.2', 'Section 1806.3.3, not used here, allows the lateral value to rise with depth up to 15 times the tabular value.', '79aa6d8e'],
     'ibc-pole2x': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1806.3.4', '', 'fa69172e'],
@@ -139,15 +141,15 @@
     'ibc-frost': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1809.5', 'The section also allows ASCE 32 construction or bearing on solid rock.', '1b06fe54'],
     'stab-0.6d': ['secondary', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1605.1.1 for stability; New York City Building Code 2022 Section 1605.3.1 for the combination', '', '4eeccbee'],
     'aisc-flex': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Sections F1 and F2, pages 16.1-46 to 16.1-48', 'Omega = 1.67 and Mn = Fy Zx agree. Sections F2.2 and F3 limit the strength further and are not applied in this file.', 'db46dc5a'],
-    'aisc-shapes': ['secondary', 'agrees', 'Gerdau Product Handbook V1.2, p. 19; Steel Dynamics Product Catalog, pp. 6-7', 'd, bf, Ix, Sx and Sy of the four W shapes agree. The AISC Shapes Database was not read. The 3 in pipe was not compared and does not match a standard-weight pipe.', '6bc50f8a'],
+    'aisc-shapes': ['reproduction', 'agrees', 'AISC Shapes Database v15.0 (the AISC spreadsheet, read from a web archive snapshot of aisc.org); ANSI/AISC 360-16 user note to Section F3 and Table B4.1b', 'd, bf, Ix, Sx and Sy of the four W shapes agree. The 3 in pipe was WRONG in this file (I = 3.52, S = 2.01, which is no standard pipe and about 23 percent above Pipe 3 STD) and has been corrected to Pipe 3 STD: I = 2.85, S = 1.63. W6x9 and W6x15 are listed with flanges that are not compact at 50 ksi. The printed Manual tables were not read.', '6bc50f8a'],
     'aisc-bolt': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Table J3.2, page 16.1-129, and Section J3.6, page 16.1-131', '', '4b532e8a'],
-    'aci-plain': ['secondary', 'partly', 'STRUCTURE magazine, citing ACI 318-14 Equation 14.5.2.1a', 'The 5 times root f\'c strength and the 0.6 factor agree under the 318-14 numbering. ACI 318-19 itself was not read.', '1d4909c4'],
-    'aci-minsteel': ['secondary', 'agrees', 'ideCAD design guide citing ACI 318-19 Section 24.4.3.2', '', '4a9d61e7'],
+    'aci-plain': ['reproduction', 'partly', 'ACI 318M-19 (SI edition) excerpt, Section 14.5.2.1; the inch-pound form of the equation was read only on a secondary site', 'The equation agrees. The 0.60 factor of Table 21.2.1 was NOT read in the standard. The 0.85 f′c Sm limit and Section 14.5.1.7 (thickness 2 in less for concrete cast against soil) are not applied by this file.', '1d4909c4'],
+    'aci-minsteel': ['secondary', 'agrees', 'American Concrete Institute presentation on ACI 318-19 ("318-19: Ratio not less than 0.0018"); StructurePoint summary of changes quoting Section 24.4.3.2', 'In 318-19 this is a sentence in Section 24.4.3.2, not a table.', '4a9d61e7'],
     'astm-bars': ['secondary', 'agrees', 'Engineering ToolBox bar table; ideCAD design guide for the 18 in spacing', 'The values agree. ASTM A615 and the ACI section number were not read.', '81aeb6b4'],
     'asce7-lrfd': ['secondary', 'partly', 'Strength and allowable-stress combinations as reproduced in the New York City Building Code 2022 Sections 1605.2 and 1605.3.1', 'The combinations give 1.0W against 0.6W, a ratio of 1.67. The single factor of 1.6 is a simplification made in this file, not a code value.', '6d4d4324'],
-    'asce7-seismic': ['secondary', 'partly', 'ideCAD design guide for Table 1.5-2; San Jose State University course notes for the base shear; New York City Building Code 2022 for 0.7E', 'The importance factors and 0.7E agree. R = 1.25 from Table 15.4-2 was NOT FOUND in any source read.', 'eda2c116'],
+    'asce7-seismic': ['reproduction', 'partly', 'ASCE/SEI 7-16, first printing, printed page 5, 9, 101, 147 and 148, read in a full-text copy of the standard on archive.org (a user upload, not the publisher\'s site; cite the standard, not the copy). Errata were not checked.', 'R = 1.25, the importance factors, Eq. 12.8-2, the minimum of Eq. 15.4-1 with the 0.03 floor, and 0.7 Eh agree as read; the minimum was missing from this file and has been added. Not applied: Eq. 15.4-2 for S1 of 0.6 g or more, the vertical effect Ev, and the 50 ft height limit of the row.', 'd27cb452'],
     'mech-cantilever': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Symbols, page 16.1-xxvii (E = 29,000 ksi)', 'The deflection formula is statics and was not compared.', '05999202'],
-    'code-editions': ['reproduction', 'partly', 'UpCodes reproductions of Chapter 35 of IBC 2018, 2021 and 2024 and of the Florida Building Code 8th Edition (2023)', 'IBC 2021 references ASCE 7-16 with Supplement 1. The Puerto Rico Building Code 2018 was not compared.', '3333722a']
+    'code-editions': ['reproduction', 'agrees', 'UpCodes reproductions of Chapter 35 of IBC 2018 and 2021 (Wyoming adoption), IBC 2024 (GSA), the Florida Building Code 8th Edition (2023) and the Puerto Rico Building Code 2018', 'IBC 2021 references ASCE 7-16 with Supplement 1; IBC 2018 and the Puerto Rico code reference ASCE 7-16.', '3333722a']
   };
   function compared(id) { const e = CODE_REGISTER[id], src = [e.cite, e.text, JSON.stringify(e.data === undefined ? null : e.data)].join('|'); return fnv(src, 2166136261); }
   Object.keys(SOURCE_CHECKS_DATA).forEach(id => { const c = SOURCE_CHECKS_DATA[id]; if (!CODE_REGISTER[id]) return; SOURCE_CHECKS[id] = compared(id) === c[4] ? { level: c[0], result: c[1], source: c[2], note: c[3], by: CHECK_BY, on: CHECK_ON } : { level: 'none', result: 'not-compared', source: '', note: 'An earlier comparison no longer applies: the entry has changed since.', by: '', on: '' }; });
@@ -205,7 +207,7 @@
     'w6x12': { name: 'W6x12', d: 6.03, bf: 4.00, Sx: 7.31, Sy: 1.50, Ix: 22.1, wt: 12, Fy: 50 },
     'w6x15': { name: 'W6x15', d: 5.99, bf: 5.99, Sx: 9.72, Sy: 3.11, Ix: 29.1, wt: 15, Fy: 50 },
     'w8x18': { name: 'W8x18', d: 8.14, bf: 5.25, Sx: 15.2, Sy: 3.04, Ix: 61.9, wt: 18, Fy: 50 },
-    'round-pipe': { name: '3 in pipe', d: 3.5, bf: 3.5, Sx: 2.01, Sy: 2.01, Ix: 3.52, wt: 7.58, Fy: 35 }
+    'round-pipe': { name: '3 in pipe', d: 3.5, bf: 3.5, Sx: 1.63, Sy: 1.63, Ix: 2.85, wt: 7.58, Fy: 35 }
   };
   const FOUNDATIONS = {
     'concrete-pier': { label: 'Concrete pier, post cast in', calc: true },
@@ -221,7 +223,8 @@
     for (let i = 1; i < keys.length; i++) if (x <= keys[i]) return { lo: keys[i - 1], hi: keys[i], t: (x - keys[i - 1]) / (keys[i] - keys[i - 1]) };
   };
   function cnFor(tiltDeg) {
-    const d = CODE_REGISTER['asce7-cn'].data, k = interp(d, tiltDeg), mix = (a, b) => a + (b - a) * k.t, out = [];
+    /* Figure 27.3-4 Note 3: interpolate between 7.5° and 45°; below 7.5° use the 0° row */
+    const d = CODE_REGISTER['asce7-cn'].data, k = tiltDeg < 7.5 ? { lo: 0, hi: 0, t: 0 } : interp(d, tiltDeg), mix = (a, b) => a + (b - a) * k.t, out = [];
     ['g0', 'g180'].forEach(g => ['A', 'B'].forEach(c => {
       const lo = d[k.lo][g][c], hi = d[k.hi][g][c];
       out.push({ dir: g === 'g0' ? 0 : 180, lc: c, cnw: +mix(lo[0], hi[0]).toFixed(3), cnl: +mix(lo[1], hi[1]).toFixed(3) });
@@ -233,7 +236,7 @@
   function stormFloor(cat) {
     const d = CODE_REGISTER['asce7-saffir'].data; cat = +cat;
     if (!(cat >= 1 && cat <= 5)) return null;
-    return cat === 5 ? { mph: d[5][0], open: true } : { mph: d[cat + 1][0] - 1, open: false };
+    return cat === 5 ? { mph: d[5][0], open: true } : { mph: d[cat][1], open: false };
   }
 
   /* ───────── the design ─────────
@@ -265,7 +268,7 @@
     if (floor) {
       V = Math.max(Vahj, floor.mph);
       step('Criteria', 'Storm rating floor, Category ' + input.stormCat, floor.open ? 'lowest Category 5 gust over land (no upper limit)' : 'highest gust over land in the category', 'Category ' + input.stormCat, floor.mph, 'mph', 'asce7-saffir');
-      warn.push('The storm category wind speeds in this file differ by 1 mph from a secondary source for Categories 3, 4 and 5 and have not been checked against the published table (ASCE 7-16 Table C26.5-2). UNVERIFIED: confirm the storm floor of ' + floor.mph + ' mph.');
+      warn.push('The storm category wind speeds are those of ASCE 7-16 Commentary Table C26.5-2, which the commentary gives as a guide only. UNVERIFIED by an engineer: confirm the storm floor of ' + floor.mph + ' mph.');
       if (floor.open) warn.push('Category 5 has no upper wind speed. ' + floor.mph + ' mph is only the bottom of the category; choose the project target speed with the owner and the AHJ and enter it as the wind speed.');
     }
     step('Criteria', 'Design wind speed, 3-second gust', floor ? 'larger of the AHJ speed and the storm floor' : 'AHJ / ASCE Hazard Tool value for Risk Category ' + (input.riskCategory || 'II'), floor ? 'max(' + Vahj + ', ' + floor.mph + ')' : String(Vahj), V, 'mph', 'asce7-vel');
@@ -322,10 +325,11 @@
     step('Criteria', 'Adopted code', code.label, 'references ASCE ' + code.asce, code.matches ? 'ASCE 7-16 tables apply' : 'calculated with ASCE 7-16 tables', '', 'code-editions');
     if (!code.matches) warn.push(code.label + ' references ASCE ' + code.asce + ', which has its own provisions for ground-mounted solar. This package is calculated with the ASCE 7-16 tables; the engineer must confirm every wind, snow and seismic value against ASCE ' + code.asce + '.');
     /* seismic, both directions: the table and its dead load ride on the post top */
-    const sq = CODE_REGISTER['asce7-seismic'].data, sds = Math.max(0, +input.sds || 0), Ie = sq.Ie[input.riskCategory] || 1, Cs = sds * Ie / sq.R, Eq = Cs * D;
+    const sq = CODE_REGISTER['asce7-seismic'].data, sds = Math.max(0, +input.sds || 0), Ie = sq.Ie[input.riskCategory] || 1, CsEq = sds * Ie / sq.R, CsMin = sds > 0 ? Math.max(sq.minFactor * sds * Ie, sq.minCs) : 0, Cs = Math.max(CsEq, CsMin), Eq = Cs * D;
     const seismic = { sds: sds, Ie: Ie, R: sq.R, Cs: Cs, E: Eq, asd: sq.asd * Eq, governs: false };
     if (sds > 0) {
-      step('Seismic', 'Seismic coefficient Cs', 'SDS Ie / R', sds + ' × ' + Ie + ' / ' + sq.R, r(Cs, 3), '', 'asce7-seismic');
+      step('Seismic', 'Seismic coefficient Cs', 'SDS Ie / R', sds + ' × ' + Ie + ' / ' + sq.R, r(CsEq, 3), '', 'asce7-seismic');
+      step('Seismic', 'Cs, not less than the minimum', 'larger of Cs, 0.044 SDS Ie and 0.03', 'max(' + r(CsEq, 3) + ', ' + r(sq.minFactor * sds * Ie, 3) + ', ' + sq.minCs + ')', r(Cs, 3), '', 'asce7-seismic');
       step('Seismic', 'Seismic force on a post', 'Cs × dead load', r(Cs, 3) + ' × ' + r(D, 0), r(Eq, 0), 'lb', 'asce7-seismic');
       step('Seismic', 'Design seismic force', '0.7 E', '0.7 × ' + r(Eq, 0), r(seismic.asd, 0), 'lb', 'asce7-seismic');
       if (seismic.asd > comb.lateral) {
@@ -532,7 +536,7 @@
     const postOptions = Object.keys(POSTS).map(k => ({ id: k, name: POSTS[k].name, wt: POSTS[k].wt, u: comb.moment * 12 / POSTS[k].Sx / (fFlex * POSTS[k].Fy * 1000), uAlong: Mlong * 12 / POSTS[k].Sy / (fFlex * POSTS[k].Fy * 1000) })).sort((a, b) => a.wt - b.wt);
 
     const register = [...used].map((id, i) => Object.assign({ id: id, ref: i + 1 }, CODE_REGISTER[id], { verifiedBy: undefined, verifiedOn: undefined }, effective(id), { usedIn: steps.filter(x => x.cite === id).map(x => x.n) }));
-    if ((input.postType || 'w6x9') === 'round-pipe') warn.push('The 3 in pipe in this file (Sx 2.01 in³, Ix 3.52 in⁴, 7.58 lb/ft, Fy 35 ksi) is not a section in the AISC Manual: 7.58 lb/ft is a standard-weight 3 in pipe, whose published properties are lower. UNVERIFIED: confirm the pipe section and its properties with the supplier before relying on the post check.');
+    if ((input.postType || 'w6x9') === 'round-pipe') warn.push('The 3 in pipe is taken as Pipe 3 STD, ASTM A53 Grade B (S = 1.63 in³, I = 2.85 in⁴, 7.58 lb/ft, Fy 35 ksi; AISC Manual Table 1-14). SEMS has no cut sheet for a pipe post: confirm the product before use. UNVERIFIED by an engineer.');
     const unverified = register.filter(x => x.status !== 'verified');
     return {
       input: input, V: V, Vahj: Vahj, stormFloor: floor, qh: qh, cases: cases, geometry: { spacingFt: spacingFt, slopeFt: slopeFt, pivotFt: pivotFt, topFt: topFt, areaSf: area },
@@ -622,5 +626,5 @@
     return h;
   }
 
-  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, FOUNDATIONS: FOUNDATIONS, CALC_REVISION: CALC_REVISION, CODES: CODES, pickBars: pickBars, fingerprint: fingerprint, setSignoffs: setSignoffs, effective: effective, registerList: registerList, design: design, summary: summary, comparison: comparison, comparisonText: comparisonText, SOURCE_CHECKS: SOURCE_CHECKS, NOT_CHECKED: NOT_CHECKED, statement: statement, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
+  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, FOUNDATIONS: FOUNDATIONS, CALC_REVISION: CALC_REVISION, CODES: CODES, pickBars: pickBars, fingerprint: fingerprint, setSignoffs: setSignoffs, effective: effective, registerList: registerList, design: design, summary: summary, comparison: comparison, comparisonText: comparisonText, _compared: compared, SOURCE_CHECKS: SOURCE_CHECKS, NOT_CHECKED: NOT_CHECKED, statement: statement, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
 });

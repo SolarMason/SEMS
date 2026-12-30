@@ -7,7 +7,7 @@
     "producer": {
       "system": "SEMS",
       "tool": "SEMS Array Configurator",
-      "version": "calc 2026-12-29"
+      "version": "calc 2026-12-29b"
     },
     "direction": "structural-to-electrical",
     "status": "preliminary",
@@ -475,7 +475,7 @@
   "structuralCalcs": {
     "preliminary": true,
     "engineerReviewRequired": true,
-    "calcRevision": "2026-12-29",
+    "calcRevision": "2026-12-29b",
     "statement": "PRELIMINARY. NOT FOR CONSTRUCTION OR PERMIT. HUMAN ENGINEER REVIEW REQUIRED: code values in this calculation have not been verified by an engineer against the published standards.",
     "adoptedCode": {
       "id": "IBC-2021",
@@ -662,10 +662,10 @@
           4,
           5,
           19,
-          42,
-          44,
-          47,
-          57
+          43,
+          45,
+          48,
+          58
         ]
       },
       {
@@ -677,9 +677,9 @@
         "verifiedBy": null,
         "verifiedOn": null,
         "comparison": {
-          "level": "secondary",
+          "level": "reproduction",
           "result": "agrees",
-          "source": "ASCE Northeast Texas Branch slides \"Changes in Wind Design with ASCE 7-16\", p. 18; SkyCiv technical note on ASCE 7-16 solar panel wind load",
+          "source": "ASCE/SEI 7-16, first printing, printed page 268, read in a full-text copy of the standard on archive.org (a user upload, not the publisher's site; cite the standard, not the copy). Errata were not checked.",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
           "note": ""
@@ -698,12 +698,12 @@
         "verifiedBy": null,
         "verifiedOn": null,
         "comparison": {
-          "level": "secondary",
-          "result": "partly",
-          "source": "Stamped ground-mount calculation packages (Vector Structural Engineering for SunModo; Taylor & Syfan for K2) quote 0.57 for Exposure B and 0.85 for C",
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "ASCE/SEI 7-16, first printing, printed page 268, read in a full-text copy of the standard on archive.org (a user upload, not the publisher's site; cite the standard, not the copy). Errata were not checked.",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
-          "note": "Exposure D = 1.03 was not found quoted anywhere; it matches the Kz formula with the Exposure D constants."
+          "note": "Exposure B 0.57, C 0.85, D 1.03 for 0 to 15 ft all read. The 0.70 in the Exposure B cell applies to Chapter 28 only."
         },
         "usedIn": [
           7
@@ -718,12 +718,12 @@
         "verifiedBy": null,
         "verifiedOn": null,
         "comparison": {
-          "level": "secondary",
+          "level": "reproduction",
           "result": "agrees",
-          "source": "SkyCiv technical notes and stamped ground-mount calculation packages citing Table 26.6-1",
+          "source": "ASCE/SEI 7-16, first printing, printed page 266, read in a full-text copy of the standard on archive.org (a user upload, not the publisher's site; cite the standard, not the copy). Errata were not checked.",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
-          "note": "Confirmed as the value for main wind force resisting systems. The table row for this type of structure was not read."
+          "note": "The table has no row for ground-mounted solar or free roofs. Buildings, main wind force resisting system = 0.85, and every other row that could be argued (freestanding walls and signs, open frames) is also 0.85."
         },
         "usedIn": [
           8
@@ -738,9 +738,9 @@
         "verifiedBy": null,
         "verifiedOn": null,
         "comparison": {
-          "level": "secondary",
+          "level": "reproduction",
           "result": "agrees",
-          "source": "SkyCiv technical notes citing Section 26.11.1",
+          "source": "ASCE/SEI 7-16, first printing, printed page 269, read in a full-text copy of the standard on archive.org (a user upload, not the publisher's site; cite the standard, not the copy). Errata were not checked.",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
           "note": ""
@@ -753,17 +753,17 @@
         "id": "asce7-cn",
         "cite": "ASCE 7-16 Figure 27.3-4 (monoslope free roof, clear wind flow) with Eq. 27.3-2, p = qh G CN",
         "title": "Net pressure coefficients, monoslope free roof",
-        "text": "CNW on the windward half and CNL on the leeward half of the surface; load cases A and B; wind direction 0° and 180°. Positive acts toward the top surface. Linear interpolation between roof angles. ASCE 7-22 Section 29.4.5 adds a dedicated method for ground-mounted fixed-tilt arrays. This file does not implement it yet; where the adopted code is ASCE 7-22 the engineer must confirm this method is acceptable to the AHJ or substitute 29.4.5.",
+        "text": "CNW on the windward half and CNL on the leeward half of the surface; load cases A and B; wind direction 0° and 180°. Positive acts toward the top surface. Linear interpolation between 7.5° and 45°; below 7.5° the 0° coefficients are used (Note 3). The figure applies for 0.25 ≤ h/L ≤ 1.0. ASCE 7-22 Section 29.4.5 adds a dedicated method for ground-mounted fixed-tilt arrays. This file does not implement it yet; where the adopted code is ASCE 7-22 the engineer must confirm this method is acceptable to the AHJ or substitute 29.4.5.",
         "status": "unverified",
         "verifiedBy": null,
         "verifiedOn": null,
         "comparison": {
-          "level": "secondary",
-          "result": "partly",
-          "source": "Stamped ground-mount calculation packages (Vector Structural Engineering for SunModo, tilts 5 to 35 degrees; Taylor & Syfan for K2) and a SkyCiv technical note, all citing Figure 27.3-4",
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "ASCE/SEI 7-16, first printing, printed page 279, read in a full-text copy of the standard on archive.org (a user upload, not the publisher's site; cite the standard, not the copy). Errata were not checked. The page image of Figure 27.3-4 was also read.",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
-          "note": "Rows 0, 15 and 30 degrees agree. 22.5 degrees agrees by interpolation at 20 degrees. At 35 degrees two packages show wind 180 degrees, case B, CNW = 2.7 and case A, CNL = 2.1, where this table interpolates to 2.53 and 2.17: the 37.5 degree row for wind 180 degrees is UNRESOLVED. Rows 7.5 and 45 degrees were not found in any source."
+          "note": "All seven rows read. One value in this file was WRONG and has been corrected: 37.5 degrees, wind 180 degrees, case B was CNW 2.5, CNL 1.2 and is 2.7, 1.1 as printed. The rule for angles below 7.5 degrees (use the 0 degree row) is now applied. The limit 0.25 to 1.0 on h/L is not checked by this file."
         },
         "usedIn": [
           11,
@@ -774,7 +774,7 @@
           16,
           17,
           18,
-          52
+          53
         ]
       },
       {
@@ -786,12 +786,12 @@
         "verifiedBy": null,
         "verifiedOn": null,
         "comparison": {
-          "level": "secondary",
+          "level": "reproduction",
           "result": "agrees",
-          "source": "Stamped ground-mount calculation packages citing Eq. 7.3-1 and Table 7.3-2 (Ct = 1.2); STRUCTURE magazine on thermal factors",
+          "source": "ASCE/SEI 7-16, first printing, printed page 51 and 58, read in a full-text copy of the standard on archive.org (a user upload, not the publisher's site; cite the standard, not the copy). Errata were not checked.",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
-          "note": "The packages use Is = 0.8 for Risk Category I; this file uses 1.0 for every risk category."
+          "note": "Table 1.5-2 gives Is = 0.80 for Risk Category I, 1.10 for III and 1.20 for IV; this file uses 1.0 for every risk category. Table 7.3-1 gives Ce from 0.7 to 1.2 by exposure; this file uses 1.0."
         },
         "usedIn": [
           20,
@@ -800,30 +800,30 @@
       },
       {
         "id": "asce7-combos",
-        "cite": "ASCE 7-16 Section 2.4.1 (allowable stress design)",
+        "cite": "ASCE 7-16 Section 2.4.1, combinations 3, 5, 6 and 7 (allowable stress design)",
         "title": "Load combinations",
-        "text": "D + S;  D + 0.6W;  D + 0.75(0.6W) + 0.75S;  0.6D + 0.6W",
+        "text": "D + S (3);  D + 0.6W (5);  D + 0.75(0.6W) + 0.75S (6, live load zero);  0.6D + 0.6W (7)",
         "status": "unverified",
         "verifiedBy": null,
         "verifiedOn": null,
         "comparison": {
-          "level": "secondary",
+          "level": "reproduction",
           "result": "agrees",
-          "source": "New York City Building Code 2022 Section 1605.3.1 (same combinations with added terms); load combinations in a stamped calculation package",
+          "source": "ASCE/SEI 7-16, first printing, printed page 8, read in a full-text copy of the standard on archive.org (a user upload, not the publisher's site; cite the standard, not the copy). Errata were not checked.",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
-          "note": "The wording of ASCE 7-16 Section 2.4.1 itself was not read."
+          "note": "Combination 6 in the standard also carries 0.75L; live load is zero here. Seismic combinations are in Section 2.4.5."
         },
         "usedIn": [
           22,
           23,
           24,
           25,
-          30,
-          36,
-          43,
-          46,
-          49
+          31,
+          37,
+          44,
+          47,
+          50
         ]
       },
       {
@@ -836,11 +836,11 @@
         "verifiedOn": null,
         "comparison": {
           "level": "reproduction",
-          "result": "partly",
-          "source": "UpCodes reproductions of Chapter 35 of IBC 2018, 2021 and 2024 and of the Florida Building Code 8th Edition (2023)",
+          "result": "agrees",
+          "source": "UpCodes reproductions of Chapter 35 of IBC 2018 and 2021 (Wyoming adoption), IBC 2024 (GSA), the Florida Building Code 8th Edition (2023) and the Puerto Rico Building Code 2018",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
-          "note": "IBC 2021 references ASCE 7-16 with Supplement 1. The Puerto Rico Building Code 2018 was not compared."
+          "note": "IBC 2021 references ASCE 7-16 with Supplement 1; IBC 2018 and the Puerto Rico code reference ASCE 7-16."
         },
         "usedIn": [
           26
@@ -848,45 +848,46 @@
       },
       {
         "id": "asce7-seismic",
-        "cite": "ASCE 7-16 Sections 12.8.1.1 and 15.4, Table 15.4-2, Table 1.5-2",
+        "cite": "ASCE 7-16 Section 12.8.1.1 (Eq. 12.8-2), Section 15.4.1 (Eq. 15.4-1), Table 15.4-2, Table 1.5-2, Section 2.4.5",
         "title": "Seismic base shear",
-        "text": "V = Cs W with Cs = SDS Ie / R. Nonbuilding structure not similar to buildings, all other self-supporting structures: R = 1.25. Importance factor Ie = 1.00 (Risk Category I and II), 1.25 (III), 1.50 (IV). Allowable stress design uses 0.7 E.",
+        "text": "V = Cs W with Cs = SDS Ie / R, not less than 0.044 SDS Ie and not less than 0.03. Nonbuilding structure not similar to buildings, all other self-supporting structures: R = 1.25. Importance factor Ie = 1.00 (Risk Category I and II), 1.25 (III), 1.50 (IV). Allowable stress design uses 0.7 E. Not applied here: Eq. 15.4-2 (Cs not less than 0.8 S1 / (R/Ie) where S1 is 0.6 g or more; S1 is not an input), the vertical seismic effect Ev, and the 50 ft height limit of this row in Seismic Design Categories D to F. Published ground-mount calculations also use R = 1.25 from the cantilever column row of Table 12.2-1, and R = 2 under ASCE 7-22; 1.25 gives the largest force of these.",
         "status": "unverified",
         "verifiedBy": null,
         "verifiedOn": null,
         "comparison": {
-          "level": "secondary",
+          "level": "reproduction",
           "result": "partly",
-          "source": "ideCAD design guide for Table 1.5-2; San Jose State University course notes for the base shear; New York City Building Code 2022 for 0.7E",
+          "source": "ASCE/SEI 7-16, first printing, printed page 5, 9, 101, 147 and 148, read in a full-text copy of the standard on archive.org (a user upload, not the publisher's site; cite the standard, not the copy). Errata were not checked.",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
-          "note": "The importance factors and 0.7E agree. R = 1.25 from Table 15.4-2 was NOT FOUND in any source read."
+          "note": "R = 1.25, the importance factors, Eq. 12.8-2, the minimum of Eq. 15.4-1 with the 0.03 floor, and 0.7 Eh agree as read; the minimum was missing from this file and has been added. Not applied: Eq. 15.4-2 for S1 of 0.6 g or more, the vertical effect Ev, and the 50 ft height limit of the row."
         },
         "usedIn": [
           27,
           28,
-          29
+          29,
+          30
         ]
       },
       {
         "id": "aisc-shapes",
         "cite": "AISC Steel Construction Manual, 15th ed., Table 1-1",
         "title": "Post section properties",
-        "text": "Depth, flange width, elastic section modulus Sx and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi W6x9 and W6x15 have flanges that are not compact at Fy = 50 ksi (AISC 360-16, user note to Section F2). The 3 in pipe offered as a post is not from this table and is unverified.",
+        "text": "Depth, flange width, elastic section modulus Sx and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi W6x9 and W6x15 have flanges that are not compact at Fy = 50 ksi (AISC 360-16, user note to Section F2). The 3 in pipe is Pipe 3 STD (Table 1-14, ASTM A53 Grade B, Fy = 35 ksi): 7.58 lb/ft, I = 2.85 in4, S = 1.63 in3 on the design wall of 0.93 times nominal (AISC 360-16 Section B4.2).",
         "status": "unverified",
         "verifiedBy": null,
         "verifiedOn": null,
         "comparison": {
-          "level": "secondary",
+          "level": "reproduction",
           "result": "agrees",
-          "source": "Gerdau Product Handbook V1.2, p. 19; Steel Dynamics Product Catalog, pp. 6-7",
+          "source": "AISC Shapes Database v15.0 (the AISC spreadsheet, read from a web archive snapshot of aisc.org); ANSI/AISC 360-16 user note to Section F3 and Table B4.1b",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
-          "note": "d, bf, Ix, Sx and Sy of the four W shapes agree. The AISC Shapes Database was not read. The 3 in pipe was not compared and does not match a standard-weight pipe."
+          "note": "d, bf, Ix, Sx and Sy of the four W shapes agree. The 3 in pipe was WRONG in this file (I = 3.52, S = 2.01, which is no standard pipe and about 23 percent above Pipe 3 STD) and has been corrected to Pipe 3 STD: I = 2.85, S = 1.63. W6x9 and W6x15 are listed with flanges that are not compact at 50 ksi. The printed Manual tables were not read."
         },
         "usedIn": [
-          39,
-          50
+          40,
+          51
         ]
       },
       {
@@ -906,8 +907,8 @@
           "note": "Section 1806.3.3, not used here, allows the lateral value to rise with depth up to 15 times the tabular value."
         },
         "usedIn": [
-          33,
-          37
+          34,
+          38
         ]
       },
       {
@@ -927,7 +928,7 @@
           "note": ""
         },
         "usedIn": [
-          34
+          35
         ]
       },
       {
@@ -947,7 +948,7 @@
           "note": "The exception allows 2 for wind or seismic uplift found by analysis; this file keeps 3."
         },
         "usedIn": [
-          35
+          36
         ]
       },
       {
@@ -967,7 +968,7 @@
           "note": "The section also allows ASCE 32 construction or bearing on solid rock."
         },
         "usedIn": [
-          38
+          39
         ]
       },
       {
@@ -987,9 +988,9 @@
           "note": "Omega = 1.67 and Mn = Fy Zx agree. Sections F2.2 and F3 limit the strength further and are not applied in this file."
         },
         "usedIn": [
-          40,
           41,
-          51
+          42,
+          52
         ]
       },
       {
@@ -1009,27 +1010,27 @@
           "note": ""
         },
         "usedIn": [
-          45
+          46
         ]
       },
       {
         "id": "asce7-minwind",
         "cite": "ASCE 7-16 Section 27.1.5",
         "title": "Minimum design wind load, open buildings",
-        "text": "Not less than 16 psf on the area projected normal to the wind",
+        "text": "Design wind force for open buildings not less than 16 psf multiplied by the area Af (Section 26.3: the area normal to the wind direction or projected on a plane normal to it)",
         "status": "unverified",
         "verifiedBy": null,
         "verifiedOn": null,
         "comparison": {
-          "level": "secondary",
+          "level": "reproduction",
           "result": "agrees",
-          "source": "New York City Building Code 2022 Section 1609.1.3, which gives the same rule in its own words; stamped calculation packages apply a 16 psf minimum",
+          "source": "ASCE/SEI 7-16, first printing, printed page 273 and 247, read in a full-text copy of the standard on archive.org (a user upload, not the publisher's site; cite the standard, not the copy). Errata were not checked.",
           "on": "2026-12-29",
           "by": "Desk comparison by Claude (AI). Not an engineer's check.",
-          "note": "The wording of ASCE 7-16 Section 27.1.5 itself was not read."
+          "note": "Section 29.7 gives the same minimum for other structures."
         },
         "usedIn": [
-          48
+          49
         ]
       },
       {
@@ -1049,8 +1050,8 @@
           "note": ""
         },
         "usedIn": [
-          53,
-          54
+          54,
+          55
         ]
       },
       {
@@ -1070,8 +1071,8 @@
           "note": "The deflection formula is statics and was not compared."
         },
         "usedIn": [
-          55,
-          56
+          56,
+          57
         ]
       }
     ],
@@ -1349,6 +1350,16 @@
       {
         "number": 28,
         "group": "Seismic",
+        "title": "Cs, not less than the minimum",
+        "formula": "larger of Cs, 0.044 SDS Ie and 0.03",
+        "numbers": "max(0.12, 0.007, 0.03)",
+        "value": 0.12,
+        "unit": "",
+        "reference": "asce7-seismic"
+      },
+      {
+        "number": 29,
+        "group": "Seismic",
         "title": "Seismic force on a post",
         "formula": "Cs × dead load",
         "numbers": "0.12 × 753",
@@ -1357,7 +1368,7 @@
         "reference": "asce7-seismic"
       },
       {
-        "number": 29,
+        "number": 30,
         "group": "Seismic",
         "title": "Design seismic force",
         "formula": "0.7 E",
@@ -1367,7 +1378,7 @@
         "reference": "asce7-seismic"
       },
       {
-        "number": 30,
+        "number": 31,
         "group": "Seismic",
         "title": "Wind governs over seismic",
         "formula": "0.6 H ≥ 0.7 E",
@@ -1377,7 +1388,7 @@
         "reference": "asce7-combos"
       },
       {
-        "number": 31,
+        "number": 32,
         "group": "Foundation",
         "title": "Foundation type",
         "formula": "",
@@ -1387,7 +1398,7 @@
         "reference": null
       },
       {
-        "number": 32,
+        "number": 33,
         "group": "Foundation",
         "title": "Pier 24 in diameter × 11.5 ft deep (sized)",
         "formula": "",
@@ -1397,7 +1408,7 @@
         "reference": null
       },
       {
-        "number": 33,
+        "number": 34,
         "group": "Foundation",
         "title": "Lateral bearing at one-third depth, S1",
         "formula": "lateral value × d/3",
@@ -1407,7 +1418,7 @@
         "reference": "ibc-soil"
       },
       {
-        "number": 34,
+        "number": 35,
         "group": "Foundation",
         "title": "Depth needed for lateral load",
         "formula": "d = 0.5A{1 + [1 + 4.36h/A]^½}, A = 2.34P/(S1 b)",
@@ -1417,7 +1428,7 @@
         "reference": "ibc-lateral"
       },
       {
-        "number": 35,
+        "number": 36,
         "group": "Foundation",
         "title": "Uplift resistance",
         "formula": "0.6 × concrete (150 pcf) weight + skin friction / 3",
@@ -1427,7 +1438,7 @@
         "reference": "ibc-uplift"
       },
       {
-        "number": 36,
+        "number": 37,
         "group": "Foundation",
         "title": "Downward load on the soil",
         "formula": "downward load + concrete heavier than the soil it replaces",
@@ -1437,7 +1448,7 @@
         "reference": "asce7-combos"
       },
       {
-        "number": 37,
+        "number": 38,
         "group": "Foundation",
         "title": "Downward resistance",
         "formula": "bearing × base area + skin friction / 3",
@@ -1447,7 +1458,7 @@
         "reference": "ibc-soil"
       },
       {
-        "number": 38,
+        "number": 39,
         "group": "Foundation",
         "title": "Frost depth",
         "formula": "depth ≥ frost depth",
@@ -1457,7 +1468,7 @@
         "reference": "ibc-frost"
       },
       {
-        "number": 39,
+        "number": 40,
         "group": "Post",
         "title": "Post section",
         "formula": "W6x9: Sx = 5.56 in³, Fy = 50 ksi",
@@ -1467,7 +1478,7 @@
         "reference": "aisc-shapes"
       },
       {
-        "number": 40,
+        "number": 41,
         "group": "Post",
         "title": "Bending stress in the post at grade",
         "formula": "M / Sx",
@@ -1477,7 +1488,7 @@
         "reference": "aisc-flex"
       },
       {
-        "number": 41,
+        "number": 42,
         "group": "Post",
         "title": "Allowable bending stress",
         "formula": "0.6 Fy",
@@ -1487,7 +1498,7 @@
         "reference": "aisc-flex"
       },
       {
-        "number": 42,
+        "number": 43,
         "group": "Post",
         "title": "Post length needed",
         "formula": "pier depth − 4 in base block + pivot height",
@@ -1497,7 +1508,7 @@
         "reference": "sems-geom"
       },
       {
-        "number": 43,
+        "number": 44,
         "group": "Members",
         "title": "Largest pressure square to the modules",
         "formula": "max of D + S, D + 0.6W, D + 0.75(0.6W) + 0.75S, 0.6W − 0.6D",
@@ -1507,7 +1518,7 @@
         "reference": "asce7-combos"
       },
       {
-        "number": 44,
+        "number": 45,
         "group": "Members",
         "title": "Load on one east-west rail",
         "formula": "pressure × half a module length",
@@ -1517,7 +1528,7 @@
         "reference": "sems-geom"
       },
       {
-        "number": 45,
+        "number": 46,
         "group": "Members",
         "title": "Bending moment in the rail",
         "formula": "w L² / 8, span = full rail length between the side rails",
@@ -1527,7 +1538,7 @@
         "reference": "mech-beam"
       },
       {
-        "number": 46,
+        "number": 47,
         "group": "Members",
         "title": "Force on the pivot bolt",
         "formula": "√(vertical² + lateral²)",
@@ -1537,7 +1548,7 @@
         "reference": "asce7-combos"
       },
       {
-        "number": 47,
+        "number": 48,
         "group": "Along the row",
         "title": "Area seen end-on, per post",
         "formula": "frame edge × table length + post flange × pivot height",
@@ -1547,7 +1558,7 @@
         "reference": "sems-geom"
       },
       {
-        "number": 48,
+        "number": 49,
         "group": "Along the row",
         "title": "Wind along the row",
         "formula": "0.6 × 16 psf × area",
@@ -1557,7 +1568,7 @@
         "reference": "asce7-minwind"
       },
       {
-        "number": 49,
+        "number": 50,
         "group": "Along the row",
         "title": "Force along the row",
         "formula": "larger of wind and 0.7 E",
@@ -1567,7 +1578,7 @@
         "reference": "asce7-combos"
       },
       {
-        "number": 50,
+        "number": 51,
         "group": "Along the row",
         "title": "Weak-axis bending stress in the post",
         "formula": "F × pivot height / Sy",
@@ -1577,7 +1588,7 @@
         "reference": "aisc-shapes"
       },
       {
-        "number": 51,
+        "number": 52,
         "group": "Along the row",
         "title": "Use of the post about its weak axis",
         "formula": "stress / 0.6 Fy",
@@ -1587,7 +1598,7 @@
         "reference": "aisc-flex"
       },
       {
-        "number": 52,
+        "number": 53,
         "group": "Members",
         "title": "Moment about the pivot",
         "formula": "0.6 × |FW − FL| × L / 4, worst case",
@@ -1597,7 +1608,7 @@
         "reference": "asce7-cn"
       },
       {
-        "number": 53,
+        "number": 54,
         "group": "Members",
         "title": "Lever arm of the brace",
         "formula": "leg × cos((90° + θ)/2), leg = 45 / √(2(1 + sin θ))",
@@ -1607,7 +1618,7 @@
         "reference": "mech-brace"
       },
       {
-        "number": 54,
+        "number": 55,
         "group": "Members",
         "title": "Force in the diagonal brace",
         "formula": "moment / lever arm",
@@ -1617,7 +1628,7 @@
         "reference": "mech-brace"
       },
       {
-        "number": 55,
+        "number": 56,
         "group": "Members",
         "title": "Sway of the post top",
         "formula": "P h³ / 3EI + M h² / 2EI",
@@ -1627,7 +1638,7 @@
         "reference": "mech-cantilever"
       },
       {
-        "number": 56,
+        "number": 57,
         "group": "Members",
         "title": "Sway as a share of the height",
         "formula": "h / sway",
@@ -1637,7 +1648,7 @@
         "reference": "mech-cantilever"
       },
       {
-        "number": 57,
+        "number": 58,
         "group": "Post reactions",
         "title": "Row-end post",
         "formula": "half a frame: 50% of the interior post loads",

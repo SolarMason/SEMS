@@ -1,5 +1,13 @@
 # Changelog
 
+## Code values compared with the standards; five corrected
+
+- Read in ASCE 7-16: wind coefficient 37.5° row corrected (2.7 / 1.1), the 0° row is used below 7.5° tilt,
+  hurricane gust table corrected (142 / 172 / 173 mph floors), minimum seismic coefficient added.
+- The 3 in pipe post now carries the AISC properties of Pipe 3 STD (I 2.85, S 1.63).
+- Citations corrected for load combinations and the minimum wind load. Every value stays UNVERIFIED until an
+  engineer checks it; all output stays PRELIMINARY.
+
 ## Bill of materials sheet, USA-made filter, guidance feed, one price schedule
 
 - **Sheet S-5** redrawn: material and finish from the cut sheets, net and order quantities, weight, where each

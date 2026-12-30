@@ -238,9 +238,9 @@ test('structural: coefficients interpolate between tabulated tilt angles', () =>
 
 test('structural: storm rating raises the design speed, never lowers it', () => {
   assert.equal(S.stormFloor(''), null);
-  assert.deepEqual(S.stormFloor(4), { mph: 171, open: false });
-  assert.deepEqual(S.stormFloor(5), { mph: 172, open: true });
-  assert.equal(S.design(sbase({ stormCat: 4 })).V, 171);
+  assert.deepEqual(S.stormFloor(4), { mph: 172, open: false });
+  assert.deepEqual(S.stormFloor(5), { mph: 173, open: true });
+  assert.equal(S.design(sbase({ stormCat: 4 })).V, 172);
   assert.equal(S.design(sbase({ stormCat: 2 })).V, 121);
   assert.equal(S.design(sbase({ stormCat: 1, windSpeed: 150 })).V, 150);
   const c5 = S.design(sbase({ stormCat: 5, windSpeed: 185 }));
@@ -621,4 +621,26 @@ test('plan set: post numbering, stake-out coordinates, standard scales, long arr
   assert.match(flat(S.design(sbase({ foundationType: 'driven-pile' }))), /Drive posts plumb/); assert.match(flat(S.design(sbase({ foundationType: 'ballast' }))), /Blocks on grade are not founded below frost/);
   assert.match(flat(S.design(sbase({ designCode: 'FBC-2023' }))), /confirm the values against ASCE 7-22/); assert.ok(!/Drive posts/.test(flat(d)));
   assert.ok(!/inverter|breaker|conduit|wire size/i.test(flat(d)));
+});
+
+test('structural: values corrected against ASCE 7-16 and the AISC shapes database', () => {
+  /* Figure 27.3-4, 37.5 degree row, wind 180, case B, as printed */
+  const b = S.cnFor(37.5).find(c => c.dir === 180 && c.lc === 'B');
+  assert.deepEqual([b.cnw, b.cnl], [2.7, 1.1]);
+  /* Note 3: below 7.5 degrees the 0 degree row is used, not interpolation */
+  const low = S.cnFor(5).find(c => c.dir === 0 && c.lc === 'A');
+  assert.deepEqual([low.cnw, low.cnl], [1.2, 0.3]);
+  assert.equal(S.cnFor(7.5).find(c => c.dir === 0 && c.lc === 'A').cnw, -0.6);
+  /* Commentary Table C26.5-2 */
+  assert.deepEqual(S.stormFloor(3), { mph: 142, open: false });
+  /* Section 15.4.1: Cs not less than 0.03 */
+  const lowS = S.design(sbase({ sds: 0.02 })).seismic;
+  assert.equal(lowS.Cs, 0.03);
+  const hi = S.design(sbase({ sds: 1.0 })).seismic;
+  assert.ok(Math.abs(hi.Cs - 0.8) < 1e-9);
+  /* Pipe 3 STD from the AISC shapes database */
+  assert.equal(S.POSTS['round-pipe'].Sx, 1.63); assert.equal(S.POSTS['round-pipe'].Ix, 2.85);
+  /* still nothing verified by an engineer except the SEMS geometry */
+  assert.deepEqual(S.registerList().filter(x => x.status === 'verified').map(x => x.id), ['sems-geom']);
+  assert.equal(S.design(sbase({})).preliminary, true);
 });
