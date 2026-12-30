@@ -1,5 +1,9 @@
 # Changelog
 
+## SEMS logo on the sheets
+
+- Every sheet's title block carries the SEMS logo (`site/js/sems-logo.js`).
+
 ## Custom module
 
 - A custom module no longer borrows a catalogue make and part number on the parts list or the quote.

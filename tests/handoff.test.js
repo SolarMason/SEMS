@@ -482,3 +482,11 @@ test('a custom module prints with no catalogue make or part number', () => {
   assert.doesNotMatch(JSON.stringify(json('samples/sems-structural.sample.json')), /CS6R|Canadian/);
 });
 
+test('every SEMS sheet carries the SEMS logo, and never the Solar Mason one', () => {
+  const SH = require('../site/js/sems-sheets.js'), LOGO = require('../site/js/sems-logo.js');
+  assert.match(LOGO, /^data:image\/jpeg;base64,/);
+  ['concrete-pier', 'ballast'].forEach(ft => { const set = SH.build(H.modelFrom(fresh({ foundationType: ft }))); assert.ok(set.length >= 12);
+    set.forEach(x => { assert.equal((x.svg.match(/data-logo="sems"/g) || []).length, 1, ft + ' ' + x.id); assert.doesNotMatch(x.svg, /data-logo="solar-mason"/); assert.match(x.svg, /PRELIMINARY/, ft + ' ' + x.id); }); });
+  assert.match(require('fs').readFileSync(require('path').join(__dirname, '../site/configurator.html'), 'utf8'), /js\/sems-logo\.js[^"]*"><\/script>\s*<script src="js\/sems-sheets\.js/);
+});
+

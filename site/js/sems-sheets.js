@@ -6,9 +6,9 @@
    Structural only: electrical design is handed off to Solar Mason (see handoff/solar-mason in the repository).
    Every number on a sheet comes from the engine (geometry) or the structural module (loads, foundation). Sheets are stamped PRELIMINARY while any code value used is unverified. */
 (function (root, factory) {
-  if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./sems-structural.js'));
-  else root.SEMSSheets = factory(root.SEMSStruct);
-})(typeof self !== 'undefined' ? self : this, function (ST) {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./sems-structural.js'), require('./sems-logo.js'));
+  else root.SEMSSheets = factory(root.SEMSStruct, root.SEMS_LOGO);
+})(typeof self !== 'undefined' ? self : this, function (ST, LOGO) {
   'use strict';
   const W = 1632, H = 1056, M = 24, TB = 252;            /* sheet, margin, title-block width (px at 96 per inch) */
   const AX = M + 14, AY = M + 14, AW = W - 2 * M - TB - 28, AH = H - 2 * M - 28;   /* drawing area */
@@ -104,11 +104,13 @@
   /* ───────── sheet frame and title block ───────── */
   function frame(m, id, title, body, note) {
     const x = W - M - TB, p = m.project || {}, prelim = !m.struct || m.struct.preliminary, iss = m.issue || null;
-    let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family="' + FONT + '" role="img" aria-label="' + esc(id + ' ' + title) + '">';
+    let s = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family="' + FONT + '" role="img" aria-label="' + esc(id + ' ' + title) + '">';
     s += R(0, 0, W, H, { fill: '#fff', stroke: 'none' }) + R(M, M, W - 2 * M, H - 2 * M, { w: 2 }) + L(x, M, x, H - M, { w: 1.5 });
     s += body;
     let y = M + 14;
-    s += T(x + 14, y + 22, 'SEMS', { size: 26, weight: 800, fill: BLUE }) + T(x + 14, y + 40, 'Avans fixed-tilt ground mount', { size: 10, fill: SOFT }); y += 52;
+    /* The SEMS logo on every sheet; the name in type only if the logo file was not loaded. */
+    if (typeof LOGO === 'string' && /^data:image\//.test(LOGO)) { s += '<image href="' + LOGO + '" xlink:href="' + LOGO + '" x="' + (x + 10) + '" y="' + (y - 4) + '" width="150" height="48" preserveAspectRatio="xMinYMid meet" data-logo="sems"><title>SEMS</title></image>' + T(x + 14, y + 56, 'Avans fixed-tilt ground mount', { size: 10, fill: SOFT }); y += 68; }
+    else { s += T(x + 14, y + 22, 'SEMS', { size: 26, weight: 800, fill: BLUE }) + T(x + 14, y + 40, 'Avans fixed-tilt ground mount', { size: 10, fill: SOFT }); y += 52; }
     const cell = (label, value, h, lines) => { let c = L(x, y, W - M, y, { w: 0.6 }) + T(x + 14, y + 13, label, { size: 8, fill: SOFT }); wrap(value || '—', TB - 28, 11).slice(0, lines || 1).forEach((t, i) => { c += T(x + 14, y + 28 + i * 13, t, { size: 11, weight: 600 }); }); y += h; return c; };
     s += cell('PROJECT', p.name, 49, 2) + cell('CUSTOMER', p.customer, 36) + cell('SITE', [p.site, p.address].filter(Boolean).join(' · '), 62, 3) + cell('JOB NUMBER', p.job, 36) + cell('PREPARED BY', p.by, 36) + cell('DATE', p.date, 36);
     s += L(x, y, W - M, y, { w: 0.6 });

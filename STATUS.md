@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 110 of 110 pass (`node --test tests/`). |
+| Tests | 111 of 111 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -396,6 +396,18 @@ an electrical design riding along: 0 differences each.
 - A catalogue module still prints its model number (tested).
 - Looked at: the top rows of S-5 for the sample. The quote page was changed the same way but not opened
   in a browser.
+
+## 17. SEMS logo on every sheet (Dec 29 2026, night)
+
+- The title block of every SEMS sheet now carries the SEMS logo instead of the name in type. The logo is
+  `site/js/sems-logo.js`, made from `public/images/sems-logo.jpg`, so a sheet carries it wherever it is
+  opened or printed. If the file is not loaded the name is printed in type as before.
+- `site/configurator.html` loads `sems-logo.js` before `sems-sheets.js` (sheets script version 10).
+- The SEMS logo and the Solar Mason logo are different marks. SEMS sheets use only the SEMS logo; a test
+  fails if a SEMS sheet carries the Solar Mason mark. The Solar Mason plan set got its own logo in its
+  own folder (`~/Projects/solarmason-planset-visuals`, branch `planset-visuals`), outside this repository.
+- Looked at: the title block of G-1 for the pier sample. Other sheets share the same title block code.
+  The page itself was not opened in a browser after the change.
 
 ## Still open from before
 
