@@ -343,7 +343,9 @@ an electrical design riding along: 0 differences each.
 - The legend now matches what is drawn: no pier outline for a driven post or ground screw.
 - Foundation schedule: F2 says it carries half the load of F1; a foundation that fails on S-3 adds a
   red row "NOT ADEQUATE on S-3. Resolve before setting out" (the driven post sample shows it).
-- Rendered and looked at for pier, driven post and ballast. Ground screw is covered by the test only.
+- Rendered and looked at for all four foundation types. On the ground screw sheet the foundation text
+  gave bare loads; it now reads "Ground screw rated for …". For a driven post or ground screw the margin
+  note says "Post positions only; the foundation is not drawn" instead of "drawn to scale".
 - Still for the surveyor: bearings, elevations and a benchmark (note 5). No engineering value changed.
   The sheet stays PRELIMINARY.
 

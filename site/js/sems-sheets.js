@@ -601,7 +601,7 @@
     /* legend and notes under the plan */
     const notes = ['Origin of the coordinates is the south-west post, ' + (P.length ? P.filter(p => p.row === pl.rows.length)[0].mark : '') + '. East is along the rows, north is across them.',
       m._diag ? 'Squaring check: the diagonal from ' + m._diag.from + ' to ' + m._diag.to + ' measures ' + ftin(m._diag.lengthIn) + ' (dashed line).' : 'Single row: set the posts to a string line.',
-      'Foundation: ' + (d ? d.foundation.label + ', ' + m.foundationText : 'see sheet S-4') + '. Same size at F1 and F2. See detail 1 on S-4.',
+      'Foundation: ' + (d ? d.foundation.label + (t === 'ground-screw' ? ', each to resist ' : ', ') + m.foundationText : 'see sheet S-4') + '. Same size at F1 and F2. See detail 1 on S-4.',
       'Set each post within 1 in of its coordinate. Number installation records as on this sheet.',
       'Coordinates are relative to the array only. This sheet gives no bearings, elevations or benchmark: the surveyor shall tie the origin and the direction of the rows to site control or the property lines.',
       'Height of the post and top of foundation: section A on S-3. Post in its foundation: detail 3 on S-4. Row end and shared post: details 4 and 5 on S-4.',
@@ -625,7 +625,7 @@
         [q => callout(x0 + 22, q, 1, 'S-4'), 'Detail, drawn on the sheet named']
       ].forEach((g, i) => { const q = y + (i === 4 ? 18 : 13); s += g[0](q) + T(x0 + 46, q + 3.5, g[1], { size: 9.5 }); y += i === 4 ? 34 : 24; });
       s += R(x0, y0, w, y - y0, { stroke: SOFT, w: 0.6 }); y += 10;
-      const nEnd = P.filter(q => q.type === 'end').length, ft = m.foundationText || 'see S-4';
+      const nEnd = P.filter(q => q.type === 'end').length, ft = m.foundationText ? (t === 'ground-screw' ? 'Ground screw rated for ' : '') + m.foundationText : 'see S-4';
       s += table(x0, y, [36, 84, w - 120], [['F1', 'Interior · ' + n(P.length - nEnd) + ' off', ft], ['F2', 'Row end · ' + n(nEnd) + ' off', 'Same size as F1. Carries half the load of F1']].concat(d && d.pier && !d.pier.ok ? [['—', 'All', 'NOT ADEQUATE on S-3. Resolve before setting out']] : d && d.block && !d.block.ok ? [['—', 'All', 'NOT ADEQUATE on S-3. Resolve before setting out']] : []), { title: 'FOUNDATION SCHEDULE (detail 1 on S-4)', head: ['Mark', 'Posts', 'Foundation'], size: 9, bold: [0] }).svg; }
     return s;
   }
@@ -982,7 +982,7 @@
     add('G-2', 'General notes', sheetNotes);
     add('G-3', 'Design data', sheetData);
     add('S-1', 'Array plan', sheetPlan, 'Posts shown red. Dashed outline is the rail frame; shaded area is the modules.');
-    add('S-2', 'Foundation plan and stake-out', sheetFoundation, 'Foundations drawn to scale. Square marks are row-end posts, round marks are interior posts.');
+    add('S-2', 'Foundation plan and stake-out', sheetFoundation, (m.struct && (m.struct.block || (m.struct.pier && m.struct.pier.diaIn)) ? 'Foundations drawn to scale. ' : 'Post positions only; the foundation is not drawn. ') + 'Square marks are row-end posts, round marks are interior posts.');
     const stake = stakePages(m); stake.forEach((body, i) => add('S-2.' + (i + 1), 'Stake-out schedule, continued', () => body));
     add('S-3', 'Section and foundation checks', sheetSection, 'Drawn to scale from the design values. Red arrows at the pivot are the design forces on one interior post; see DESIGN LOADS.');
     add('S-4', 'Details', sheetDetails, 'Each view is drawn to the scale under its title.');

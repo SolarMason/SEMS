@@ -434,6 +434,7 @@ test('S-2: the origin is marked, a failing foundation is flagged, and the legend
   const get = ft => { const svg = SH.build(H.modelFrom(fresh({ foundationType: ft }))).find(x => x.id === 'S-2').svg; return { svg: svg, txt: svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }; };
   ['concrete-pier', 'driven-pile', 'ground-screw', 'ballast'].forEach(ft => { const g = get(ft); assert.match(g.txt, /ORIGIN 0, 0/, ft); assert.match(g.txt, /Carries half the load of F1/, ft); assert.match(g.txt, /PRELIMINARY/, ft); });
   assert.match(get('driven-pile').txt, /NOT ADEQUATE on S-3\. Resolve before setting out/);
+  const gs = get('ground-screw').txt; assert.match(gs, /Ground screw rated for [\d,]+ lb uplift/); assert.match(gs, /each to resist [\d,]+ lb uplift/); assert.match(gs, /Post positions only/); assert.match(get('concrete-pier').txt, /Foundations drawn to scale/);
   assert.doesNotMatch(get('concrete-pier').txt, /Resolve before setting out/);
   assert.ok(get('concrete-pier').svg.indexOf('r="7" fill="#e5e7eb"') > 0, 'pier legend shows the pier outline');
   assert.ok(get('driven-pile').svg.indexOf('r="7" fill="#e5e7eb"') < 0, 'driven post legend shows no pier outline');
