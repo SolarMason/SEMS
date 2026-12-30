@@ -201,3 +201,30 @@ test('plan set: a calculation summary and code value trace sheet, and the notice
     assert.match(set[0].svg, new RegExp('C-' + set.filter(x => /^C-/.test(x.id)).length), 'the index lists every calculation sheet');
   });
 });
+
+test('configurator: the import button loads a package into the form and layout, and a bad file changes nothing', () => {
+  /* the page script is run against a stand-in page: just the fields and functions it touches */
+  const vm = require('node:vm'), els = {}, el = id => els[id] || (els[id] = { id: id, value: '', style: {}, options: [], innerHTML: '', className: '', appendChild(o) { this.options.push(o); }, addEventListener() {}, click() {} });
+  const calls = [], store = {}, form = { projectName: 'Old', tiltAngle: 20, panelModel: 'p1', site: { windSpeed: '100', soilClass: 'CL' } };
+  const ctx = { console: console, setTimeout: setTimeout, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: function (parts) { this.text = parts.join(''); },
+    document: { getElementById: el, createElement: () => ({ style: {} }), addEventListener() {}, head: { appendChild() {} }, body: { appendChild() {}, removeChild() {}, classList: { add() {}, remove() {} } } },
+    localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+    SEMSHandoff: H, layoutState: [{ rowId: 1, sections: [] }], _row: 10, _sec: 10,
+    getFormState: () => JSON.parse(JSON.stringify(form)), setFormState: f => { Object.keys(form).forEach(k => delete form[k]); Object.assign(form, JSON.parse(JSON.stringify(f))); calls.push('setFormState'); },
+    newRowId() { return ctx._row++; }, newSecId() { return 's' + (ctx._sec++); }, renumberSections() { calls.push('renumber'); }, renderCanvas() { calls.push('renderCanvas'); }, recalcAll() { calls.push('recalcAll'); }, toast() {} };
+  ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'site', 'js', 'sems-sheets-ui.js'), 'utf8'), ctx);
+  const ui = ctx.SEMSSheetsUI, src = fs.readFileSync(path.join(DIR, 'samples', 'solarmason-electrical-first.sample.json'), 'utf8');
+  assert.equal(ui.importText('{"format":"sems-solarmason-handoff"}'), null);
+  assert.match(el('handoffNote').innerHTML, /was not opened[\s\S]*\/package is required and is missing/); assert.match(el('handoffNote').className, /bad/);
+  assert.deepEqual(calls, []); assert.equal(form.projectName, 'Old'); assert.equal(ctx.layoutState.length, 1, 'a rejected file changes nothing');
+  const imp = ui.importText(src);
+  assert.ok(imp); assert.deepEqual(calls, ['setFormState', 'renumber', 'renderCanvas', 'recalcAll']);
+  assert.equal(form.projectName, 'Sample Orchard Solar'); assert.equal(form.tiltAngle, 20, 'fields the package does not give keep their value');
+  assert.equal(form.site.windSpeed, '115'); assert.equal(form.site.soilClass, 'CL'); assert.equal(el('panelLength').value, 74.8);
+  assert.deepEqual(ctx.layoutState.map(r => r.sections.map(s => s.type)), [['10', '10', '10', '10'], ['10', '10', '10', '10']]);
+  assert.equal(new Set(ctx.layoutState.flatMap(r => r.sections.map(s => s.id))).size, 8);
+  assert.equal(el('panelModel').options.length, 1, 'a module the catalogue does not have is added to the list');
+  assert.equal(JSON.parse(store.sems_handoff_carry).electrical.arrayLayout.moduleCount, 80, 'the electrical design is kept beside the project');
+  assert.match(el('handoffNote').innerHTML, /Opened Sample Orchard Solar<\/strong> from Solar Mason/);
+});

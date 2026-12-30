@@ -1,5 +1,26 @@
 # Changelog
 
+## Hand-off with Solar Mason, code values traced to their sources, calculation summary sheet
+
+- **One hand-off package, both ways.** The schema is `handoff/sems-solarmason.schema.json`; the spec is
+  `handoff/README.md`. "Hand-off package for Solar Mason" saves the whole structural design; "Open a hand-off
+  package" reads one from Solar Mason (electrical first) or one saved here. A package is checked against the
+  schema when written and when read, and one that does not match is refused with the reasons. The same from
+  the command line: `node handoff/sems-handoff-cli.js export | import | validate | roundtrip`.
+- The electrical design from Solar Mason travels with the project and is written back unchanged. The SEMS
+  tool does not check it.
+- **Code values.** Each one now records what it was compared with: a reproduction of the published text
+  (IBC 2021, AISC 360-16) or secondary sources only (ASCE 7-16, ACI 318-19). A comparison never makes a
+  value "verified": only an engineer's sign-off does, so every set is still PRELIMINARY. One table differs
+  from a source and one is partly unresolved; both are flagged. See `STATUS.md`.
+- The calculation reads its factors from the code register. No value changed.
+- **New sheet C-1, calculation summary and code value trace.** Every check with its demand, capacity and
+  use; every code value with its citation, status, comparison and the steps that use it. Steps carry
+  reference numbers.
+- Every sheet now says HUMAN ENGINEER REVIEW REQUIRED beside PRELIMINARY.
+- New warnings: the 3 in pipe post (not a published section), and storm category wind speeds.
+- The older design file (version 1) is replaced by the package.
+
 ## Upkeep: dependency security fixes and a check of the published site
 
 - Dependency audit went from 17 findings (2 critical) to 6 (1 critical). Applied: every fix that stays inside

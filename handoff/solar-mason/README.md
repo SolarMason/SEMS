@@ -5,7 +5,11 @@ foundation and post. Electrical design, 3D modelling and rendering, and the perm
 done in Solar Mason. This folder is what Solar Mason needs to pick the work up. Nothing in this folder
 is published on semsus.com (the site is served from `site/` only).
 
-## 1. The design file (what the SEMS tool gives Solar Mason)
+> **Superseded for the data file.** The design file described in section 1 (version 1) is replaced by the
+> hand-off package: see [`../README.md`](../README.md) and `../sems-solarmason.schema.json`. Sections 2 and 3
+> still describe the electrical code that was taken out of the SEMS tool.
+
+## 1. The design file (what the SEMS tool gives Solar Mason) — version 1, no longer written
 
 In the configurator, **Engineering Sheets → Design file for Solar Mason** saves
 `<project>-structural-design.json`. It is built by `site/js/sems-handoff.js` (`SEMSHandoff.build`).
