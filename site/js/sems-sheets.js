@@ -6,9 +6,9 @@
    Structural only: electrical design is handed off to Solar Mason (see handoff/solar-mason in the repository).
    Every number on a sheet comes from the engine (geometry) or the structural module (loads, foundation). Sheets are stamped PRELIMINARY while any code value used is unverified. */
 (function (root, factory) {
-  if (typeof module !== 'undefined' && module.exports) module.exports = factory();
-  else root.SEMSSheets = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./sems-structural.js'));
+  else root.SEMSSheets = factory(root.SEMSStruct);
+})(typeof self !== 'undefined' ? self : this, function (ST) {
   'use strict';
   const W = 1632, H = 1056, M = 24, TB = 252;            /* sheet, margin, title-block width (px at 96 per inch) */
   const AX = M + 14, AY = M + 14, AW = W - 2 * M - TB - 28, AH = H - 2 * M - 28;   /* drawing area */
@@ -113,8 +113,8 @@
     s += cell('PROJECT', p.name, 49, 2) + cell('CUSTOMER', p.customer, 36) + cell('SITE', [p.site, p.address].filter(Boolean).join(' · '), 62, 3) + cell('JOB NUMBER', p.job, 36) + cell('PREPARED BY', p.by, 36) + cell('DATE', p.date, 36);
     s += L(x, y, W - M, y, { w: 0.6 });
     s += R(x + 14, y + 12, TB - 28, 84, { stroke: RED, w: 2 });
-    (prelim ? ['PRELIMINARY', 'NOT FOR CONSTRUCTION', 'OR PERMIT'] : ['FOR REVIEW AND SEAL', 'BY THE ENGINEER', 'OF RECORD']).forEach((t, i) => { s += T(x + TB / 2, y + 30 + i * 15, t, { size: 12, weight: 800, fill: RED, anchor: 'middle' }); });
-    wrap(prelim ? 'Code values not yet verified against the published standards.' : 'Not valid without a seal.', TB - 60, 8.5).forEach((t, i) => { s += T(x + TB / 2, y + 76 + i * 10, t, { size: 8.5, fill: RED, anchor: 'middle' }); });
+    (prelim ? ['PRELIMINARY', 'NOT FOR CONSTRUCTION', 'OR PERMIT'] : ['FOR REVIEW AND SEAL', 'BY THE ENGINEER', 'OF RECORD']).forEach((t, i) => { s += T(x + TB / 2, y + 28 + i * 14, t, { size: 12, weight: 800, fill: RED, anchor: 'middle' }); });
+    (prelim ? ['HUMAN ENGINEER REVIEW REQUIRED', 'Code values not yet verified', 'by an engineer.'] : ['Not valid without a seal.']).forEach((t, i) => { s += T(x + TB / 2, y + 68 + i * 10, t, { size: i === 0 && prelim ? 9 : 8.5, weight: i === 0 && prelim ? 800 : null, fill: RED, anchor: 'middle' }); });
     y += 108;
     s += R(x + 14, y, TB - 28, 138, { dash: '4 3', stroke: SOFT, w: 0.8 }) + T(x + TB / 2, y + 72, 'ENGINEER\'S SEAL', { size: 10, fill: '#9ca3af', anchor: 'middle' });
     y += 150;
@@ -170,7 +170,7 @@
       ['Foundation', d ? d.foundation.label : '—'], ['As designed', m.foundationText || '—'], ['Post', d ? d.post.name : '—']], { bold: [1] });
     put(0, 'SCOPE OF THIS SET', [86, half - 86], [['Included', 'Racking layout, foundation plan and stake-out, sections, details, bill of materials and the structural calculation.'],
       ['Not included', 'Electrical design, grounding and bonding, interconnection, and the permit application. These are by Solar Mason (solarmason.com).'],
-      ['Status', (d && !d.preliminary ? 'Every code value used has been checked by an engineer. ' : 'PRELIMINARY: code values are not yet verified. ') + 'Not valid for permit or construction without the seal of a licensed Professional Engineer.']], { bold: [0] });
+      ['Status', (d && !d.preliminary ? 'Every code value used has been checked by an engineer. ' : 'PRELIMINARY: code values are not yet verified by an engineer. Human engineer review required. ') + 'Not valid for permit or construction without the seal of a licensed Professional Engineer.']], { bold: [0] });
     const hist = m.issue && m.issue.history ? m.issue.history : [];
     put(0, 'ISSUES AND REVISIONS', [44, 78, half - 122], hist.length ? hist.slice(-8).map(r => [r.rev, r.date || '', r.desc || '']) : [['—', '', 'Working copy. Not yet issued.']], { head: ['Rev', 'Date', 'Description'], bold: [0] });
     put(1, 'ABBREVIATIONS AND SYMBOLS', [70, half - 70], [['TYP', 'Typical'], ['O.C.', 'On centre'], ['CLR', 'Clear'], ['T.O.', 'Top of'], ['F1, F2', 'Foundation marks, see S-2 and S-4'], ['R2-P05', 'Post 5 of row 2, counted from the west'],
@@ -302,7 +302,9 @@
         ['Rail bending, ' + n(d.members.rail.momentLbFt) + ' lb-ft', jud(d.members.rail.u, d.members.rail.ok)], ['Pivot bolt, ' + n(d.members.pivotBolt.forceLb) + ' lb', jud(d.members.pivotBolt.u, d.members.pivotBolt.ok)],
         ['Diagonal brace, ' + n(d.members.brace.forceLb) + ' lb', jud(d.members.brace.u, d.members.brace.ok)], ['Sway of the post top', n(d.deflection.swayIn, 2) + ' in' + (d.deflection.ratio ? ' (height/' + Math.round(d.deflection.ratio) + ')' : '')]]);
       put(2, 'SEISMIC', d.seismic.sds ? [['SDS · R · Ie', n(d.seismic.sds, 2) + ' · ' + d.seismic.R + ' · ' + d.seismic.Ie], ['Design seismic force, 0.7 E', n(d.seismic.asd) + ' lb per post'], ['Governs the lateral load', d.seismic.governs ? 'yes' : 'no, wind governs']] : [['SDS', 'not entered: seismic load not included']]);
-      put(2, 'CODE REFERENCES', [['Checked by an engineer', (d.register.length - d.unverified.length) + ' of ' + d.register.length], ['Not yet checked', d.unverified.length ? d.unverified.length + ': PRELIMINARY until checked' : 'none']]);
+      const lv = k => d.register.filter(x => x.comparison && x.comparison.level === k && x.comparison.result === 'agrees').length;
+      put(2, 'CODE REFERENCES', [['Checked by an engineer', (d.register.length - d.unverified.length) + ' of ' + d.register.length], ['Not yet checked by an engineer', d.unverified.length ? d.unverified.length + ': PRELIMINARY until checked' : 'none'],
+        ['Desk comparison (not an engineer\'s check)', (lv('published') + lv('reproduction')) + ' agree with the published text or a reproduction of it · ' + lv('secondary') + ' agree with secondary sources only · ' + (d.register.length - lv('published') - lv('reproduction') - lv('secondary')) + ' not compared'], ['Where each value is used', 'see sheet C-1']]);
     }
     return s;
   }
@@ -666,8 +668,9 @@
     if (!d) return [head(0) + T(AX, AY + 40, 'Add at least one section to run the calculation.', { size: 12 })];
     const cw = Math.floor((AW - 16) / 2), cols = [Math.round(cw * 0.27), Math.round(cw * 0.25), Math.round(cw * 0.23), Math.round(cw * 0.12), cw - Math.round(cw * 0.27) - Math.round(cw * 0.25) - Math.round(cw * 0.23) - Math.round(cw * 0.12)];
     const short = id => { const r = d.register.find(x => x.id === id); return r ? r.cite.replace(/ \(.*$/, '').replace('Section ', '§').replace('Sections ', '§').replace('Figure ', 'Fig. ').replace('Table ', 'Tbl. ').replace('Commentary ', '').replace(/, combination .*$/, '').replace(/^Statics of a simply supported beam.*$/, 'Beam statics').replace(/^Statics of a rigid footing.*$/, 'Footing statics').replace(/^Statics of a cantilever$/, 'Cantilever statics').replace(/^Statics of the brace triangle$/, 'Brace statics').replace(/^Adopted building codes.*$/, 'Adopted code').replace('AISC Steel Construction Manual, 15th ed.,', 'AISC Manual 15th ed.').replace(/, Tbl\. 15\.4-2.*$/, '') : ''; };
-    const groups = []; d.steps.forEach(x => { let g = groups.find(q => q.name === x.group); if (!g) groups.push(g = { name: x.group, rows: [] }); g.rows.push([x.title, x.formula, x.sub, (typeof x.value === 'number' ? n(x.value, 2) : x.value) + (x.unit ? ' ' + x.unit : ''), short(x.cite)]); });
-    const HEAD = ['Step', 'Formula', 'Numbers', 'Result', 'Reference'], top = AY + 22, limit = AY + AH - 4, FOOT = 96;
+    const refNo = id => { const q = d.register.find(z => z.id === id); return q ? q.ref : null; };
+    const groups = []; d.steps.forEach(x => { let g = groups.find(q => q.name === x.group); if (!g) groups.push(g = { name: x.group, rows: [] }); g.rows.push([x.title, x.formula, x.sub, (typeof x.value === 'number' ? n(x.value, 2) : x.value) + (x.unit ? ' ' + x.unit : ''), (x.cite && refNo(x.cite) ? '[' + refNo(x.cite) + '] ' : '') + short(x.cite)]); });
+    const HEAD = ['Step', 'Formula', 'Numbers', 'Result', 'Reference (see C-1)'], top = AY + 22, limit = AY + AH - 4, FOOT = 96;
     const pages = []; let s = '', ys = [top, top], col = 0;
     const draw = (c, y, rows, title) => table(AX + c * (cw + 16), y, cols, rows, { title: title, head: HEAD, size: 8.5, bold: [3] });
     const newPage = () => { pages.push({ svg: s, ys: ys.slice() }); s = ''; ys = [top, top]; col = 0; };
@@ -699,6 +702,51 @@
     return pages.map((p, i) => head(i) + p.svg);
   }
 
+  /* ───────── C-1 … calculation summary and code value trace ─────────
+     Left: every check with its demand, capacity and use, and the numbers of the code references it rests on.
+     Right (and on following sheets if needed): every code reference used, the value taken from it, whether an
+     engineer has checked it, what it was compared with, and the calculation steps that use it. */
+  function summaryPages(m) {
+    const d = m.struct, head = pg => T(AX, AY + 4, 'CALCULATION SUMMARY AND CODE VALUE TRACE' + (pg ? ', CONTINUED' : ''), { size: 15, weight: 800, fill: BLUE });
+    if (!d || !ST || !ST.summary) return [head(0) + T(AX, AY + 40, 'Add at least one section to run the calculation.', { size: 12 })];
+    const top = AY + 22, limit = AY + AH - 4, lw = Math.round(AW * 0.47), rx = AX + lw + 16, rw = AW - lw - 16, pages = [];
+    const refNo = id => { const q = d.register.find(z => z.id === id); return q ? q.ref : null; };
+    /* left column, first sheet */
+    let s = '', y = top;
+    const c1 = [Math.round(lw * 0.27), Math.round(lw * 0.24), Math.round(lw * 0.2), Math.round(lw * 0.07), Math.round(lw * 0.1)]; c1.push(lw - c1.reduce((a, b) => a + b, 0));
+    const sum = ST.summary(d).map(x => [x.check, x.demand || '—', x.capacity || '—', x.use == null ? '—' : pct(x.use), x.result === 'pass' ? 'OK' : x.result === 'fail' ? 'NOT ADEQUATE' : 'not judged', x.references.map(refNo).filter(Boolean).map(k => '[' + k + ']').join(' ')]);
+    let t = table(AX, y, c1, sum, { title: 'SUMMARY OF CHECKS · ONE INTERIOR POST · ALLOWABLE STRESS DESIGN', head: ['Check', 'Demand', 'Capacity', 'Use', 'Result', 'References'], size: 8.5, bold: [3, 4] }); s += t.svg; y += t.h + 10;
+    const a = Math.round(lw * 0.3);
+    t = table(AX, y, [a, lw - a], [
+      ['Design wind speed · exposure', d.V + ' mph (3-second gust) · ' + (d.input.exposureCat || 'C')], ['Velocity pressure qh', n(d.qh, 2) + ' psf'],
+      ['Ground snow · on the array', n(d.input.snowLoad || 0) + ' psf · ' + n(d.loads.snowPsf, 1) + ' psf'], ['Seismic SDS', d.seismic.sds ? n(d.seismic.sds, 2) + ' g' : 'not entered: seismic load not included'],
+      ['Design forces on an interior post', n(d.comb.down) + ' lb down · ' + n(d.comb.uplift) + ' lb net uplift · ' + n(d.comb.lateral) + ' lb lateral · ' + n(d.comb.moment) + ' lb-ft at grade'],
+      ['Foundation as designed', m.foundationText || d.foundation.label], ['Post', d.post.name],
+      ['Adopted code', d.code.label + (d.code.matches ? '' : ' (references ASCE ' + d.code.asce + '; calculated with ASCE 7-16 tables)')]], { title: 'DESIGN BASIS', size: 8.5, bold: [1] }); s += t.svg; y += t.h + 10;
+    t = table(AX, y, [a, lw - a], [
+      ['Numbers in brackets', 'Each [n] is a code reference in the table at right. Every step on the calculation sheets carries the same number, so any result on this set can be followed back to the cited value it rests on.'],
+      ['Engineer check', 'Only a licensed engineer who has compared the value with the published standard makes a reference "verified". ' + (d.unverified.length ? d.unverified.length + ' of ' + d.register.length + ' references used here are not verified, so the set is PRELIMINARY.' : 'All references used here are verified.')],
+      ['Compared with', 'A desk comparison made when the software was written. It records the source read and is not an engineer\'s check.'],
+      ['Not checked in this set', (ST.NOT_CHECKED || []).join('; ') + '.']], { title: 'HOW TO READ THIS SHEET', size: 8.5, bold: [0] }); s += t.svg; y += t.h + 10;
+    if (y + 46 <= limit) { s += R(AX, y, lw, 40, { stroke: RED, w: 1.2 }); wrap(ST.statement(d), (lw - 20) * 0.84, 9.5).slice(0, 2).forEach((q, i) => { s += T(AX + 10, y + 16 + i * 13, q, { size: 9.5, weight: 700, fill: RED }); }); }
+    /* the trace table, flowing down the right column and then across further sheets */
+    const HEAD = ['Ref', 'Code reference', 'Value or rule used', 'Engineer check', 'Compared with', 'Steps'];
+    const cols = w => { const c = [30, Math.round(w * 0.17), Math.round(w * 0.3), Math.round(w * 0.1), Math.round(w * 0.31)]; c.push(w - c.reduce((x, z) => x + z, 0)); return c; };
+    const steps = list => { if (!list || !list.length) return '—'; const out = []; let i = 0; while (i < list.length) { let j = i; while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++; out.push(j > i ? list[i] + '–' + list[j] : String(list[i])); i = j + 1; } return out.join(', '); };
+    let rows = d.register.map(x => ['[' + x.ref + ']', x.cite, x.title + ': ' + x.text + (x.note ? ' NOTE: ' + x.note : ''),
+      x.status === 'verified' ? 'Verified' + (x.verifiedBy ? ': ' + x.verifiedBy + (x.verifiedOn ? ', ' + x.verifiedOn : '') : '') : 'Not verified',
+      ST.comparisonText(x.comparison) + (x.comparison && x.comparison.source ? '. ' + x.comparison.source + '.' : '') + (x.comparison && x.comparison.note ? ' Note: ' + x.comparison.note : ''), steps(x.usedIn)]);
+    const slots = [{ x: rx, w: rw }]; let slot = 0, guard = 0, title = 'CODE VALUES USED, AND WHERE EACH ONE COMES FROM';
+    while (rows.length && guard++ < 40) {
+      const k0 = slots[slot], c = cols(k0.w); let k = rows.length;
+      while (k > 1 && top + table(k0.x, top, c, rows.slice(0, k), { title: title, head: HEAD, size: 8 }).h > limit) k--;
+      t = table(k0.x, top, c, rows.slice(0, k), { title: title, head: HEAD, size: 8, bold: [0] }); s += t.svg; rows = rows.slice(k);
+      if (rows.length) { if (title.indexOf('CONTINUED') < 0) title += ' (CONTINUED)'; slot++; if (slot >= slots.length) { pages.push(s); s = ''; const hw = Math.floor((AW - 16) / 2); slots.length = 0; slots.push({ x: AX, w: hw }, { x: AX + hw + 16, w: hw }); slot = 0; } }
+    }
+    pages.push(s);
+    return pages.map((p, i) => head(i) + p);
+  }
+
   /* The set: fixed sheets, plus as many stake-out and calculation sheets as the design needs. */
   function build(model) {
     const m = Object.assign({}, model);
@@ -714,7 +762,8 @@
     add('S-3', 'Section and foundation checks', sheetSection, 'Drawn to scale from the design values. Red arrows at the pivot are the design forces on one interior post; see DESIGN LOADS.');
     add('S-4', 'Details', sheetDetails, 'Each view is drawn to the scale under its title.');
     add('S-5', 'Bill of materials', sheetBom);
-    const calc = calcPages(m); calc.forEach((body, i) => add('C-' + (i + 1), 'Structural calculation' + (calc.length > 1 ? ' (' + (i + 1) + ' of ' + calc.length + ')' : ''), () => body));
+    const sumP = summaryPages(m); sumP.forEach((body, i) => add('C-' + (i + 1), 'Calculation summary and code value trace' + (sumP.length > 1 ? ' (' + (i + 1) + ' of ' + sumP.length + ')' : ''), () => body, 'Numbers in brackets tie each check and each calculation step to the code reference it uses.'));
+    const calc = calcPages(m); calc.forEach((body, i) => add('C-' + (sumP.length + i + 1), 'Structural calculation, step by step' + (calc.length > 1 ? ' (' + (i + 1) + ' of ' + calc.length + ')' : ''), () => body));
     m.sheetList = list.map(x => ({ id: x.id, title: x.title }));
     return list.map((x, i) => { m._index = (i + 1) + ' of ' + list.length; m._scale = 'NONE'; const body = x.fn(m); return { id: x.id, title: x.title, scale: m._scale, svg: frame(m, x.id, x.title, body, x.note) }; });
   }

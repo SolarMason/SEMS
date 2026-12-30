@@ -1,0 +1,203 @@
+/* The SEMS and Solar Mason hand-off: schema, export, import, rejection of bad packages, and the round trip.
+   Every project here is made up. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync, spawnSync } = require('node:child_process');
+const H = require('../site/js/sems-handoff.js');
+const SC = require('../site/js/sems-schema.js');
+const S = require('../site/js/sems-structural.js');
+
+const DIR = path.join(__dirname, '..', 'handoff');
+const json = f => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
+const SCHEMA = json('sems-solarmason.schema.json');
+const inputs = json('samples/sample-project.inputs.json');
+const fresh = over => { const i = JSON.parse(JSON.stringify(inputs)); Object.assign(i.form, over || {}); return { form: i.form, layout: i.layout, structural: null, moduleName: i.moduleName }; };
+const pkgOf = (over, opts) => H.exportPackage(H.modelFrom(fresh(over)), Object.assign({ exportedAt: '2026-12-29T23:55:00Z' }, opts || {}));
+const clone = x => JSON.parse(JSON.stringify(x));
+const CLI = path.join(DIR, 'sems-handoff-cli.js');
+
+test('schema: the file compiles, and the copy the browser loads is the same', () => {
+  assert.doesNotThrow(() => SC.compile(SCHEMA));
+  assert.deepEqual(require('../site/js/sems-handoff-schema.js'), SCHEMA, 'run  node handoff/build-schema-copy.js');
+  assert.equal(SCHEMA.properties.format.const, H.FORMAT);
+  ['project', 'site', 'geometry', 'loads', 'members', 'structuralCalcs', 'electrical', 'semsInputs', 'codeReference'].forEach(k => assert.ok(SCHEMA.$defs[k], k + ' is defined'));
+  /* a keyword the checker cannot read is refused, never skipped */
+  assert.throws(() => SC.compile({ type: 'object', patternProperties: {} }), /not supported/);
+  assert.throws(() => SC.compile({ $ref: '#/$defs/nope' }), /points nowhere/);
+});
+
+test('schema checker: types, limits, required fields and references', () => {
+  const s = { type: 'object', required: ['a'], additionalProperties: false, properties: { a: { type: 'integer', minimum: 1 }, b: { enum: ['x', 'y'] }, c: { type: 'array', minItems: 1, items: { $ref: '#/$defs/n' } }, d: { type: 'string', format: 'date-time' }, e: { anyOf: [{ type: 'null' }, { type: 'string', minLength: 1 }] } }, $defs: { n: { type: 'number', exclusiveMinimum: 0 } } };
+  assert.equal(SC.validate(s, { a: 2, b: 'x', c: [1.5], d: '2026-12-29T18:55:00Z', e: null }).ok, true);
+  const bad = SC.validate(s, { a: 0.5, b: 'z', c: [0], d: 'yesterday', e: '', f: 1 });
+  assert.deepEqual(bad.errors.map(e => e.path), ['/a', '/b', '/c/0', '/d', '/e', '/f']);
+  assert.match(SC.validate(s, {}).errors[0].message, /required and is missing/);
+  assert.equal(SC.validate({ type: 'number' }, NaN).ok, false);
+});
+
+test('export: the sample project gives a package that matches the schema and carries the whole structural design', () => {
+  const p = pkgOf();
+  assert.deepEqual(H.validate(p).errors, []);
+  assert.equal(p.package.direction, 'structural-to-electrical'); assert.equal(p.package.producer.system, 'SEMS');
+  assert.equal(p.project.name, 'Sample Meadow Solar'); assert.equal(p.geometry.modules, 100); assert.equal(p.geometry.rows.length, 3);
+  assert.equal(p.geometry.stakeOut.posts.length, p.geometry.posts);
+  assert.ok(p.loads.designForcesPerPost.momentLbFt > 0); assert.equal(p.members.foundation.type, 'concrete-pier'); assert.equal(p.members.post.name, 'W6x9');
+  assert.equal(p.electrical, null);
+  /* every step and every check can be followed to a cited reference */
+  const refs = new Set(p.structuralCalcs.codeReferences.map(x => x.id));
+  assert.ok(p.structuralCalcs.steps.length > 40);
+  p.structuralCalcs.steps.forEach(s => { if (s.reference) assert.ok(refs.has(s.reference), s.title); });
+  p.structuralCalcs.summary.forEach(s => assert.ok(s.references.length > 0, s.check + ' names its references'));
+  p.structuralCalcs.codeReferences.forEach(x => { assert.ok(x.cite.length > 5); assert.ok(x.usedIn.every(n => p.structuralCalcs.steps[n - 1].reference === x.id), x.id + ' lists the steps that use it'); });
+  assert.equal(JSON.stringify(p), JSON.stringify(clone(p)), 'plain data');
+  /* the committed sample is what the code writes today */
+  assert.deepEqual(json('samples/sems-structural.sample.json'), p, 'run  node handoff/sems-handoff-cli.js export handoff/samples/sample-project.inputs.json -o handoff/samples/sems-structural.sample.json');
+});
+
+test('export: a package is preliminary and says an engineer must review it, and that cannot be switched off', () => {
+  const p = pkgOf();
+  assert.equal(p.package.status, 'preliminary'); assert.equal(p.package.engineerReviewRequired, true); assert.equal(p.structuralCalcs.preliminary, true); assert.equal(p.structuralCalcs.engineerReviewRequired, true);
+  assert.match(p.structuralCalcs.statement, /PRELIMINARY/); assert.match(p.structuralCalcs.statement, /HUMAN ENGINEER REVIEW REQUIRED/); assert.match(p.package.notices[0], /PRELIMINARY/);
+  assert.ok(p.structuralCalcs.codeReferences.filter(x => x.status === 'unverified').length >= 15);
+  /* a desk comparison never counts as an engineer's check */
+  p.structuralCalcs.codeReferences.filter(x => x.comparison && x.comparison.result === 'agrees').forEach(x => { if (x.id !== 'sems-geom') assert.equal(x.status, 'unverified', x.id); });
+  const soft = clone(p); soft.package.engineerReviewRequired = false;
+  assert.equal(H.validate(soft).ok, false);
+  const soft2 = clone(p); soft2.structuralCalcs.preliminary = false; soft2.package.status = 'for-engineer-review';
+  assert.match(H.validate(soft2).errors.map(e => e.path + ' ' + e.message).join('\n'), /must be true while any code reference is unverified/);
+  const soft3 = clone(p); soft3.package.status = 'for-engineer-review';
+  assert.match(H.validate(soft3).errors[0].message, /must be "preliminary"/);
+});
+
+test('round trip: export, read back, export again, and nothing differs', () => {
+  const variants = [{}, { foundationType: 'ballast' }, { foundationType: 'driven-pile', postType: 'w8x18' }, { foundationType: 'ground-screw', tiltAngle: 33 }, { tiltAngle: 10, groundClearance: 36, postType: 'w6x15' }];
+  variants.forEach(v => {
+    const p = pkgOf(v), rt = H.roundTrip(p);
+    assert.deepEqual(rt.differences, [], JSON.stringify(v));
+    assert.deepEqual(rt.package, p);
+    /* through text, as a file would travel */
+    assert.deepEqual(H.roundTrip(JSON.parse(JSON.stringify(p, null, 2))).differences, []);
+  });
+  /* with an issue history and an electrical design riding along */
+  const el = json('samples/solarmason-electrical-first.sample.json').electrical;
+  const m = H.modelFrom(fresh()); m.issue = { open: { rev: 'B' }, history: [{ rev: 'A', date: '2026-12-20', desc: 'First issue' }, { rev: 'B', date: '2026-12-29', desc: 'Pier depth' }] };
+  const p = H.exportPackage(m, { exportedAt: '2026-12-29T23:55:00Z', electrical: el, extensions: { solarMason: { projectId: 'x' } } });
+  assert.deepEqual(H.roundTrip(p).differences, []);
+  assert.deepEqual(H.roundTrip(p).package.electrical, el, 'the electrical design is written back as it was found');
+  /* the comparison really compares */
+  assert.deepEqual(H.diff({ a: [1, { b: 2 }] }, { a: [1, { b: 3 }], c: 1 }, ''), [{ path: '/a/1/b', was: 2, now: 3 }, { path: '/c', was: '(missing)', now: 1 }]);
+});
+
+test('import: a package from Solar Mason, electrical first, starts a structural project', () => {
+  const src = json('samples/solarmason-electrical-first.sample.json');
+  assert.deepEqual(H.validate(src).errors, []);
+  const imp = H.importPackage(JSON.stringify(src));
+  assert.equal(imp.producer, 'SolarMason'); assert.equal(imp.exact, false); assert.equal(imp.direction, 'electrical-to-structural');
+  assert.equal(imp.form.projectName, 'Sample Orchard Solar'); assert.equal(imp.form.siteAddress, '200 Sample Lane, Anytown');
+  assert.equal(imp.form.panelLength, 74.8); assert.equal(imp.form.site.windSpeed, '115'); assert.equal(imp.form.site.snowLoad, '30'); assert.equal(imp.form.site.moduleWeight, '48.5');
+  assert.deepEqual(imp.layout, [['10', '10', '10', '10'], ['10', '10', '10', '10']], '40 modules a row, 10 to a section');
+  assert.deepEqual(imp.electrical, src.electrical);
+  assert.ok(imp.notes.some(n => /Starting layout/.test(n)) && imp.notes.some(n => /does not check it/.test(n)));
+  /* structural work starts from it, and the next export carries the electrical design untouched */
+  const m = H.modelFrom(imp); assert.equal(m.calc.modules, 80); assert.equal(m.struct.V, 115);
+  const out = H.exportPackage(m, { electrical: imp.electrical, extensions: imp.extensions, basedOn: imp.packageId, exportedAt: '2026-12-30T01:00:00Z' });
+  assert.deepEqual(out.electrical, src.electrical); assert.deepEqual(out.extensions, src.extensions); assert.equal(out.package.basedOn, 'solarmason-sample-0001');
+  assert.equal(out.geometry.modules, 80); assert.equal(out.package.status, 'preliminary');
+  assert.deepEqual(H.roundTrip(out).differences, []);
+  /* no rows given: sections for the module count, at most eight to a row */
+  const noRows = clone(src); delete noRows.electrical.arrayLayout.rows; noRows.electrical.arrayLayout.moduleCount = 95;
+  const l = H.importPackage(noRows); assert.deepEqual(l.layout.map(r => r.length), [5, 5]); assert.ok(l.notes.some(n => /counts differ/.test(n)));
+});
+
+test('import: a package that does not match the schema is rejected with the reasons', () => {
+  const good = pkgOf(), msg = fn => { try { fn(); } catch (e) { assert.equal(e.code, 'SEMS_HANDOFF_INVALID'); assert.ok(Array.isArray(e.errors) && e.errors.length); return e.message; } assert.fail('was not rejected'); };
+  assert.match(msg(() => H.importPackage('{ not json')), /not valid JSON/);
+  assert.match(msg(() => H.importPackage('[1,2]')), /not a hand-off package/);
+  assert.match(msg(() => H.importPackage({ format: 'sems-structural-design', version: 1 })), /older SEMS design file/);
+  assert.match(msg(() => H.importPackage(Object.assign(clone(good), { schemaVersion: '3.0.0' }))), /schema version 3\.0\.0/);
+  let b = clone(good); b.project.name = ''; assert.match(msg(() => H.importPackage(b)), /\/project\/name must not be empty/);
+  b = clone(good); delete b.units; assert.match(msg(() => H.importPackage(b)), /\/units is required and is missing/);
+  b = clone(good); b.units.length = 'mm'; assert.match(msg(() => H.importPackage(b)), /\/units\/length must be "in"/);
+  b = clone(good); b.geometry.rows[0].postsXIn[1] = 'ten'; assert.match(msg(() => H.importPackage(b)), /\/geometry\/rows\/0\/postsXIn\/1 must be number/);
+  b = clone(good); b.surprise = 1; assert.match(msg(() => H.importPackage(b)), /\/surprise is not a field of this schema/);
+  b = clone(good); b.structuralCalcs.steps[3].reference = 'made-up'; assert.match(msg(() => H.importPackage(b)), /not in codeReferences/);
+  b = clone(good); b.geometry.modules = 7; assert.match(msg(() => H.importPackage(b)), /sections add up to 100/);
+  b = clone(good); b.structuralCalcs = null; assert.match(msg(() => H.importPackage(b)), /matches none of the allowed forms|is required in a structural-to-electrical package/);
+  b = json('samples/solarmason-electrical-first.sample.json'); b.electrical.arrayLayout.moduleCount = 0; assert.match(msg(() => H.importPackage(b)), /moduleCount must be at least 1/);
+  b = json('samples/solarmason-electrical-first.sample.json'); b.electrical = null; assert.match(msg(() => H.importPackage(b)), /matches none of the allowed forms/);
+  /* export refuses too: a model that cannot make a valid package writes nothing */
+  const m = H.modelFrom(fresh()); m.project.name = '';
+  assert.match(msg(() => H.exportPackage(m)), /was not written[\s\S]*\/project\/name must not be empty/);
+});
+
+test('command line: one command exports, and import, validate and round trip report plainly', () => {
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'sems-handoff-')), out = path.join(tmp, 'pkg.json'), run = (...a) => execFileSync(process.execPath, [CLI, ...a], { encoding: 'utf8' });
+  try {
+    assert.match(run('export', path.join(DIR, 'samples', 'sample-project.inputs.json'), '-o', out), /WRITTEN[\s\S]*PRELIMINARY · engineer review required/);
+    assert.deepEqual(JSON.parse(fs.readFileSync(out, 'utf8')), pkgOf());
+    assert.match(run('validate', out), /^VALID/);
+    assert.match(run('roundtrip', out), /^ROUND TRIP CLEAN/);
+    assert.match(run('import', path.join(DIR, 'samples', 'solarmason-electrical-first.sample.json')), /from SolarMason[\s\S]*a new structural project started from the electrical design/);
+    const bad = path.join(tmp, 'bad.json'); fs.writeFileSync(bad, JSON.stringify(Object.assign(pkgOf(), { units: null })));
+    ['validate', 'import', 'roundtrip', 'export'].forEach(c => { const r = spawnSync(process.execPath, [CLI, c, bad, '-o', path.join(tmp, 'never.json')], { encoding: 'utf8' }); assert.equal(r.status, 1, c); assert.match(r.stderr, /\/units must be object/); });
+    assert.equal(fs.existsSync(path.join(tmp, 'never.json')), false, 'nothing is written when the check fails');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('code register: every value has a citation, and a desk comparison never makes one verified', () => {
+  const list = S.registerList();
+  assert.ok(list.length >= 30);
+  list.forEach(x => {
+    assert.ok(x.cite && x.cite.length > 8, x.id + ' has a citation'); assert.ok(x.text && x.text.length > 3, x.id + ' says what it provides');
+    assert.ok(['published', 'reproduction', 'secondary', 'none'].includes(x.comparison.level), x.id);
+    if (x.comparison.level !== 'none') { assert.ok(x.comparison.source.length > 10, x.id + ' names the source read'); assert.match(x.comparison.by, /Not an engineer/); assert.equal(x.comparison.on, '2026-12-29'); }
+    assert.doesNotMatch(S.comparisonText(x.comparison), /verified/i);
+  });
+  /* only the rack geometry, measured from the cut sheets, is verified in the file itself */
+  assert.deepEqual(list.filter(x => x.status === 'verified').map(x => x.id), ['sems-geom']);
+  /* nothing was read from the publisher's own pages, and the file does not claim otherwise */
+  assert.equal(list.filter(x => x.comparison.level === 'published').length, 0);
+  assert.equal(S.comparison('asce7-saffir').result, 'differs'); assert.equal(S.comparison('asce7-cn').result, 'partly');
+  /* a comparison lapses when the entry changes */
+  const e = S.CODE_REGISTER['ibc-uplift'], was = S.SOURCE_CHECKS['ibc-uplift'];
+  assert.equal(was.level, 'reproduction');
+  /* the numbers the calculation prints are the numbers in the register */
+  assert.deepEqual(S.CODE_REGISTER['asce7-combos'].data, { wind: 0.6, deadResisting: 0.6, combined: 0.75 });
+  assert.deepEqual(S.CODE_REGISTER['asce7-snow'].data, { coefficient: 0.7, Ce: 1.0, Ct: 1.2, Is: 1.0, Cs: 1.0 });
+  assert.equal(S.CODE_REGISTER['asce7-vel'].data.coefficient, 0.00256); assert.deepEqual(S.CODE_REGISTER['ibc-lateral'].data, { a: 2.34, k: 4.36, maxDepthFt: 12 }); assert.equal(S.CODE_REGISTER['aisc-flex'].data.fraction, 0.6);
+  assert.equal(e.data, 3);
+});
+
+test('calculation: each step has a number and a reference, and the summary ties every check to its references', () => {
+  const m = H.modelFrom(fresh()), d = m.struct;
+  assert.deepEqual(d.steps.map(s => s.n), d.steps.map((_, i) => i + 1));
+  assert.deepEqual(d.register.map(r => r.ref), d.register.map((_, i) => i + 1));
+  d.register.forEach(r => assert.ok(r.usedIn.length > 0 || r.id === 'aisc-shapes', r.id + ' is used by a step'));
+  const sum = S.summary(d);
+  assert.ok(sum.length >= 8); sum.forEach(x => { assert.ok(['pass', 'fail', 'not-judged'].includes(x.result)); assert.ok(x.references.every(id => S.CODE_REGISTER[id])); });
+  assert.equal(sum.find(x => /bending across/.test(x.check)).use, +d.post.u.toFixed(3));
+  const html = S.packageHtml(d);
+  assert.match(html, /HUMAN ENGINEER REVIEW REQUIRED/); assert.match(html, /Summary of checks/); assert.match(html, /Not verified by an engineer/); assert.match(html, /Compared with a reproduction of the published text: agrees/);
+  assert.match(html, /Lateral-torsional buckling/);
+  /* an odd post and a storm rating bring their own warnings */
+  assert.ok(S.design(Object.assign({}, d.input, { postType: 'round-pipe' })).warnings.some(w => /UNVERIFIED: confirm the pipe section/.test(w)));
+  assert.ok(S.design(Object.assign({}, d.input, { stormCat: '4' })).warnings.some(w => /differ by 1 mph/.test(w)));
+});
+
+test('plan set: a calculation summary and code value trace sheet, and the notice on every sheet', () => {
+  const SH = require('../site/js/sems-sheets.js');
+  ['concrete-pier', 'ballast', 'ground-screw'].forEach(ft => {
+    const m = H.modelFrom(fresh({ foundationType: ft })), set = SH.build(m), ids = set.map(x => x.id);
+    assert.deepEqual(ids.filter(id => !/^(C-|S-2\.)/.test(id)), ['G-1', 'G-2', 'G-3', 'S-1', 'S-2', 'S-3', 'S-4', 'S-5']);
+    const c1 = set.find(x => x.id === 'C-1'); assert.match(c1.title, /Calculation summary and code value trace/);
+    assert.match(c1.svg, /SUMMARY OF CHECKS/); assert.match(c1.svg, /CODE VALUES USED/); assert.match(c1.svg, /Not verified/);
+    const trace = set.filter(x => /code value trace/.test(x.title)).map(x => x.svg).join('');
+    m.struct.register.forEach(r => assert.ok(trace.includes('>[' + r.ref + ']<'), ft + ': reference ' + r.ref + ' is on the trace'));
+    const stepSheets = set.filter(x => /step by step/.test(x.title)); assert.ok(stepSheets.length >= 1);
+    assert.match(stepSheets.map(x => x.svg).join(''), /\[\d+\] /);
+    set.forEach(x => { assert.match(x.svg, /PRELIMINARY/, x.id); assert.match(x.svg, /HUMAN ENGINEER REVIEW REQUIRED/, x.id); assert.ok(!/NaN|undefined|Infinity/.test(x.svg), x.id + ' has a bad number'); });
+    assert.match(set[0].svg, new RegExp('C-' + set.filter(x => /^C-/.test(x.id)).length), 'the index lists every calculation sheet');
+  });
+});

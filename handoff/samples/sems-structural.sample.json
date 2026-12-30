@@ -1,0 +1,1736 @@
+{
+  "format": "sems-solarmason-handoff",
+  "schemaVersion": "2.0.0",
+  "package": {
+    "id": "sems-20261229235500-04fc4efe",
+    "exportedAt": "2026-12-29T23:55:00Z",
+    "producer": {
+      "system": "SEMS",
+      "tool": "SEMS Array Configurator",
+      "version": "calc 2026-12-29"
+    },
+    "direction": "structural-to-electrical",
+    "status": "preliminary",
+    "engineerReviewRequired": true,
+    "notices": [
+      "PRELIMINARY. NOT FOR CONSTRUCTION OR PERMIT. HUMAN ENGINEER REVIEW REQUIRED: code values in this calculation have not been verified by an engineer against the published standards.",
+      "Structural design by the SEMS Array Configurator. Electrical design, where present, is by Solar Mason and is carried unchanged."
+    ],
+    "basedOn": null
+  },
+  "units": {
+    "length": "in",
+    "force": "lb",
+    "moment": "lb-ft",
+    "pressure": "psf",
+    "speed": "mph"
+  },
+  "project": {
+    "name": "Sample Meadow Solar",
+    "customer": "Sample Customer",
+    "site": "North field",
+    "address": "100 Sample Road, Anytown",
+    "job": "S-0001",
+    "preparedBy": "SEMS",
+    "date": "2026-12-29",
+    "notes": "Made-up sample project. Not a real site.",
+    "latitude": 40.5,
+    "longitude": null
+  },
+  "module": {
+    "name": "Sample 430 W module",
+    "id": "custom",
+    "watts": 430,
+    "lengthIn": 74.8,
+    "widthIn": 41.3,
+    "weightLb": 53.6,
+    "weightAssumed": true,
+    "orientation": "portrait"
+  },
+  "site": {
+    "designCode": "2021 International Building Code",
+    "loadsStandard": "ASCE 7-16",
+    "riskCategory": "II",
+    "exposure": "B",
+    "windMph": 110,
+    "windFromAhjMph": 110,
+    "stormCategory": null,
+    "kzt": 1,
+    "ke": 1,
+    "groundSnowPsf": 15,
+    "frostDepthIn": 36,
+    "sds": 0.15,
+    "soil": {
+      "class": "SM",
+      "bearingPsf": 1500,
+      "lateralPsfPerFt": 150,
+      "unitWeightPcf": 110,
+      "frictionDeg": 30,
+      "isolatedPole": false,
+      "fromGeotechReport": false
+    }
+  },
+  "geometry": {
+    "modules": 100,
+    "dcKw": 43,
+    "tiltDeg": 25,
+    "groundClearanceIn": 24,
+    "sections": {
+      "avans8": 0,
+      "avans10": 10,
+      "total": 10
+    },
+    "posts": 13,
+    "widthIn": 992,
+    "depthIn": 1023.064,
+    "footprintSqFt": 7047.8,
+    "table": {
+      "depthOnGroundIn": 141.021,
+      "slopeLengthIn": 155.6,
+      "riseIn": 65.759,
+      "modulesUpSlope": 2
+    },
+    "rowGapIn": 300,
+    "rowPitchIn": 441.021,
+    "sectionGapIn": 6,
+    "moduleGapIn": 6,
+    "rows": [
+      {
+        "index": 0,
+        "yIn": 0,
+        "depthIn": 141.021,
+        "modules": 40,
+        "postsXIn": [
+          0,
+          248,
+          496,
+          744,
+          992
+        ],
+        "sections": [
+          {
+            "series": "Avans 10.0",
+            "xIn": 3,
+            "widthIn": 242,
+            "moduleXIn": 18.75,
+            "moduleWidthIn": 210.5,
+            "modulesAcross": 5,
+            "modules": 10
+          },
+          {
+            "series": "Avans 10.0",
+            "xIn": 251,
+            "widthIn": 242,
+            "moduleXIn": 266.75,
+            "moduleWidthIn": 210.5,
+            "modulesAcross": 5,
+            "modules": 10
+          },
+          {
+            "series": "Avans 10.0",
+            "xIn": 499,
+            "widthIn": 242,
+            "moduleXIn": 514.75,
+            "moduleWidthIn": 210.5,
+            "modulesAcross": 5,
+            "modules": 10
+          },
+          {
+            "series": "Avans 10.0",
+            "xIn": 747,
+            "widthIn": 242,
+            "moduleXIn": 762.75,
+            "moduleWidthIn": 210.5,
+            "modulesAcross": 5,
+            "modules": 10
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "yIn": 441.021,
+        "depthIn": 141.021,
+        "modules": 40,
+        "postsXIn": [
+          0,
+          248,
+          496,
+          744,
+          992
+        ],
+        "sections": [
+          {
+            "series": "Avans 10.0",
+            "xIn": 3,
+            "widthIn": 242,
+            "moduleXIn": 18.75,
+            "moduleWidthIn": 210.5,
+            "modulesAcross": 5,
+            "modules": 10
+          },
+          {
+            "series": "Avans 10.0",
+            "xIn": 251,
+            "widthIn": 242,
+            "moduleXIn": 266.75,
+            "moduleWidthIn": 210.5,
+            "modulesAcross": 5,
+            "modules": 10
+          },
+          {
+            "series": "Avans 10.0",
+            "xIn": 499,
+            "widthIn": 242,
+            "moduleXIn": 514.75,
+            "moduleWidthIn": 210.5,
+            "modulesAcross": 5,
+            "modules": 10
+          },
+          {
+            "series": "Avans 10.0",
+            "xIn": 747,
+            "widthIn": 242,
+            "moduleXIn": 762.75,
+            "moduleWidthIn": 210.5,
+            "modulesAcross": 5,
+            "modules": 10
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "yIn": 882.043,
+        "depthIn": 141.021,
+        "modules": 20,
+        "postsXIn": [
+          0,
+          248,
+          496
+        ],
+        "sections": [
+          {
+            "series": "Avans 10.0",
+            "xIn": 3,
+            "widthIn": 242,
+            "moduleXIn": 18.75,
+            "moduleWidthIn": 210.5,
+            "modulesAcross": 5,
+            "modules": 10
+          },
+          {
+            "series": "Avans 10.0",
+            "xIn": 251,
+            "widthIn": 242,
+            "moduleXIn": 266.75,
+            "moduleWidthIn": 210.5,
+            "modulesAcross": 5,
+            "modules": 10
+          }
+        ]
+      }
+    ],
+    "stakeOut": {
+      "origin": "south-west post",
+      "unit": "in",
+      "posts": [
+        {
+          "mark": "R1-P01",
+          "eastIn": 0,
+          "northIn": 882.04,
+          "type": "end",
+          "foundationMark": "F2"
+        },
+        {
+          "mark": "R1-P02",
+          "eastIn": 248,
+          "northIn": 882.04,
+          "type": "interior",
+          "foundationMark": "F1"
+        },
+        {
+          "mark": "R1-P03",
+          "eastIn": 496,
+          "northIn": 882.04,
+          "type": "interior",
+          "foundationMark": "F1"
+        },
+        {
+          "mark": "R1-P04",
+          "eastIn": 744,
+          "northIn": 882.04,
+          "type": "interior",
+          "foundationMark": "F1"
+        },
+        {
+          "mark": "R1-P05",
+          "eastIn": 992,
+          "northIn": 882.04,
+          "type": "end",
+          "foundationMark": "F2"
+        },
+        {
+          "mark": "R2-P01",
+          "eastIn": 0,
+          "northIn": 441.02,
+          "type": "end",
+          "foundationMark": "F2"
+        },
+        {
+          "mark": "R2-P02",
+          "eastIn": 248,
+          "northIn": 441.02,
+          "type": "interior",
+          "foundationMark": "F1"
+        },
+        {
+          "mark": "R2-P03",
+          "eastIn": 496,
+          "northIn": 441.02,
+          "type": "interior",
+          "foundationMark": "F1"
+        },
+        {
+          "mark": "R2-P04",
+          "eastIn": 744,
+          "northIn": 441.02,
+          "type": "interior",
+          "foundationMark": "F1"
+        },
+        {
+          "mark": "R2-P05",
+          "eastIn": 992,
+          "northIn": 441.02,
+          "type": "end",
+          "foundationMark": "F2"
+        },
+        {
+          "mark": "R3-P01",
+          "eastIn": 0,
+          "northIn": 0,
+          "type": "end",
+          "foundationMark": "F2"
+        },
+        {
+          "mark": "R3-P02",
+          "eastIn": 248,
+          "northIn": 0,
+          "type": "interior",
+          "foundationMark": "F1"
+        },
+        {
+          "mark": "R3-P03",
+          "eastIn": 496,
+          "northIn": 0,
+          "type": "end",
+          "foundationMark": "F2"
+        }
+      ]
+    },
+    "shading": {
+      "latitude": 40.5,
+      "groundCoverRatio": 0.32,
+      "minimumRowGapIn": {
+        "nineToThree": 202.7,
+        "tenToTwo": 155.7
+      },
+      "rearRowLossPct": 0.06,
+      "arrayLossPct": 0.05
+    }
+  },
+  "loads": {
+    "velocityPressurePsf": 15.01,
+    "tributary": {
+      "postSpacingFt": 20.667,
+      "slopeLengthFt": 12.967,
+      "areaSf": 268,
+      "pivotHeightFt": 4.74,
+      "topEdgeFt": 7.48
+    },
+    "perPost": {
+      "deadLb": 753,
+      "snowLb": 3060,
+      "snowPsf": 12.6,
+      "windUpLb": 5061,
+      "windDownLb": 5783,
+      "windLateralLb": 2697,
+      "windBaseMomentLbFt": 21035
+    },
+    "designForcesPerPost": {
+      "downLb": 5651,
+      "upliftLb": 2585,
+      "lateralLb": 1618,
+      "momentLbFt": 12621
+    },
+    "seismic": {
+      "sds": 0.15,
+      "importance": 1,
+      "responseFactor": 1.25,
+      "coefficient": 0.12,
+      "forceLb": 90,
+      "allowableStressForceLb": 63,
+      "governsLateral": false
+    },
+    "alongTheRow": {
+      "forceLb": 77,
+      "from": "wind",
+      "momentLbFt": 366,
+      "use": 0.132,
+      "passes": true
+    },
+    "postTypes": [
+      {
+        "id": "interior",
+        "label": "Interior post",
+        "shareOfInterior": 1,
+        "downLb": 5651,
+        "upliftLb": 2585,
+        "lateralLb": 1618,
+        "momentLbFt": 12621,
+        "alongLb": 77
+      },
+      {
+        "id": "end",
+        "label": "Row-end post",
+        "shareOfInterior": 0.5,
+        "downLb": 2825,
+        "upliftLb": 1292,
+        "lateralLb": 809,
+        "momentLbFt": 6310,
+        "alongLb": 39
+      }
+    ]
+  },
+  "members": {
+    "post": {
+      "type": "w6x9",
+      "name": "W6x9",
+      "lengthFt": 15.91,
+      "stockLengthFt": 15,
+      "sectionModulusIn3": 5.56,
+      "yieldKsi": 50,
+      "bendingUse": 0.908,
+      "passes": true
+    },
+    "foundation": {
+      "type": "concrete-pier",
+      "label": "Concrete pier, post cast in",
+      "text": "24 in dia × 11.5 ft concrete pier",
+      "sizedHere": true,
+      "diameterIn": 24,
+      "depthFt": 11.5,
+      "projectionIn": 6,
+      "concretePsi": 3000,
+      "concretePcf": 150,
+      "use": {
+        "lateral": 0.625,
+        "uplift": 0.418,
+        "bearing": 0.978,
+        "frost": 0.261
+      },
+      "block": null,
+      "requiredCapacities": null,
+      "passes": true
+    },
+    "rail": {
+      "momentLbFt": 3711,
+      "loadPlf": 73,
+      "spanFt": 20.167,
+      "sectionModulusIn3": null,
+      "allowableKsi": null,
+      "use": null,
+      "checked": false
+    },
+    "pivotBolt": {
+      "forceLb": 5878,
+      "shearPlanes": 2,
+      "diameterIn": null,
+      "grade": null,
+      "use": null,
+      "checked": false
+    },
+    "brace": {
+      "forceLb": 5750,
+      "legIn": 26.68,
+      "allowableLb": null,
+      "use": null,
+      "checked": false
+    },
+    "sway": {
+      "atPivotIn": 0.49,
+      "heightOverSway": 116
+    },
+    "blockConcrete": null
+  },
+  "structuralCalcs": {
+    "preliminary": true,
+    "engineerReviewRequired": true,
+    "calcRevision": "2026-12-29",
+    "statement": "PRELIMINARY. NOT FOR CONSTRUCTION OR PERMIT. HUMAN ENGINEER REVIEW REQUIRED: code values in this calculation have not been verified by an engineer against the published standards.",
+    "adoptedCode": {
+      "id": "IBC-2021",
+      "label": "2021 International Building Code",
+      "loadsStandard": "ASCE 7-16",
+      "tablesUsed": "ASCE 7-16",
+      "tablesMatch": true
+    },
+    "passes": true,
+    "warnings": [
+      "Skin friction uses a generic at-rest earth pressure coefficient and the friction angle for the soil class. Replace with values from a geotechnical report or a pull test.",
+      "Rail bending is not judged: the rail carries 3711 lb-ft. Enter the rail section modulus and allowable bending stress from the manufacturer to check it.",
+      "The rail is taken to span its full 20.2 ft between the side rails with no support in between. If the frame supports it at more points, the engineer should use the shorter span.",
+      "The pivot bolt is not judged: it carries 5878 lb across two shear planes. Enter its diameter and grade to check it.",
+      "The diagonal brace is not judged: it carries 5750 lb in tension or compression. Enter its allowable load from the manufacturer to check it."
+    ],
+    "notChecked": [
+      "Lateral-torsional buckling and flange local buckling of the post (AISC 360-16 Sections F2.2 and F3)",
+      "Torsion",
+      "Bearing and tear-out at bolts",
+      "Welds",
+      "Module clamps and module frame strength",
+      "Corrosion allowance",
+      "Frost heave",
+      "The foundation for loads along the row",
+      "Combined axial load and bending in the post",
+      "Ground-mounted solar provisions of ASCE 7-22 Section 29.4.5"
+    ],
+    "summary": [
+      {
+        "check": "Foundation: embedment for lateral load",
+        "demand": "7.19 ft needed (1,618 lb at 7.8 ft)",
+        "capacity": "11.5 ft provided",
+        "use": 0.625,
+        "result": "pass",
+        "references": [
+          "asce7-vel",
+          "asce7-kz",
+          "asce7-kd",
+          "asce7-g",
+          "asce7-cn",
+          "asce7-combos",
+          "ibc-lateral",
+          "ibc-soil"
+        ]
+      },
+      {
+        "check": "Foundation: uplift",
+        "demand": "2,585 lb",
+        "capacity": "6,180 lb",
+        "use": 0.418,
+        "result": "pass",
+        "references": [
+          "asce7-vel",
+          "asce7-kz",
+          "asce7-kd",
+          "asce7-g",
+          "asce7-cn",
+          "asce7-combos",
+          "ibc-uplift"
+        ]
+      },
+      {
+        "check": "Foundation: bearing",
+        "demand": "7,331 lb",
+        "capacity": "7,500 lb",
+        "use": 0.978,
+        "result": "pass",
+        "references": [
+          "asce7-combos",
+          "asce7-snow",
+          "ibc-soil",
+          "ibc-uplift"
+        ]
+      },
+      {
+        "check": "Foundation: frost depth",
+        "demand": "3 ft frost depth",
+        "capacity": "11.5 ft provided",
+        "use": 0.261,
+        "result": "pass",
+        "references": [
+          "ibc-frost"
+        ]
+      },
+      {
+        "check": "Post: bending across the row",
+        "demand": "27,239 psi",
+        "capacity": "30,000 psi",
+        "use": 0.908,
+        "result": "pass",
+        "references": [
+          "asce7-vel",
+          "asce7-kz",
+          "asce7-kd",
+          "asce7-g",
+          "asce7-cn",
+          "asce7-combos",
+          "aisc-flex",
+          "aisc-shapes"
+        ]
+      },
+      {
+        "check": "Post: bending along the row (wind)",
+        "demand": "3,955 psi",
+        "capacity": "30,000 psi",
+        "use": 0.132,
+        "result": "pass",
+        "references": [
+          "asce7-minwind",
+          "asce7-combos",
+          "aisc-flex",
+          "aisc-shapes",
+          "asce7-seismic"
+        ]
+      },
+      {
+        "check": "Rail: bending",
+        "demand": "3,711 lb-ft",
+        "capacity": "rail section not entered",
+        "use": null,
+        "result": "not-judged",
+        "references": [
+          "asce7-cn",
+          "asce7-combos",
+          "asce7-snow",
+          "mech-beam"
+        ]
+      },
+      {
+        "check": "Pivot bolt: shear, two planes",
+        "demand": "5,878 lb",
+        "capacity": "bolt not entered",
+        "use": null,
+        "result": "not-judged",
+        "references": [
+          "asce7-combos"
+        ]
+      },
+      {
+        "check": "Diagonal brace: axial force",
+        "demand": "5,750 lb",
+        "capacity": "brace rating not entered",
+        "use": null,
+        "result": "not-judged",
+        "references": [
+          "asce7-cn",
+          "mech-brace"
+        ]
+      },
+      {
+        "check": "Sway of the post top",
+        "demand": "0.49 in (height/116)",
+        "capacity": "no limit set: for the engineer to judge",
+        "use": null,
+        "result": "not-judged",
+        "references": [
+          "mech-cantilever",
+          "aisc-shapes"
+        ]
+      }
+    ],
+    "codeReferences": [
+      {
+        "id": "sems-geom",
+        "cite": "SEMS Avans cut sheets (main rail, journal, pole hardware, strut kit)",
+        "title": "Rack geometry",
+        "text": "Post spacing = main rail length + 6 in. Table = 2 modules up the slope, pivot at the table centre.",
+        "status": "verified",
+        "verifiedBy": "cut-sheet bolt lengths",
+        "verifiedOn": "2026-12-27",
+        "comparison": {
+          "level": "none",
+          "result": "not-compared",
+          "source": "",
+          "on": "",
+          "by": "",
+          "note": ""
+        },
+        "usedIn": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          19,
+          42,
+          44,
+          47,
+          57
+        ]
+      },
+      {
+        "id": "asce7-vel",
+        "cite": "ASCE 7-16 Eq. 26.10-1 (ASCE 7-22 Eq. 26.10-1 with Kd applied in the pressure equation)",
+        "title": "Velocity pressure",
+        "text": "qz = 0.00256 Kz Kzt Kd Ke V² (psf, V in mph)",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "secondary",
+          "result": "agrees",
+          "source": "ASCE Northeast Texas Branch slides \"Changes in Wind Design with ASCE 7-16\", p. 18; SkyCiv technical note on ASCE 7-16 solar panel wind load",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": ""
+        },
+        "usedIn": [
+          6,
+          9
+        ]
+      },
+      {
+        "id": "asce7-kz",
+        "cite": "ASCE 7-16 Table 26.10-1",
+        "title": "Velocity pressure exposure coefficient at or below 15 ft",
+        "text": "Kz = 0.57 (Exposure B), 0.85 (C), 1.03 (D) for height 0 to 15 ft",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "secondary",
+          "result": "partly",
+          "source": "Stamped ground-mount calculation packages (Vector Structural Engineering for SunModo; Taylor & Syfan for K2) quote 0.57 for Exposure B and 0.85 for C",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "Exposure D = 1.03 was not found quoted anywhere; it matches the Kz formula with the Exposure D constants."
+        },
+        "usedIn": [
+          7
+        ]
+      },
+      {
+        "id": "asce7-kd",
+        "cite": "ASCE 7-16 Table 26.6-1",
+        "title": "Wind directionality factor",
+        "text": "Kd = 0.85",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "secondary",
+          "result": "agrees",
+          "source": "SkyCiv technical notes and stamped ground-mount calculation packages citing Table 26.6-1",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "Confirmed as the value for main wind force resisting systems. The table row for this type of structure was not read."
+        },
+        "usedIn": [
+          8
+        ]
+      },
+      {
+        "id": "asce7-g",
+        "cite": "ASCE 7-16 Section 26.11.1",
+        "title": "Gust-effect factor, rigid structure",
+        "text": "G = 0.85",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "secondary",
+          "result": "agrees",
+          "source": "SkyCiv technical notes citing Section 26.11.1",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": ""
+        },
+        "usedIn": [
+          10
+        ]
+      },
+      {
+        "id": "asce7-cn",
+        "cite": "ASCE 7-16 Figure 27.3-4 (monoslope free roof, clear wind flow) with Eq. 27.3-2, p = qh G CN",
+        "title": "Net pressure coefficients, monoslope free roof",
+        "text": "CNW on the windward half and CNL on the leeward half of the surface; load cases A and B; wind direction 0° and 180°. Positive acts toward the top surface. Linear interpolation between roof angles. ASCE 7-22 Section 29.4.5 adds a dedicated method for ground-mounted fixed-tilt arrays. This file does not implement it yet; where the adopted code is ASCE 7-22 the engineer must confirm this method is acceptable to the AHJ or substitute 29.4.5.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "secondary",
+          "result": "partly",
+          "source": "Stamped ground-mount calculation packages (Vector Structural Engineering for SunModo, tilts 5 to 35 degrees; Taylor & Syfan for K2) and a SkyCiv technical note, all citing Figure 27.3-4",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "Rows 0, 15 and 30 degrees agree. 22.5 degrees agrees by interpolation at 20 degrees. At 35 degrees two packages show wind 180 degrees, case B, CNW = 2.7 and case A, CNL = 2.1, where this table interpolates to 2.53 and 2.17: the 37.5 degree row for wind 180 degrees is UNRESOLVED. Rows 7.5 and 45 degrees were not found in any source."
+        },
+        "usedIn": [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          52
+        ]
+      },
+      {
+        "id": "asce7-snow",
+        "cite": "ASCE 7-16 Eq. 7.3-1 and Section 7.4",
+        "title": "Roof snow load",
+        "text": "pf = 0.7 Ce Ct Is pg, with Ce = 1.0, Ct = 1.2 (unheated, open), Is = 1.0, Cs = 1.0 (no slope reduction taken)",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "secondary",
+          "result": "agrees",
+          "source": "Stamped ground-mount calculation packages citing Eq. 7.3-1 and Table 7.3-2 (Ct = 1.2); STRUCTURE magazine on thermal factors",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "The packages use Is = 0.8 for Risk Category I; this file uses 1.0 for every risk category."
+        },
+        "usedIn": [
+          20,
+          21
+        ]
+      },
+      {
+        "id": "asce7-combos",
+        "cite": "ASCE 7-16 Section 2.4.1 (allowable stress design)",
+        "title": "Load combinations",
+        "text": "D + S;  D + 0.6W;  D + 0.75(0.6W) + 0.75S;  0.6D + 0.6W",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "secondary",
+          "result": "agrees",
+          "source": "New York City Building Code 2022 Section 1605.3.1 (same combinations with added terms); load combinations in a stamped calculation package",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "The wording of ASCE 7-16 Section 2.4.1 itself was not read."
+        },
+        "usedIn": [
+          22,
+          23,
+          24,
+          25,
+          30,
+          36,
+          43,
+          46,
+          49
+        ]
+      },
+      {
+        "id": "code-editions",
+        "cite": "Adopted building codes and the ASCE 7 edition each references",
+        "title": "Code edition by jurisdiction",
+        "text": "IBC 2018 and IBC 2021 reference ASCE 7-16. IBC 2024 references ASCE 7-22. Florida Building Code 8th Edition (2023) references ASCE 7-22. Puerto Rico Building Code 2018 is based on IBC 2018 and references ASCE 7-16.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "partly",
+          "source": "UpCodes reproductions of Chapter 35 of IBC 2018, 2021 and 2024 and of the Florida Building Code 8th Edition (2023)",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "IBC 2021 references ASCE 7-16 with Supplement 1. The Puerto Rico Building Code 2018 was not compared."
+        },
+        "usedIn": [
+          26
+        ]
+      },
+      {
+        "id": "asce7-seismic",
+        "cite": "ASCE 7-16 Sections 12.8.1.1 and 15.4, Table 15.4-2, Table 1.5-2",
+        "title": "Seismic base shear",
+        "text": "V = Cs W with Cs = SDS Ie / R. Nonbuilding structure not similar to buildings, all other self-supporting structures: R = 1.25. Importance factor Ie = 1.00 (Risk Category I and II), 1.25 (III), 1.50 (IV). Allowable stress design uses 0.7 E.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "secondary",
+          "result": "partly",
+          "source": "ideCAD design guide for Table 1.5-2; San Jose State University course notes for the base shear; New York City Building Code 2022 for 0.7E",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "The importance factors and 0.7E agree. R = 1.25 from Table 15.4-2 was NOT FOUND in any source read."
+        },
+        "usedIn": [
+          27,
+          28,
+          29
+        ]
+      },
+      {
+        "id": "aisc-shapes",
+        "cite": "AISC Steel Construction Manual, 15th ed., Table 1-1",
+        "title": "Post section properties",
+        "text": "Depth, flange width, elastic section modulus Sx and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi W6x9 and W6x15 have flanges that are not compact at Fy = 50 ksi (AISC 360-16, user note to Section F2). The 3 in pipe offered as a post is not from this table and is unverified.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "secondary",
+          "result": "agrees",
+          "source": "Gerdau Product Handbook V1.2, p. 19; Steel Dynamics Product Catalog, pp. 6-7",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "d, bf, Ix, Sx and Sy of the four W shapes agree. The AISC Shapes Database was not read. The 3 in pipe was not compared and does not match a standard-weight pipe."
+        },
+        "usedIn": [
+          39,
+          50
+        ]
+      },
+      {
+        "id": "ibc-soil",
+        "cite": "IBC 2021 Table 1806.2",
+        "title": "Presumptive load-bearing values",
+        "text": "Vertical / lateral (psf per ft of depth): sandy gravel or gravel (GW, GP) 3,000 / 200; sand, silty or clayey sand, silty or clayey gravel (SW, SP, SM, SC, GM, GC) 2,000 / 150; clay, sandy or silty clay, silt (CL, ML, MH, CH) 1,500 / 100",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Table 1806.2",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "Section 1806.3.3, not used here, allows the lateral value to rise with depth up to 15 times the tabular value."
+        },
+        "usedIn": [
+          33,
+          37
+        ]
+      },
+      {
+        "id": "ibc-lateral",
+        "cite": "IBC 2021 Section 1807.3.2.1, Eq. 18-1 (nonconstrained)",
+        "title": "Embedded post depth for lateral load",
+        "text": "d = 0.5A{1 + [1 + (4.36h/A)]^½},  A = 2.34P / (S1 b);  S1 = lateral bearing at one-third the embedment, d limited to 12 ft for S1",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1807.3.2.1 and Equation 18-1",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": ""
+        },
+        "usedIn": [
+          34
+        ]
+      },
+      {
+        "id": "ibc-uplift",
+        "cite": "IBC 2021 Section 1810.3.3.1.5",
+        "title": "Allowable uplift without a load test",
+        "text": "Allowable uplift = ultimate uplift resistance divided by a safety factor of 3 The exception to this section allows a safety factor of 2 where the uplift is from wind or seismic load and the capacity is found by analysis. This file keeps 3 for every case.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1810.3.3.1.5",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "The exception allows 2 for wind or seismic uplift found by analysis; this file keeps 3."
+        },
+        "usedIn": [
+          35
+        ]
+      },
+      {
+        "id": "ibc-frost",
+        "cite": "IBC 2021 Section 1809.5",
+        "title": "Frost protection",
+        "text": "Foundations extend below the frost line of the locality",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1809.5",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "The section also allows ASCE 32 construction or bearing on solid rock."
+        },
+        "usedIn": [
+          38
+        ]
+      },
+      {
+        "id": "aisc-flex",
+        "cite": "AISC 360-16 Section F2 (allowable stress design, Ω = 1.67)",
+        "title": "Post bending",
+        "text": "Allowable bending stress taken as 0.6 Fy on the elastic section modulus (equal to Fy Sx / 1.67) Section F2.2 (lateral-torsional buckling) lowers the bending strength when the unbraced length of the post is longer than Lp, and Section F3 lowers it for a flange that is not compact. Neither is applied here. The engineer must confirm the post against F2.2 and F3 for its unbraced height.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Sections F1 and F2, pages 16.1-46 to 16.1-48",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "Omega = 1.67 and Mn = Fy Zx agree. Sections F2.2 and F3 limit the strength further and are not applied in this file."
+        },
+        "usedIn": [
+          40,
+          41,
+          51
+        ]
+      },
+      {
+        "id": "mech-beam",
+        "cite": "Statics of a simply supported beam under uniform load",
+        "title": "Bending in a rail",
+        "text": "M = w L² / 8, with w the load per foot of rail and L the span between its supports. Bending stress = M / S.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "none",
+          "result": "not-compared",
+          "source": "",
+          "on": "",
+          "by": "",
+          "note": ""
+        },
+        "usedIn": [
+          45
+        ]
+      },
+      {
+        "id": "asce7-minwind",
+        "cite": "ASCE 7-16 Section 27.1.5",
+        "title": "Minimum design wind load, open buildings",
+        "text": "Not less than 16 psf on the area projected normal to the wind",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "secondary",
+          "result": "agrees",
+          "source": "New York City Building Code 2022 Section 1609.1.3, which gives the same rule in its own words; stamped calculation packages apply a 16 psf minimum",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "The wording of ASCE 7-16 Section 27.1.5 itself was not read."
+        },
+        "usedIn": [
+          48
+        ]
+      },
+      {
+        "id": "mech-brace",
+        "cite": "Statics of the brace triangle",
+        "title": "Force in the diagonal brace",
+        "text": "Brace force = moment about the pivot / perpendicular distance from the pivot to the brace. The brace (45 in) meets the post and the frame at equal distances from the pivot.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "none",
+          "result": "not-compared",
+          "source": "",
+          "on": "",
+          "by": "",
+          "note": ""
+        },
+        "usedIn": [
+          53,
+          54
+        ]
+      },
+      {
+        "id": "mech-cantilever",
+        "cite": "Statics of a cantilever",
+        "title": "Sway of the post top",
+        "text": "Deflection = P h³ / (3 E I) + M h² / (2 E I), post taken as fixed at grade, E = 29,000 ksi for steel.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Symbols, page 16.1-xxvii (E = 29,000 ksi)",
+          "on": "2026-12-29",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "The deflection formula is statics and was not compared."
+        },
+        "usedIn": [
+          55,
+          56
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "number": 1,
+        "group": "Geometry",
+        "title": "Width of array carried by an interior post",
+        "formula": "one frame (main rail) + the 6 in gap",
+        "numbers": "242 + 6 in",
+        "value": 20.67,
+        "unit": "ft",
+        "reference": "sems-geom"
+      },
+      {
+        "number": 2,
+        "group": "Geometry",
+        "title": "Table length up the slope",
+        "formula": "2 × module length + gap",
+        "numbers": "2 × 74.8 + 6 in",
+        "value": 12.97,
+        "unit": "ft",
+        "reference": "sems-geom"
+      },
+      {
+        "number": 3,
+        "group": "Geometry",
+        "title": "Height of the pivot (table centre)",
+        "formula": "clearance + (L/2) sin θ",
+        "numbers": "2 + 6.48 × sin 25°",
+        "value": 4.74,
+        "unit": "ft",
+        "reference": "sems-geom"
+      },
+      {
+        "number": 4,
+        "group": "Geometry",
+        "title": "Height of the top edge",
+        "formula": "clearance + L sin θ",
+        "numbers": "2 + 12.97 × sin 25°",
+        "value": 7.48,
+        "unit": "ft",
+        "reference": "sems-geom"
+      },
+      {
+        "number": 5,
+        "group": "Geometry",
+        "title": "Module area carried by an interior post",
+        "formula": "L × post spacing",
+        "numbers": "12.97 × 20.67",
+        "value": 268,
+        "unit": "sq ft",
+        "reference": "sems-geom"
+      },
+      {
+        "number": 6,
+        "group": "Criteria",
+        "title": "Design wind speed, 3-second gust",
+        "formula": "AHJ / ASCE Hazard Tool value for Risk Category II",
+        "numbers": "110",
+        "value": 110,
+        "unit": "mph",
+        "reference": "asce7-vel"
+      },
+      {
+        "number": 7,
+        "group": "Wind",
+        "title": "Exposure coefficient Kz",
+        "formula": "Exposure B, height ≤ 15 ft",
+        "numbers": "",
+        "value": 0.57,
+        "unit": "",
+        "reference": "asce7-kz"
+      },
+      {
+        "number": 8,
+        "group": "Wind",
+        "title": "Directionality factor Kd",
+        "formula": "",
+        "numbers": "",
+        "value": 0.85,
+        "unit": "",
+        "reference": "asce7-kd"
+      },
+      {
+        "number": 9,
+        "group": "Wind",
+        "title": "Velocity pressure qh",
+        "formula": "0.00256 Kz Kzt Kd Ke V²",
+        "numbers": "0.00256 × 0.57 × 1 × 0.85 × 1 × 110²",
+        "value": 15.01,
+        "unit": "psf",
+        "reference": "asce7-vel"
+      },
+      {
+        "number": 10,
+        "group": "Wind",
+        "title": "Gust-effect factor G",
+        "formula": "",
+        "numbers": "",
+        "value": 0.85,
+        "unit": "",
+        "reference": "asce7-g"
+      },
+      {
+        "number": 11,
+        "group": "Wind",
+        "title": "Case A, wind 0°: net pressures",
+        "formula": "p = qh G CN, windward / leeward half",
+        "numbers": "15.01 × 0.85 × (-1.6 / -1.667)",
+        "value": "-20.4 / -21.3",
+        "unit": "psf",
+        "reference": "asce7-cn"
+      },
+      {
+        "number": 12,
+        "group": "Wind",
+        "title": "Case B, wind 0°: net pressures",
+        "formula": "p = qh G CN, windward / leeward half",
+        "numbers": "15.01 × 0.85 × (-2.433 / -0.367)",
+        "value": "-31 / -4.7",
+        "unit": "psf",
+        "reference": "asce7-cn"
+      },
+      {
+        "number": 13,
+        "group": "Wind",
+        "title": "Case A, wind 180°: net pressures",
+        "formula": "p = qh G CN, windward / leeward half",
+        "numbers": "15.01 × 0.85 × (1.833 / 1.9)",
+        "value": "23.4 / 24.2",
+        "unit": "psf",
+        "reference": "asce7-cn"
+      },
+      {
+        "number": 14,
+        "group": "Wind",
+        "title": "Case B, wind 180°: net pressures",
+        "formula": "p = qh G CN, windward / leeward half",
+        "numbers": "15.01 × 0.85 × (2.333 / 0.8)",
+        "value": "29.8 / 10.2",
+        "unit": "psf",
+        "reference": "asce7-cn"
+      },
+      {
+        "number": 15,
+        "group": "Wind",
+        "title": "Uplift on a post (strength level)",
+        "formula": "governing case A, 0°: (pW + pL)/2 × area × cos θ",
+        "numbers": "(-20.4 + -21.3)/2 × 268 × cos 25°",
+        "value": 5061,
+        "unit": "lb",
+        "reference": "asce7-cn"
+      },
+      {
+        "number": 16,
+        "group": "Wind",
+        "title": "Downward wind on a post (strength level)",
+        "formula": "governing case A, 180°",
+        "numbers": "(23.4 + 24.2)/2 × 268 × cos 25°",
+        "value": 5783,
+        "unit": "lb",
+        "reference": "asce7-cn"
+      },
+      {
+        "number": 17,
+        "group": "Wind",
+        "title": "Horizontal wind on a post (strength level)",
+        "formula": "largest |N| sin θ",
+        "numbers": "",
+        "value": 2697,
+        "unit": "lb",
+        "reference": "asce7-cn"
+      },
+      {
+        "number": 18,
+        "group": "Wind",
+        "title": "Moment at grade (strength level)",
+        "formula": "H × pivot height + |FW − FL| × L/4",
+        "numbers": "2023 × 4.74 + 11447",
+        "value": 21035,
+        "unit": "lb-ft",
+        "reference": "asce7-cn"
+      },
+      {
+        "number": 19,
+        "group": "Gravity",
+        "title": "Dead load on an interior post",
+        "formula": "modules + rack for one section",
+        "numbers": "from the bill of materials",
+        "value": 753,
+        "unit": "lb",
+        "reference": "sems-geom"
+      },
+      {
+        "number": 20,
+        "group": "Gravity",
+        "title": "Snow on the array",
+        "formula": "pf = 0.7 Ce Ct Is pg",
+        "numbers": "0.7 × 1.0 × 1.2 × 1.0 × 15",
+        "value": 12.6,
+        "unit": "psf",
+        "reference": "asce7-snow"
+      },
+      {
+        "number": 21,
+        "group": "Gravity",
+        "title": "Snow on an interior post",
+        "formula": "pf × area × cos θ (horizontal projection)",
+        "numbers": "12.6 × 268 × cos 25°",
+        "value": 3060,
+        "unit": "lb",
+        "reference": "asce7-snow"
+      },
+      {
+        "number": 22,
+        "group": "Combinations",
+        "title": "Largest downward load",
+        "formula": "max(D + S, D + 0.6W, D + 0.75(0.6W) + 0.75S)",
+        "numbers": "max(3814, 4223, 5651)",
+        "value": 5651,
+        "unit": "lb",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 23,
+        "group": "Combinations",
+        "title": "Net uplift",
+        "formula": "0.6W − 0.6D",
+        "numbers": "0.6 × 5061 − 0.6 × 753",
+        "value": 2585,
+        "unit": "lb",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 24,
+        "group": "Combinations",
+        "title": "Lateral load at the pivot",
+        "formula": "0.6 H",
+        "numbers": "0.6 × 2697",
+        "value": 1618,
+        "unit": "lb",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 25,
+        "group": "Combinations",
+        "title": "Moment at grade",
+        "formula": "0.6 M",
+        "numbers": "0.6 × 21035",
+        "value": 12621,
+        "unit": "lb-ft",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 26,
+        "group": "Criteria",
+        "title": "Adopted code",
+        "formula": "2021 International Building Code",
+        "numbers": "references ASCE 7-16",
+        "value": "ASCE 7-16 tables apply",
+        "unit": "",
+        "reference": "code-editions"
+      },
+      {
+        "number": 27,
+        "group": "Seismic",
+        "title": "Seismic coefficient Cs",
+        "formula": "SDS Ie / R",
+        "numbers": "0.15 × 1 / 1.25",
+        "value": 0.12,
+        "unit": "",
+        "reference": "asce7-seismic"
+      },
+      {
+        "number": 28,
+        "group": "Seismic",
+        "title": "Seismic force on a post",
+        "formula": "Cs × dead load",
+        "numbers": "0.12 × 753",
+        "value": 90,
+        "unit": "lb",
+        "reference": "asce7-seismic"
+      },
+      {
+        "number": 29,
+        "group": "Seismic",
+        "title": "Design seismic force",
+        "formula": "0.7 E",
+        "numbers": "0.7 × 90",
+        "value": 63,
+        "unit": "lb",
+        "reference": "asce7-seismic"
+      },
+      {
+        "number": 30,
+        "group": "Seismic",
+        "title": "Wind governs over seismic",
+        "formula": "0.6 H ≥ 0.7 E",
+        "numbers": "1618 ≥ 63",
+        "value": "wind",
+        "unit": "",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 31,
+        "group": "Foundation",
+        "title": "Foundation type",
+        "formula": "",
+        "numbers": "",
+        "value": "Concrete pier, post cast in",
+        "unit": "",
+        "reference": null
+      },
+      {
+        "number": 32,
+        "group": "Foundation",
+        "title": "Pier 24 in diameter × 11.5 ft deep (sized)",
+        "formula": "",
+        "numbers": "",
+        "value": "OK",
+        "unit": "",
+        "reference": null
+      },
+      {
+        "number": 33,
+        "group": "Foundation",
+        "title": "Lateral bearing at one-third depth, S1",
+        "formula": "lateral value × d/3",
+        "numbers": "150 × 11.5/3",
+        "value": 575,
+        "unit": "psf",
+        "reference": "ibc-soil"
+      },
+      {
+        "number": 34,
+        "group": "Foundation",
+        "title": "Depth needed for lateral load",
+        "formula": "d = 0.5A{1 + [1 + 4.36h/A]^½}, A = 2.34P/(S1 b)",
+        "numbers": "P = 1618 lb, h = 7.8 ft, b = 2 ft",
+        "value": 7.19,
+        "unit": "ft",
+        "reference": "ibc-lateral"
+      },
+      {
+        "number": 35,
+        "group": "Foundation",
+        "title": "Uplift resistance",
+        "formula": "0.6 × concrete (150 pcf) weight + skin friction / 3",
+        "numbers": "0.6 × 5655 + 8362 / 3",
+        "value": 6180,
+        "unit": "lb",
+        "reference": "ibc-uplift"
+      },
+      {
+        "number": 36,
+        "group": "Foundation",
+        "title": "Downward load on the soil",
+        "formula": "downward load + concrete heavier than the soil it replaces",
+        "numbers": "5651 + 1681",
+        "value": 7331,
+        "unit": "lb",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 37,
+        "group": "Foundation",
+        "title": "Downward resistance",
+        "formula": "bearing × base area + skin friction / 3",
+        "numbers": "1500 × 3.14 + 8362 / 3",
+        "value": 7500,
+        "unit": "lb",
+        "reference": "ibc-soil"
+      },
+      {
+        "number": 38,
+        "group": "Foundation",
+        "title": "Frost depth",
+        "formula": "depth ≥ frost depth",
+        "numbers": "11.5 ≥ 3",
+        "value": "OK",
+        "unit": "",
+        "reference": "ibc-frost"
+      },
+      {
+        "number": 39,
+        "group": "Post",
+        "title": "Post section",
+        "formula": "W6x9: Sx = 5.56 in³, Fy = 50 ksi",
+        "numbers": "",
+        "value": "W6x9",
+        "unit": "",
+        "reference": "aisc-shapes"
+      },
+      {
+        "number": 40,
+        "group": "Post",
+        "title": "Bending stress in the post at grade",
+        "formula": "M / Sx",
+        "numbers": "12621 × 12 / 5.56",
+        "value": 27239,
+        "unit": "psi",
+        "reference": "aisc-flex"
+      },
+      {
+        "number": 41,
+        "group": "Post",
+        "title": "Allowable bending stress",
+        "formula": "0.6 Fy",
+        "numbers": "0.6 × 50 ksi",
+        "value": 30000,
+        "unit": "psi",
+        "reference": "aisc-flex"
+      },
+      {
+        "number": 42,
+        "group": "Post",
+        "title": "Post length needed",
+        "formula": "pier depth − 4 in base block + pivot height",
+        "numbers": "11.5 − 0.33 + 4.74",
+        "value": 15.9,
+        "unit": "ft",
+        "reference": "sems-geom"
+      },
+      {
+        "number": 43,
+        "group": "Members",
+        "title": "Largest pressure square to the modules",
+        "formula": "max of D + S, D + 0.6W, D + 0.75(0.6W) + 0.75S, 0.6W − 0.6D",
+        "numbers": "down 23.4, up 17.3",
+        "value": 23.4,
+        "unit": "psf",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 44,
+        "group": "Members",
+        "title": "Load on one east-west rail",
+        "formula": "pressure × half a module length",
+        "numbers": "23.4 × 3.12",
+        "value": 73,
+        "unit": "lb/ft",
+        "reference": "sems-geom"
+      },
+      {
+        "number": 45,
+        "group": "Members",
+        "title": "Bending moment in the rail",
+        "formula": "w L² / 8, span = full rail length between the side rails",
+        "numbers": "73 × 20.17² / 8",
+        "value": 3711,
+        "unit": "lb-ft",
+        "reference": "mech-beam"
+      },
+      {
+        "number": 46,
+        "group": "Members",
+        "title": "Force on the pivot bolt",
+        "formula": "√(vertical² + lateral²)",
+        "numbers": "√(5651² + 1618²)",
+        "value": 5878,
+        "unit": "lb",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 47,
+        "group": "Along the row",
+        "title": "Area seen end-on, per post",
+        "formula": "frame edge × table length + post flange × pivot height",
+        "numbers": "6/12 × 12.97 + 3.94/12 × 4.74",
+        "value": 8,
+        "unit": "sq ft",
+        "reference": "sems-geom"
+      },
+      {
+        "number": 48,
+        "group": "Along the row",
+        "title": "Wind along the row",
+        "formula": "0.6 × 16 psf × area",
+        "numbers": "0.6 × 16 × 8",
+        "value": 77,
+        "unit": "lb",
+        "reference": "asce7-minwind"
+      },
+      {
+        "number": 49,
+        "group": "Along the row",
+        "title": "Force along the row",
+        "formula": "larger of wind and 0.7 E",
+        "numbers": "max(77, 63)",
+        "value": 77,
+        "unit": "lb",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 50,
+        "group": "Along the row",
+        "title": "Weak-axis bending stress in the post",
+        "formula": "F × pivot height / Sy",
+        "numbers": "77 × 4.74 × 12 / 1.11",
+        "value": 3955,
+        "unit": "psi",
+        "reference": "aisc-shapes"
+      },
+      {
+        "number": 51,
+        "group": "Along the row",
+        "title": "Use of the post about its weak axis",
+        "formula": "stress / 0.6 Fy",
+        "numbers": "3955 / 30000",
+        "value": "13%",
+        "unit": "",
+        "reference": "aisc-flex"
+      },
+      {
+        "number": 52,
+        "group": "Members",
+        "title": "Moment about the pivot",
+        "formula": "0.6 × |FW − FL| × L / 4, worst case",
+        "numbers": "0.6 × 11447",
+        "value": 6868,
+        "unit": "lb-ft",
+        "reference": "asce7-cn"
+      },
+      {
+        "number": 53,
+        "group": "Members",
+        "title": "Lever arm of the brace",
+        "formula": "leg × cos((90° + θ)/2), leg = 45 / √(2(1 + sin θ))",
+        "numbers": "26.7 × cos 57.5°",
+        "value": 14.3,
+        "unit": "in",
+        "reference": "mech-brace"
+      },
+      {
+        "number": 54,
+        "group": "Members",
+        "title": "Force in the diagonal brace",
+        "formula": "moment / lever arm",
+        "numbers": "6868 × 12 / 14.3",
+        "value": 5750,
+        "unit": "lb",
+        "reference": "mech-brace"
+      },
+      {
+        "number": 55,
+        "group": "Members",
+        "title": "Sway of the post top",
+        "formula": "P h³ / 3EI + M h² / 2EI",
+        "numbers": "1618 × 57³ / (3 × 29,000,000 × 16.4) + 82421 × 57² / (2 × 29,000,000 × 16.4)",
+        "value": 0.49,
+        "unit": "in",
+        "reference": "mech-cantilever"
+      },
+      {
+        "number": 56,
+        "group": "Members",
+        "title": "Sway as a share of the height",
+        "formula": "h / sway",
+        "numbers": "57 / 0.49",
+        "value": "h/116",
+        "unit": "",
+        "reference": "mech-cantilever"
+      },
+      {
+        "number": 57,
+        "group": "Post reactions",
+        "title": "Row-end post",
+        "formula": "half a frame: 50% of the interior post loads",
+        "numbers": "",
+        "value": "2825 down / 1292 up / 809 lateral",
+        "unit": "lb",
+        "reference": "sems-geom"
+      }
+    ],
+    "issue": null
+  },
+  "electrical": null,
+  "semsInputs": {
+    "form": {
+      "panelWattage": 430,
+      "panelLength": 74.8,
+      "panelWidth": 41.3,
+      "tiltAngle": 25,
+      "groundClearance": 24,
+      "rowSpacing": 6,
+      "sectionSpacing": 6,
+      "layoutRowGap": 300,
+      "foundationType": "concrete-pier",
+      "postType": "w6x9",
+      "postLength": "series",
+      "wasteFactor": 3,
+      "orientation": "portrait",
+      "projectName": "Sample Meadow Solar",
+      "customerName": "Sample Customer",
+      "siteName": "North field",
+      "siteAddress": "100 Sample Road, Anytown",
+      "jobNumber": "S-0001",
+      "preparedBy": "SEMS",
+      "projectDate": "2026-12-29",
+      "projectNotes": "Made-up sample project. Not a real site.",
+      "panelModel": "custom",
+      "beamType": "w-beam",
+      "extraHardware": false,
+      "miscAdders": false,
+      "engNotes": "",
+      "site": {
+        "windSpeed": "110",
+        "exposureCat": "B",
+        "riskCategory": "II",
+        "kzt": "1",
+        "ke": "1",
+        "soilClass": "SM",
+        "bearingPressure": "1500",
+        "lateralSoilPressure": "150",
+        "soilUnitWeight": "110",
+        "snowLoad": "15",
+        "frostDepth": "36",
+        "sds": "0.15",
+        "designCode": "IBC-2021",
+        "siteLatitude": "40.5"
+      },
+      "v": 3
+    },
+    "layout": [
+      [
+        "10",
+        "10",
+        "10",
+        "10"
+      ],
+      [
+        "10",
+        "10",
+        "10",
+        "10"
+      ],
+      [
+        "10",
+        "10"
+      ]
+    ],
+    "structural": {
+      "panelLength": 74.8,
+      "panelWidth": 41.3,
+      "moduleLb": null,
+      "tiltAngle": 25,
+      "groundClearance": 24,
+      "rowSpacing": 6,
+      "sectionType": "10",
+      "sectionDeadLb": 753.3463888888888,
+      "windSpeed": 110,
+      "exposureCat": "B",
+      "kzt": 1,
+      "ke": 1,
+      "riskCategory": "II",
+      "stormCat": "",
+      "snowLoad": 15,
+      "frostDepth": 36,
+      "soilClass": "SM",
+      "bearingPressure": 1500,
+      "lateralSoilPressure": 150,
+      "soilUnitWeight": 110,
+      "postType": "w6x9",
+      "foundationType": "concrete-pier",
+      "geotechReport": false,
+      "sds": 0.15,
+      "designCode": "IBC-2021"
+    },
+    "moduleName": "Sample 430 W module",
+    "latitude": 40.5
+  }
+}

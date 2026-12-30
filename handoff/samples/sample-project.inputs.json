@@ -1,0 +1,16 @@
+{
+  "exportedAt": "2026-12-29T23:55:00Z",
+  "moduleName": "Sample 430 W module",
+  "form": {
+    "projectName": "Sample Meadow Solar", "customerName": "Sample Customer", "siteName": "North field", "siteAddress": "100 Sample Road, Anytown",
+    "jobNumber": "S-0001", "preparedBy": "SEMS", "projectDate": "2026-12-29", "projectNotes": "Made-up sample project. Not a real site.",
+    "panelModel": "custom", "panelWattage": 430, "panelLength": 74.8, "panelWidth": 41.3, "orientation": "portrait",
+    "tiltAngle": 25, "groundClearance": 24, "rowSpacing": 6, "sectionSpacing": 6, "layoutRowGap": 300,
+    "foundationType": "concrete-pier", "postType": "w6x9", "postLength": "series", "beamType": "w-beam", "wasteFactor": 3,
+    "extraHardware": false, "miscAdders": false, "engNotes": "",
+    "site": { "windSpeed": "110", "exposureCat": "B", "riskCategory": "II", "kzt": "1", "ke": "1", "soilClass": "SM", "bearingPressure": "1500",
+      "lateralSoilPressure": "150", "soilUnitWeight": "110", "snowLoad": "15", "frostDepth": "36", "sds": "0.15", "designCode": "IBC-2021", "siteLatitude": "40.5" },
+    "v": 3
+  },
+  "layout": [["10", "10", "10", "10"], ["10", "10", "10", "10"], ["10", "10"]]
+}

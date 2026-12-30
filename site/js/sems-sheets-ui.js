@@ -15,6 +15,10 @@
       '.sh-tab{white-space:nowrap}',
       '.sh-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}',
       '.sh-actions span{font-size:.78rem;color:#4A5568}',
+      '.handoff-note{display:none;margin-top:12px;padding:12px 14px;border:1px solid #BCD4EE;background:#F2F7FD;border-radius:8px;font-size:.82rem;color:#1B3A5C}',
+      '.handoff-note.bad{border-color:#FECDCA;background:#FEF3F2;color:#7A271A}',
+      '.handoff-note pre{white-space:pre-wrap;margin:8px 0 0;font-size:.76rem}',
+      '.handoff-note ul{margin:8px 0 0 18px;padding:0}',
       '#sheetPrint{display:none}',
       '@media print{',
       ' body.printing-sheets>*:not(#sheetPrint){display:none!important}',
@@ -55,6 +59,7 @@
     model = null;
     try { if (calc && calc.sectionCount) { model = collect(state, calc); if (window.SEMSQAUI) model.issue = SEMSQAUI.issueFor(model); sheets = SEMSSheets.build(model); } else sheets = []; }
     catch (e) { console.warn('Sheets:', e); sheets = []; const v = $('sheetView'); if (v) { $('sheetTabs').innerHTML = ''; v.innerHTML = '<p class="hint" style="padding:16px;margin:0">The sheets could not be drawn: ' + String(e.message || e).replace(/[<>&]/g, '') + '</p>'; } return; }
+    try { carriedNote(); } catch (e) { /* the note is optional */ }
     stamp = (state.projectName || 'SEMS project').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'SEMS-project';
     show();
   }
@@ -65,14 +70,52 @@
   }
   function downloadOne() { if (!sheets.length) return note('Add at least one section first.'); const x = sheets[active]; save(stamp + '-' + x.id + '.svg', x.svg); note('Saved sheet ' + x.id + '.'); }
   function downloadAll() { if (!sheets.length) return note('Add at least one section first.'); sheets.forEach((x, i) => setTimeout(() => save(stamp + '-' + x.id + '.svg', x.svg), i * 250)); note('Saving ' + sheets.length + ' sheets. Your browser may ask to allow several downloads.'); }
-  /* The structural design as one data file, for the electrical design and permit set in Solar Mason. */
+  /* ───────── hand-off with Solar Mason: one package, both ways (see handoff/README.md) ─────────
+     The electrical design that came in with a package is kept beside the project and written back unchanged. */
+  const CARRY_KEY = 'sems_handoff_carry';
+  const escH = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function carried() { try { const c = JSON.parse(localStorage.getItem(CARRY_KEY) || 'null'); return c && model && c.project === (model.project.name || '') ? c : null; } catch (e) { return null; } }
+  function say(html, bad) { const box = $('handoffNote'); if (!box) return; box.style.display = html ? 'block' : 'none'; box.className = 'handoff-note' + (bad ? ' bad' : ''); box.innerHTML = html || ''; }
+  function carriedNote() {
+    const c = carried(); if (!c || !c.electrical) return say('');
+    const el = c.electrical, inv = (el.equipment && el.equipment.inverters || []).map(x => x.quantity + ' × ' + x.model).join(', ');
+    say('<strong>Electrical design from Solar Mason is carried with this project.</strong> ' + escH(el.arrayLayout.moduleCount) + ' modules' + (inv ? ', ' + escH(inv) : '') + '. The SEMS tool does not check it and writes it back unchanged in the hand-off package.' +
+      (model && model.calc.modules !== el.arrayLayout.moduleCount ? ' <strong>The structural layout holds ' + model.calc.modules + ' modules, the electrical design ' + el.arrayLayout.moduleCount + ': make them agree.</strong>' : ''));
+  }
+  /* One button: the whole structural design as a package Solar Mason can open. Checked against the schema before it is saved. */
   function handoff() {
     if (!model || !window.SEMSHandoff) return note('Add at least one section first.');
-    const text = JSON.stringify(SEMSHandoff.build(model), null, 2);
-    const b = new Blob([text], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a');
-    a.href = u; a.download = stamp + '-structural-design.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(u), 1000);
-    note('Saved the design file for Solar Mason.');
+    const c = carried(); let pkg;
+    try { pkg = SEMSHandoff.exportPackage(model, { electrical: c ? c.electrical : null, extensions: c ? c.extensions : null, basedOn: c ? c.packageId : null }); }
+    catch (e) { say('<strong>The hand-off package was not saved.</strong><pre>' + escH(e.message) + '</pre>', true); return note('The hand-off package was not saved.'); }
+    const b = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a');
+    a.href = u; a.download = stamp + '-handoff.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(u), 1000);
+    note('Saved the hand-off package for Solar Mason (' + (pkg.package.status === 'preliminary' ? 'PRELIMINARY' : 'for engineer review') + ').');
   }
+  /* Open a package from Solar Mason (electrical first) or one saved here earlier. Rejected with the reasons if it does not match the schema. */
+  function importText(text) {
+    if (!window.SEMSHandoff) return;
+    let imp; try { imp = SEMSHandoff.importPackage(text); }
+    catch (e) { say('<strong>The package was not opened.</strong><pre>' + escH(e.message) + '</pre>', true); note('The package was not opened.'); return null; }
+    try {
+      const cur = getFormState(), form = Object.assign({}, cur, imp.form);
+      form.site = Object.assign({}, imp.exact ? {} : cur.site, imp.form.site || {});
+      const sel = $('panelModel');
+      if (sel && form.panelModel && !Array.prototype.some.call(sel.options, o => o.value === form.panelModel)) { const o = document.createElement('option'); o.value = form.panelModel; o.textContent = imp.moduleName || 'Module from the hand-off package'; sel.appendChild(o); }
+      setFormState(form);
+      /* the module size comes from the package, not from the catalogue entry of the same name */
+      ['panelWattage', 'panelLength', 'panelWidth'].forEach(k => { if (form[k] != null && $(k)) $(k).value = form[k]; });
+      layoutState = imp.layout.map(row => ({ rowId: newRowId(), sections: row.map(t => ({ id: newSecId(), type: t })) }));
+      renumberSections();
+      try { localStorage.setItem(CARRY_KEY, JSON.stringify({ project: form.projectName || '', packageId: imp.packageId, electrical: imp.electrical, extensions: imp.extensions })); } catch (e) { /* the project still opens */ }
+      renderCanvas(); recalcAll();
+      const head = '<strong>Opened ' + escH(imp.package.project.name) + '</strong> from ' + (imp.producer === 'SolarMason' ? 'Solar Mason' : 'the SEMS tool') + (imp.exact ? ', exactly as it was saved.' : ': a new structural project started from the electrical design. Check the layout, the site values and the foundation.');
+      say(head + (imp.notes.length ? '<ul>' + imp.notes.map(n => '<li>' + escH(n) + '</li>').join('') + '</ul>' : ''));
+      note('Opened the hand-off package.');
+    } catch (e) { say('<strong>The package is valid but could not be loaded into the form.</strong><pre>' + escH(e.message || e) + '</pre>', true); return null; }
+    return imp;
+  }
+  function importFile(e) { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { importText(String(rd.result)); e.target.value = ''; }; rd.onerror = () => say('<strong>The file could not be read.</strong>', true); rd.readAsText(f); }
   function print() {
     if (!sheets.length) return note('Add at least one section first.');
     css();
@@ -87,7 +130,8 @@
   }
   document.addEventListener('DOMContentLoaded', () => {
     const tabs = $('sheetTabs'); if (tabs) tabs.addEventListener('click', e => { const b = e.target.closest('.sh-tab'); if (!b) return; active = +b.dataset.i; show(); });
-    [['btnSheetPrint', print], ['btnSheetOne', downloadOne], ['btnSheetAll', downloadAll], ['btnHandoff', handoff]].forEach(([id, fn]) => { const b = $(id); if (b) b.addEventListener('click', fn); });
+    const hf = $('handoffFile'); if (hf) hf.addEventListener('change', importFile);
+    [['btnSheetPrint', print], ['btnSheetOne', downloadOne], ['btnSheetAll', downloadAll], ['btnHandoff', handoff], ['btnHandoffImport', () => { const f = $('handoffFile'); if (f) f.click(); }]].forEach(([id, fn]) => { const b = $(id); if (b) b.addEventListener('click', fn); });
   });
-  window.SEMSSheetsUI = { render: render, print: print, current: () => sheets, select: i => { active = i; show(); }, handoff: handoff, model: () => model };
+  window.SEMSSheetsUI = { render: render, print: print, current: () => sheets, select: i => { active = i; show(); }, handoff: handoff, importText: importText, model: () => model };
 })();

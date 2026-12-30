@@ -377,7 +377,7 @@ test('structural only: the engine holds no electrical equipment', () => {
   assert.ok(!E.CATEGORY_ORDER.some(x => /inverter|MLPE/i.test(x)));
 });
 
-test('hand-off file: the structural design, no electrical', () => {
+test('hand-off package: the structural design, no electrical', () => {
   const H = require('../site/js/sems-handoff.js');
   const st = state({ panelModel: 'mission-585', panelWattage: 585, panelLength: 89.7, panelWidth: 44.6, layoutRowGap: 300, projectName: 'Demo' });
   const layout = [row(4), { rowId: 2, sections: [{ id: 'a', type: '10' }, { id: 'b', type: '10' }] }];
@@ -385,26 +385,26 @@ test('hand-off file: the structural design, no electrical', () => {
   const d = S.design(sbase());
   const f = H.build({ project: { name: 'Demo' }, state: st, panel: { name: 'Mission 585' }, plan: plan, struct: d, shade: null, foundationText: S.foundationText(d), stockPostFt: 12,
     calc: { modules: c.totalPanels, dcKw: c.totalDcKw, count8: c.count8, count10: c.count10 } });
-  assert.equal(f.format, 'sems-structural-design'); assert.equal(f.version, 1);
-  assert.equal(f.electrical, null); assert.match(f.scope.electrical, /Solar Mason/);
+  assert.equal(f.format, 'sems-solarmason-handoff'); assert.match(f.schemaVersion, /^2\./);
+  assert.equal(f.electrical, null); assert.equal(f.package.direction, 'structural-to-electrical');
   assert.ok(!/inverter|breaker|optimizer/i.test(JSON.stringify(f)));
-  assert.equal(f.array.modules, c.totalPanels); assert.equal(f.array.rows.length, plan.rows.length);
-  assert.equal(f.array.rows.reduce((a, r) => a + r.postsXIn.length, 0), c.totals.posts);
-  assert.equal(f.array.rows.reduce((a, r) => a + r.sections.reduce((b, s) => b + s.modules, 0), 0), c.totalPanels);
-  assert.deepEqual(f.array.rows[0].postsXIn.slice(0, 2).map(x => Math.round(x)), [0, Math.round(plan.rows[0].sections[0].widthIn + 6)]);
-  assert.equal(f.structural.loadsPerPost.windUpLb, Math.round(d.loads.windUp));
-  assert.equal(f.structural.designForcesPerPost.momentLbFt, Math.round(d.comb.moment));
-  assert.equal(f.structural.preliminary, true); assert.equal(f.status, 'preliminary');
+  assert.equal(f.geometry.modules, c.totalPanels); assert.equal(f.geometry.rows.length, plan.rows.length);
+  assert.equal(f.geometry.rows.reduce((a, r) => a + r.postsXIn.length, 0), c.totals.posts);
+  assert.equal(f.geometry.rows.reduce((a, r) => a + r.sections.reduce((b, s) => b + s.modules, 0), 0), c.totalPanels);
+  assert.deepEqual(f.geometry.rows[0].postsXIn.slice(0, 2).map(x => Math.round(x)), [0, Math.round(plan.rows[0].sections[0].widthIn + 6)]);
+  assert.equal(f.loads.perPost.windUpLb, Math.round(d.loads.windUp));
+  assert.equal(f.loads.designForcesPerPost.momentLbFt, Math.round(d.comb.moment));
+  assert.equal(f.structuralCalcs.preliminary, true); assert.equal(f.package.status, 'preliminary'); assert.equal(f.package.engineerReviewRequired, true);
   assert.ok(f.module.weightLb > 20 && f.module.weightLb < 120, 'module weight is filled in');
-  assert.ok(f.structural.unverifiedReferences.length > 0 && f.structural.unverifiedReferences.every(x => typeof x === 'string'));
+  assert.ok(f.structuralCalcs.codeReferences.some(x => x.status === 'unverified')); assert.deepEqual(H.validate(f).errors, []);
   assert.equal(JSON.stringify(f), JSON.stringify(JSON.parse(JSON.stringify(f))), 'plain data');
   /* the newer results travel too: stake-out for every post, code, seismic, along the row, brace, sway, post reactions */
-  assert.equal(f.stakeOut.posts.length, plan.postCount); assert.equal(new Set(f.stakeOut.posts.map(p => p.mark)).size, plan.postCount);
-  assert.deepEqual(SH.posts(plan).map(p => p.eastIn), f.stakeOut.posts.map(p => p.eastIn));
-  assert.equal(f.structural.adoptedCode.id, d.code.id); assert.equal(f.structural.alongTheRow.forceLb, Math.round(d.along.forceLb)); assert.equal(f.structural.brace.forceLb, Math.round(d.members.brace.forceLb));
-  assert.equal(f.structural.postTypes.length, 2); assert.equal(f.structural.postTypes[1].downLb, Math.round(d.postTypes[1].downLb)); assert.ok(f.structural.sway.atPivotIn > 0);
-  assert.equal(f.issue, undefined);
-  assert.equal(H.build({}).array.rows.length, 0);
+  assert.equal(f.geometry.stakeOut.posts.length, plan.postCount); assert.equal(new Set(f.geometry.stakeOut.posts.map(p => p.mark)).size, plan.postCount);
+  assert.deepEqual(SH.posts(plan).map(p => p.eastIn), f.geometry.stakeOut.posts.map(p => p.eastIn));
+  assert.equal(f.structuralCalcs.adoptedCode.id, d.code.id); assert.equal(f.loads.alongTheRow.forceLb, Math.round(d.along.forceLb)); assert.equal(f.members.brace.forceLb, Math.round(d.members.brace.forceLb));
+  assert.equal(f.loads.postTypes.length, 2); assert.equal(f.loads.postTypes[1].downLb, Math.round(d.postTypes[1].downLb)); assert.ok(f.members.sway.atPivotIn > 0);
+  assert.equal(f.structuralCalcs.issue, null);
+  assert.equal(H.build({}).geometry.rows.length, 0);
 });
 
 test('prices: catalogue, line totals, per-watt module price, hidden and missing prices', () => {

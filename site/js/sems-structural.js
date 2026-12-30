@@ -15,10 +15,12 @@
   const eng = E || { RAIL_SPECS: RAIL_SPECS, POST_GAP_IN: POST_GAP_IN, SOIL_DATA: SOIL_DATA, getSectionModuleCount: getSectionModuleCount };
 
   /* ───────── the code data register: the single trusted source for every code value ─────────
-     status: 'unverified' (entered from memory, check against the standard) or 'verified' (checked, with who/when).
-     To verify an entry: compare with the published standard, then set status, verifiedBy and verifiedOn here. */
+     status: 'unverified' (not yet checked by an engineer) or 'verified' (checked by an engineer, with who/when).
+     To verify an entry: an engineer compares it with the published standard and signs it off on the Admin page.
+     Only an engineer's check makes an entry 'verified'. The desk comparisons in SOURCE_CHECKS below record what
+     each entry was compared with and never change its status: a package stays PRELIMINARY until an engineer signs. */
   const CODE_REGISTER = {
-    'asce7-vel': { cite: 'ASCE 7-16 Eq. 26.10-1 (ASCE 7-22 Eq. 26.10-1 with Kd applied in the pressure equation)', title: 'Velocity pressure', text: 'qz = 0.00256 Kz Kzt Kd Ke V² (psf, V in mph)', status: 'unverified' },
+    'asce7-vel': { cite: 'ASCE 7-16 Eq. 26.10-1 (ASCE 7-22 Eq. 26.10-1 with Kd applied in the pressure equation)', title: 'Velocity pressure', text: 'qz = 0.00256 Kz Kzt Kd Ke V² (psf, V in mph)', data: { coefficient: 0.00256 }, status: 'unverified' },
     'asce7-kz': { cite: 'ASCE 7-16 Table 26.10-1', title: 'Velocity pressure exposure coefficient at or below 15 ft', text: 'Kz = 0.57 (Exposure B), 0.85 (C), 1.03 (D) for height 0 to 15 ft', data: { B: 0.57, C: 0.85, D: 1.03 }, status: 'unverified' },
     'asce7-kd': { cite: 'ASCE 7-16 Table 26.6-1', title: 'Wind directionality factor', text: 'Kd = 0.85', data: 0.85, status: 'unverified' },
     'asce7-g': { cite: 'ASCE 7-16 Section 26.11.1', title: 'Gust-effect factor, rigid structure', text: 'G = 0.85', data: 0.85, status: 'unverified' },
@@ -39,37 +41,63 @@
       }
     },
     'asce7-minwind': { cite: 'ASCE 7-16 Section 27.1.5', title: 'Minimum design wind load, open buildings', text: 'Not less than 16 psf on the area projected normal to the wind', data: 16, status: 'unverified' },
-    'asce7-snow': { cite: 'ASCE 7-16 Eq. 7.3-1 and Section 7.4', title: 'Roof snow load', text: 'pf = 0.7 Ce Ct Is pg, with Ce = 1.0, Ct = 1.2 (unheated, open), Is = 1.0, Cs = 1.0 (no slope reduction taken)', status: 'unverified' },
-    'asce7-combos': { cite: 'ASCE 7-16 Section 2.4.1 (allowable stress design)', title: 'Load combinations', text: 'D + S;  D + 0.6W;  D + 0.75(0.6W) + 0.75S;  0.6D + 0.6W', status: 'unverified' },
+    'asce7-snow': { cite: 'ASCE 7-16 Eq. 7.3-1 and Section 7.4', title: 'Roof snow load', text: 'pf = 0.7 Ce Ct Is pg, with Ce = 1.0, Ct = 1.2 (unheated, open), Is = 1.0, Cs = 1.0 (no slope reduction taken)', data: { coefficient: 0.7, Ce: 1.0, Ct: 1.2, Is: 1.0, Cs: 1.0 }, status: 'unverified' },
+    'asce7-combos': { cite: 'ASCE 7-16 Section 2.4.1 (allowable stress design)', title: 'Load combinations', text: 'D + S;  D + 0.6W;  D + 0.75(0.6W) + 0.75S;  0.6D + 0.6W', data: { wind: 0.6, deadResisting: 0.6, combined: 0.75 }, status: 'unverified' },
     'asce7-saffir': {
       cite: 'ASCE 7-16 Commentary Table C26.5-2', title: 'Saffir-Simpson category and equivalent 3-second gust over land (Exposure C)', status: 'unverified',
       text: 'Category 1: 81 to 105 mph; 2: 106 to 121; 3: 122 to 143; 4: 144 to 171; 5: 172 and above. Sustained 1-minute speeds over water: 74, 96, 111, 130 and 157 mph thresholds (NOAA Saffir-Simpson scale).',
       data: { 1: [81, 105], 2: [106, 121], 3: [122, 143], 4: [144, 171], 5: [172, null] }
     },
-    'ibc-lateral': { cite: 'IBC 2021 Section 1807.3.2.1, Eq. 18-1 (nonconstrained)', title: 'Embedded post depth for lateral load', text: 'd = 0.5A{1 + [1 + (4.36h/A)]^½},  A = 2.34P / (S1 b);  S1 = lateral bearing at one-third the embedment, d limited to 12 ft for S1', status: 'unverified' },
+    'ibc-lateral': { cite: 'IBC 2021 Section 1807.3.2.1, Eq. 18-1 (nonconstrained)', title: 'Embedded post depth for lateral load', text: 'd = 0.5A{1 + [1 + (4.36h/A)]^½},  A = 2.34P / (S1 b);  S1 = lateral bearing at one-third the embedment, d limited to 12 ft for S1', data: { a: 2.34, k: 4.36, maxDepthFt: 12 }, status: 'unverified' },
     'ibc-soil': { cite: 'IBC 2021 Table 1806.2', title: 'Presumptive load-bearing values', status: 'unverified',
       text: 'Vertical / lateral (psf per ft of depth): sandy gravel or gravel (GW, GP) 3,000 / 200; sand, silty or clayey sand, silty or clayey gravel (SW, SP, SM, SC, GM, GC) 2,000 / 150; clay, sandy or silty clay, silt (CL, ML, MH, CH) 1,500 / 100',
       data: { GW: [3000, 200], GP: [3000, 200], SW: [2000, 150], SP: [2000, 150], SM: [2000, 150], SC: [2000, 150], GM: [2000, 150], GC: [2000, 150], CL: [1500, 100], ML: [1500, 100], MH: [1500, 100], CH: [1500, 100] } },
     'ibc-pole2x': { cite: 'IBC 2021 Section 1806.3.4', title: 'Isolated poles', text: 'Lateral bearing may be taken as twice the tabulated value for isolated poles that are not adversely affected by ½ in of movement at the ground surface', data: 2, status: 'unverified' },
-    'ibc-uplift': { cite: 'IBC 2021 Section 1810.3.3.1.5', title: 'Allowable uplift without a load test', text: 'Allowable uplift = ultimate uplift resistance divided by a safety factor of 3', data: 3, status: 'unverified' },
+    'ibc-uplift': { cite: 'IBC 2021 Section 1810.3.3.1.5', title: 'Allowable uplift without a load test', text: 'Allowable uplift = ultimate uplift resistance divided by a safety factor of 3', data: 3,
+      note: 'The exception to this section allows a safety factor of 2 where the uplift is from wind or seismic load and the capacity is found by analysis. This file keeps 3 for every case.', status: 'unverified' },
     'ibc-sliding': { cite: 'IBC 2021 Table 1806.2 (lateral sliding resistance)', title: 'Sliding friction under a footing', text: 'Coefficient of friction: 0.35 for sandy gravel and gravel; 0.25 for sand, silty sand, clayey sand, silty gravel and clayey gravel. Clay and silt use a cohesion value instead.', data: { GW: 0.35, GP: 0.35, GM: 0.25, GC: 0.25, SW: 0.25, SP: 0.25, SM: 0.25, SC: 0.25 }, status: 'unverified' },
     'stab-0.6d': { cite: 'ASCE 7-16 Section 2.4.1, combination 0.6D + 0.6W (IBC 2021 Section 1605)', title: 'Stability of a gravity foundation', text: 'Uplift, sliding and overturning are checked with only 0.6 of the dead load resisting 0.6 of the wind. A further safety factor can be applied on top.', status: 'unverified' },
     'mech-bearing': { cite: 'Statics of a rigid footing on soil (linear pressure)', title: 'Soil pressure under a block with moment', text: 'e = M/P. If e ≤ L/6: q = P/(L B) × (1 + 6e/L). If e > L/6: q = 2P / (3 B (L/2 − e)). The block overturns when e reaches L/2.', status: 'unverified' },
     'ibc-frost': { cite: 'IBC 2021 Section 1809.5', title: 'Frost protection', text: 'Foundations extend below the frost line of the locality', status: 'unverified' },
-    'aisc-flex': { cite: 'AISC 360-16 Section F2 (allowable stress design, Ω = 1.67)', title: 'Post bending', text: 'Allowable bending stress taken as 0.6 Fy on the elastic section modulus (conservative for a compact W shape)', status: 'unverified' },
-    'aisc-shapes': { cite: 'AISC Steel Construction Manual, 15th ed., Table 1-1', title: 'Post section properties', text: 'Depth, flange width, elastic section modulus Sx and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi', status: 'unverified' },
+    'aisc-flex': { cite: 'AISC 360-16 Section F2 (allowable stress design, Ω = 1.67)', title: 'Post bending', text: 'Allowable bending stress taken as 0.6 Fy on the elastic section modulus (equal to Fy Sx / 1.67)', data: { fraction: 0.6, omega: 1.67 },
+      note: 'Section F2.2 (lateral-torsional buckling) lowers the bending strength when the unbraced length of the post is longer than Lp, and Section F3 lowers it for a flange that is not compact. Neither is applied here. The engineer must confirm the post against F2.2 and F3 for its unbraced height.', status: 'unverified' },
+    'aisc-shapes': { cite: 'AISC Steel Construction Manual, 15th ed., Table 1-1', title: 'Post section properties', text: 'Depth, flange width, elastic section modulus Sx and weight of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fy = 50 ksi',
+      note: 'W6x9 and W6x15 have flanges that are not compact at Fy = 50 ksi (AISC 360-16, user note to Section F2). The 3 in pipe offered as a post is not from this table and is unverified.', status: 'unverified' },
     'mech-beam': { cite: 'Statics of a simply supported beam under uniform load', title: 'Bending in a rail', text: 'M = w L² / 8, with w the load per foot of rail and L the span between its supports. Bending stress = M / S.', status: 'unverified' },
     'aisc-bolt': { cite: 'AISC 360-16 Table J3.2 and Section J3.6 (allowable stress design, Ω = 2.00)', title: 'Bolt shear', text: 'Allowable shear per shear plane = Fnv Ab / Ω. Nominal shear stress Fnv, threads in the shear plane: A307 27 ksi; Group A (A325) 54 ksi; Group B (A490) 68 ksi.', data: { A307: 27, A325: 54, A490: 68, omega: 2 }, status: 'unverified' },
     'aci-plain': { cite: 'ACI 318-19 Section 14.5.2.1 and Table 21.2.1 (structural plain concrete)', title: 'Bending strength of unreinforced concrete', text: 'φMn = φ × 5 λ √f′c × Sm, with φ = 0.60, λ = 1.0 for normal-weight concrete and Sm the elastic section modulus.', data: { phi: 0.6, coefficient: 5 }, status: 'unverified' },
     'aci-minsteel': { cite: 'ACI 318-19 Section 24.4.3.2', title: 'Minimum shrinkage and temperature steel', text: 'Area of deformed bars not less than 0.0018 × gross concrete area, each direction.', data: 0.0018, status: 'unverified' },
-    'astm-bars': { cite: 'ASTM A615, nominal bar areas', title: 'Reinforcing bar sizes', text: 'Bar area: #4 = 0.20 sq in, #5 = 0.31 sq in, #6 = 0.44 sq in. Bars spaced not more than 18 in apart.', data: { '#4': 0.20, '#5': 0.31, '#6': 0.44, maxSpacingIn: 18 }, status: 'unverified' },
-    'asce7-lrfd': { cite: 'ASCE 7-16 Section 2.3.1 (strength design)', title: 'Service to strength factor for the block', text: 'Soil pressure from the allowable-stress combinations is multiplied by 1.6 to reach strength level (a conservative single factor).', data: 1.6, status: 'unverified' },
+    'astm-bars': { cite: 'ASTM A615, nominal bar areas; ACI 318-19 Section 24.4.3.3 for the 18 in spacing limit', title: 'Reinforcing bar sizes', text: 'Bar area: #4 = 0.20 sq in, #5 = 0.31 sq in, #6 = 0.44 sq in. Bars spaced not more than 18 in apart.', data: { '#4': 0.20, '#5': 0.31, '#6': 0.44, maxSpacingIn: 18 }, status: 'unverified' },
+    'asce7-lrfd': { cite: 'ASCE 7-16 Section 2.3.1 (strength design)', title: 'Service to strength factor for the block', text: 'Soil pressure from the allowable-stress combinations is multiplied by 1.6 to reach strength level (a single factor).', data: 1.6,
+      note: 'Wind at strength level is 1.0W against 0.6W in allowable stress design, a ratio of 1.67, so 1.6 is slightly low where wind governs the soil pressure and high where dead load governs. The engineer should confirm the factor for the governing case.', status: 'unverified' },
     'asce7-seismic': { cite: 'ASCE 7-16 Sections 12.8.1.1 and 15.4, Table 15.4-2, Table 1.5-2', title: 'Seismic base shear', text: 'V = Cs W with Cs = SDS Ie / R. Nonbuilding structure not similar to buildings, all other self-supporting structures: R = 1.25. Importance factor Ie = 1.00 (Risk Category I and II), 1.25 (III), 1.50 (IV). Allowable stress design uses 0.7 E.', data: { R: 1.25, Ie: { I: 1, II: 1, III: 1.25, IV: 1.5 }, asd: 0.7 }, status: 'unverified' },
     'mech-cantilever': { cite: 'Statics of a cantilever', title: 'Sway of the post top', text: 'Deflection = P h³ / (3 E I) + M h² / (2 E I), post taken as fixed at grade, E = 29,000 ksi for steel.', data: { E: 29000 }, status: 'unverified' },
     'mech-brace': { cite: 'Statics of the brace triangle', title: 'Force in the diagonal brace', text: 'Brace force = moment about the pivot / perpendicular distance from the pivot to the brace. The brace (45 in) meets the post and the frame at equal distances from the pivot.', status: 'unverified' },
     'code-editions': { cite: 'Adopted building codes and the ASCE 7 edition each references', title: 'Code edition by jurisdiction', text: 'IBC 2018 and IBC 2021 reference ASCE 7-16. IBC 2024 references ASCE 7-22. Florida Building Code 8th Edition (2023) references ASCE 7-22. Puerto Rico Building Code 2018 is based on IBC 2018 and references ASCE 7-16.', data: { 'IBC-2018': '7-16', 'IBC-2021': '7-16', 'IBC-2024': '7-22', 'FBC-2023': '7-22', 'PRBC-2018': '7-16' }, status: 'unverified' },
     'sems-geom': { cite: 'SEMS Avans cut sheets (main rail, journal, pole hardware, strut kit)', title: 'Rack geometry', text: 'Post spacing = main rail length + 6 in. Table = 2 modules up the slope, pivot at the table centre.', status: 'verified', verifiedBy: 'cut-sheet bolt lengths', verifiedOn: '2026-12-27' }
   };
+  /* ───────── desk comparisons (not an engineer's check) ─────────
+     What each entry was compared with, by whom and when. level:
+       'published'    the publisher's own text was read
+       'reproduction' a full reproduction of the published text by a third party was read
+       'secondary'    only articles, course notes, producer tables or software documentation were read
+       'none'         not compared with anything outside this file
+     result: 'agrees', 'partly' (some of the entry agrees, the rest was not found or is unresolved), 'differs' or
+     'not-compared'. A comparison lapses when the entry's wording or numbers change: it carries a hash of what was
+     compared. Filled in from SOURCE_CHECKS_DATA below. */
+  const SOURCE_CHECKS = {};
+  function comparison(id) {
+    const c = SOURCE_CHECKS[id];
+    if (!c) return { level: 'none', result: 'not-compared', source: '', on: '', by: '', note: '' };
+    return { level: c.level, result: c.result, source: c.source || '', on: c.on || '', by: c.by || '', note: c.note || '' };
+  }
+  const COMPARED = { published: 'Compared with the published text', reproduction: 'Compared with a reproduction of the published text', secondary: 'Compared with secondary sources only', none: 'Not compared with any source' };
+  /* One line for a drawing or a package: what the entry was compared with. Never says "verified". */
+  function comparisonText(c) {
+    if (!c || c.level === 'none') return COMPARED.none;
+    return COMPARED[c.level] + (c.result === 'agrees' ? ': agrees' : c.result === 'partly' ? ': agrees in part, see note' : c.result === 'differs' ? ': DIFFERS, see note' : '') + (c.on ? ' (' + c.on + ')' : '');
+  }
+
   /* ───────── engineer sign-offs ─────────
      An engineer who has compared an entry with the published standard can sign it off (on the Admin page).
      A sign-off carries a fingerprint of exactly what was reviewed. If the entry's wording or numbers change,
@@ -91,13 +119,46 @@
     });
     return Object.keys(SIGNOFFS).length;
   }
+  const CHECK_BY = 'Desk comparison by Claude (AI). Not an engineer\'s check.', CHECK_ON = '2026-12-29';
+  /* id: [level, result, source read, note, hash of the wording and numbers that were compared] */
+  const SOURCE_CHECKS_DATA = {
+    'asce7-vel': ['secondary', 'agrees', 'ASCE Northeast Texas Branch slides "Changes in Wind Design with ASCE 7-16", p. 18; SkyCiv technical note on ASCE 7-16 solar panel wind load', '', 'ac7ef3da'],
+    'asce7-kz': ['secondary', 'partly', 'Stamped ground-mount calculation packages (Vector Structural Engineering for SunModo; Taylor & Syfan for K2) quote 0.57 for Exposure B and 0.85 for C', 'Exposure D = 1.03 was not found quoted anywhere; it matches the Kz formula with the Exposure D constants.', 'b416da0a'],
+    'asce7-kd': ['secondary', 'agrees', 'SkyCiv technical notes and stamped ground-mount calculation packages citing Table 26.6-1', 'Confirmed as the value for main wind force resisting systems. The table row for this type of structure was not read.', '6046854c'],
+    'asce7-g': ['secondary', 'agrees', 'SkyCiv technical notes citing Section 26.11.1', '', '5357800a'],
+    'asce7-cn': ['secondary', 'partly', 'Stamped ground-mount calculation packages (Vector Structural Engineering for SunModo, tilts 5 to 35 degrees; Taylor & Syfan for K2) and a SkyCiv technical note, all citing Figure 27.3-4', 'Rows 0, 15 and 30 degrees agree. 22.5 degrees agrees by interpolation at 20 degrees. At 35 degrees two packages show wind 180 degrees, case B, CNW = 2.7 and case A, CNL = 2.1, where this table interpolates to 2.53 and 2.17: the 37.5 degree row for wind 180 degrees is UNRESOLVED. Rows 7.5 and 45 degrees were not found in any source.', '4b9001bf'],
+    'asce7-minwind': ['secondary', 'agrees', 'New York City Building Code 2022 Section 1609.1.3, which gives the same rule in its own words; stamped calculation packages apply a 16 psf minimum', 'The wording of ASCE 7-16 Section 27.1.5 itself was not read.', 'c6d33df2'],
+    'asce7-snow': ['secondary', 'agrees', 'Stamped ground-mount calculation packages citing Eq. 7.3-1 and Table 7.3-2 (Ct = 1.2); STRUCTURE magazine on thermal factors', 'The packages use Is = 0.8 for Risk Category I; this file uses 1.0 for every risk category.', '3e3d38a3'],
+    'asce7-combos': ['secondary', 'agrees', 'New York City Building Code 2022 Section 1605.3.1 (same combinations with added terms); load combinations in a stamped calculation package', 'The wording of ASCE 7-16 Section 2.4.1 itself was not read.', '767254fd'],
+    'asce7-saffir': ['secondary', 'differs', 'Pan American Health Organization, "Design Wind Speed Maps for the Caribbean", which reproduces the table and attributes it to ASCE 7-16', 'That source gives gusts over land of 122 to 142 mph for Category 3, 143 to 172 for Category 4 and above 173 for Category 5. This file has 122 to 143, 144 to 171 and 172 and above. UNRESOLVED: one secondary source; the published table was not read. The storm floors for Categories 3, 4 and 5 may be 1 mph off.', 'a7918b6a'],
+    'ibc-lateral': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1807.3.2.1 and Equation 18-1', '', '4d548336'],
+    'ibc-soil': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Table 1806.2', 'Section 1806.3.3, not used here, allows the lateral value to rise with depth up to 15 times the tabular value.', '79aa6d8e'],
+    'ibc-pole2x': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1806.3.4', '', 'fa69172e'],
+    'ibc-uplift': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1810.3.3.1.5', 'The exception allows 2 for wind or seismic uplift found by analysis; this file keeps 3.', 'c5de3f16'],
+    'ibc-sliding': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Table 1806.2 and Section 1806.3.2', '', '76cfe6ce'],
+    'ibc-frost': ['reproduction', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1809.5', 'The section also allows ASCE 32 construction or bearing on solid rock.', '1b06fe54'],
+    'stab-0.6d': ['secondary', 'agrees', 'UpCodes reproduction of IBC 2021 as adopted without amendments by Wyoming, Section 1605.1.1 for stability; New York City Building Code 2022 Section 1605.3.1 for the combination', '', '4eeccbee'],
+    'aisc-flex': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Sections F1 and F2, pages 16.1-46 to 16.1-48', 'Omega = 1.67 and Mn = Fy Zx agree. Sections F2.2 and F3 limit the strength further and are not applied in this file.', 'db46dc5a'],
+    'aisc-shapes': ['secondary', 'agrees', 'Gerdau Product Handbook V1.2, p. 19; Steel Dynamics Product Catalog, pp. 6-7', 'd, bf, Ix, Sx and Sy of the four W shapes agree. The AISC Shapes Database was not read. The 3 in pipe was not compared and does not match a standard-weight pipe.', '6bc50f8a'],
+    'aisc-bolt': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Table J3.2, page 16.1-129, and Section J3.6, page 16.1-131', '', '4b532e8a'],
+    'aci-plain': ['secondary', 'partly', 'STRUCTURE magazine, citing ACI 318-14 Equation 14.5.2.1a', 'The 5 times root f\'c strength and the 0.6 factor agree under the 318-14 numbering. ACI 318-19 itself was not read.', '1d4909c4'],
+    'aci-minsteel': ['secondary', 'agrees', 'ideCAD design guide citing ACI 318-19 Section 24.4.3.2', '', '4a9d61e7'],
+    'astm-bars': ['secondary', 'agrees', 'Engineering ToolBox bar table; ideCAD design guide for the 18 in spacing', 'The values agree. ASTM A615 and the ACI section number were not read.', '81aeb6b4'],
+    'asce7-lrfd': ['secondary', 'partly', 'Strength and allowable-stress combinations as reproduced in the New York City Building Code 2022 Sections 1605.2 and 1605.3.1', 'The combinations give 1.0W against 0.6W, a ratio of 1.67. The single factor of 1.6 is a simplification made in this file, not a code value.', '6d4d4324'],
+    'asce7-seismic': ['secondary', 'partly', 'ideCAD design guide for Table 1.5-2; San Jose State University course notes for the base shear; New York City Building Code 2022 for 0.7E', 'The importance factors and 0.7E agree. R = 1.25 from Table 15.4-2 was NOT FOUND in any source read.', 'eda2c116'],
+    'mech-cantilever': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Symbols, page 16.1-xxvii (E = 29,000 ksi)', 'The deflection formula is statics and was not compared.', '05999202'],
+    'code-editions': ['reproduction', 'partly', 'UpCodes reproductions of Chapter 35 of IBC 2018, 2021 and 2024 and of the Florida Building Code 8th Edition (2023)', 'IBC 2021 references ASCE 7-16 with Supplement 1. The Puerto Rico Building Code 2018 was not compared.', '3333722a']
+  };
+  function compared(id) { const e = CODE_REGISTER[id], src = [e.cite, e.text, JSON.stringify(e.data === undefined ? null : e.data)].join('|'); return fnv(src, 2166136261); }
+  Object.keys(SOURCE_CHECKS_DATA).forEach(id => { const c = SOURCE_CHECKS_DATA[id]; if (!CODE_REGISTER[id]) return; SOURCE_CHECKS[id] = compared(id) === c[4] ? { level: c[0], result: c[1], source: c[2], note: c[3], by: CHECK_BY, on: CHECK_ON } : { level: 'none', result: 'not-compared', source: '', note: 'An earlier comparison no longer applies: the entry has changed since.', by: '', on: '' }; });
   /* The status an entry really has right now: built-in, signed off, lapsed, or not checked. */
   function effective(id) {
     const e = CODE_REGISTER[id]; if (!e) return { status: 'unverified' };
-    if (e.status === 'verified') return { status: 'verified', verifiedBy: e.verifiedBy, verifiedOn: e.verifiedOn, source: 'built-in' };
+    const cmp = comparison(id);
+    if (e.status === 'verified') return { status: 'verified', verifiedBy: e.verifiedBy, verifiedOn: e.verifiedOn, source: 'built-in', comparison: cmp };
     const x = SIGNOFFS[id];
-    if (x && x.fingerprint === fingerprint(id)) return { status: 'verified', verifiedBy: x.by + (x.license ? ', ' + x.license : ''), verifiedOn: (x.at || '').slice(0, 10), source: 'review', note: x.note };
-    return { status: 'unverified', lapsed: !!x, lapsedBy: x ? x.by : undefined };
+    if (x && x.fingerprint === fingerprint(id)) return { status: 'verified', verifiedBy: x.by + (x.license ? ', ' + x.license : ''), verifiedOn: (x.at || '').slice(0, 10), source: 'review', note: x.note, comparison: cmp };
+    return { status: 'unverified', lapsed: !!x, lapsedBy: x ? x.by : undefined, comparison: cmp };
   }
   /* The values of an entry in plain rows, for the reviewer to compare with the standard. */
   function reviewRows(id) {
@@ -182,7 +243,7 @@
               pierDiameterIn, pierDepthFt (blank = size it), pierProjectionIn, isolatedPole, postType, rackLbPerSection } */
   function design(input) {
     const steps = [], warn = [], used = new Set();
-    const step = (group, title, formula, sub, value, unit, cite) => { if (cite) used.add(cite); steps.push({ group: group, title: title, formula: formula, sub: sub, value: value, unit: unit || '', cite: cite || '' }); return value; };
+    const step = (group, title, formula, sub, value, unit, cite) => { if (cite) used.add(cite); steps.push({ n: steps.length + 1, group: group, title: title, formula: formula, sub: sub, value: value, unit: unit || '', cite: cite || '' }); return value; };
     const r = (x, n) => +(+x).toFixed(n == null ? 2 : n);
 
     /* geometry */
@@ -204,6 +265,7 @@
     if (floor) {
       V = Math.max(Vahj, floor.mph);
       step('Criteria', 'Storm rating floor, Category ' + input.stormCat, floor.open ? 'lowest Category 5 gust over land (no upper limit)' : 'highest gust over land in the category', 'Category ' + input.stormCat, floor.mph, 'mph', 'asce7-saffir');
+      warn.push('The storm category wind speeds in this file differ by 1 mph from a secondary source for Categories 3, 4 and 5 and have not been checked against the published table (ASCE 7-16 Table C26.5-2). UNVERIFIED: confirm the storm floor of ' + floor.mph + ' mph.');
       if (floor.open) warn.push('Category 5 has no upper wind speed. ' + floor.mph + ' mph is only the bottom of the category; choose the project target speed with the owner and the AHJ and enter it as the wind speed.');
     }
     step('Criteria', 'Design wind speed, 3-second gust', floor ? 'larger of the AHJ speed and the storm floor' : 'AHJ / ASCE Hazard Tool value for Risk Category ' + (input.riskCategory || 'II'), floor ? 'max(' + Vahj + ', ' + floor.mph + ')' : String(Vahj), V, 'mph', 'asce7-vel');
@@ -211,7 +273,7 @@
     if (topFt > 15) warn.push('The top edge is above 15 ft; Kz for 0 to 15 ft no longer applies and must be raised.');
     step('Wind', 'Exposure coefficient Kz', 'Exposure ' + exp + ', height ≤ 15 ft', '', Kz, '', 'asce7-kz');
     step('Wind', 'Directionality factor Kd', '', '', Kd, '', 'asce7-kd');
-    const qh = 0.00256 * Kz * Kzt * Kd * Ke * V * V;
+    const qh = CODE_REGISTER['asce7-vel'].data.coefficient * Kz * Kzt * Kd * Ke * V * V;
     step('Wind', 'Velocity pressure qh', '0.00256 Kz Kzt Kd Ke V²', '0.00256 × ' + Kz + ' × ' + Kzt + ' × ' + Kd + ' × ' + Ke + ' × ' + V + '²', r(qh), 'psf', 'asce7-vel');
     step('Wind', 'Gust-effect factor G', '', '', G, '', 'asce7-g');
 
@@ -240,14 +302,15 @@
     const moduleLb = +input.moduleLb > 0 ? +input.moduleLb : (input.panelLength * input.panelWidth / 144) * 2.5;
     const D = +input.sectionDeadLb > 0 ? +input.sectionDeadLb : mods * moduleLb + (+input.rackLbPerSection || 0);
     step('Gravity', 'Dead load on an interior post', 'modules + rack for one section', +input.sectionDeadLb > 0 ? 'from the bill of materials' : mods + ' × ' + r(moduleLb, 1) + ' + ' + r(+input.rackLbPerSection || 0, 0), r(D, 0), 'lb', 'sems-geom');
-    const pf = 0.7 * 1.0 * 1.2 * 1.0 * (+input.snowLoad || 0), Snow = pf * area * Math.cos(th);
+    const sn = CODE_REGISTER['asce7-snow'].data, pf = sn.coefficient * sn.Ce * sn.Ct * sn.Is * (+input.snowLoad || 0), Snow = pf * area * Math.cos(th);
     step('Gravity', 'Snow on the array', 'pf = 0.7 Ce Ct Is pg', '0.7 × 1.0 × 1.2 × 1.0 × ' + (+input.snowLoad || 0), r(pf, 1), 'psf', 'asce7-snow');
     step('Gravity', 'Snow on an interior post', 'pf × area × cos θ (horizontal projection)', r(pf, 1) + ' × ' + r(area, 1) + ' × cos ' + tilt + '°', r(Snow, 0), 'lb', 'asce7-snow');
 
-    /* combinations (ASD) */
+    /* combinations (ASD): the factors come from the register */
+    const lc = CODE_REGISTER['asce7-combos'].data, cW = lc.wind, cD = lc.deadResisting, c75 = lc.combined;
     const comb = {
-      down: Math.max(D + Snow, D + 0.6 * Wdown, D + 0.75 * 0.6 * Wdown + 0.75 * Snow),
-      uplift: Math.max(0, 0.6 * Wup - 0.6 * D), lateral: 0.6 * H, moment: 0.6 * Mbase
+      down: Math.max(D + Snow, D + cW * Wdown, D + c75 * cW * Wdown + c75 * Snow),
+      uplift: Math.max(0, cW * Wup - cD * D), lateral: cW * H, moment: cW * Mbase
     };
     step('Combinations', 'Largest downward load', 'max(D + S, D + 0.6W, D + 0.75(0.6W) + 0.75S)', 'max(' + r(D + Snow, 0) + ', ' + r(D + 0.6 * Wdown, 0) + ', ' + r(D + 0.45 * Wdown + 0.75 * Snow, 0) + ')', r(comb.down, 0), 'lb', 'asce7-combos');
     step('Combinations', 'Net uplift', '0.6W − 0.6D', '0.6 × ' + r(Wup, 0) + ' − 0.6 × ' + r(D, 0), r(comb.uplift, 0), 'lb', 'asce7-combos');
@@ -300,11 +363,12 @@
       const b = diaIn / 12, A = Math.PI * b * b / 4;
       return { b: b, A: A, perim: Math.PI * b, self: d => A * (d + projFt) * PCF, net: d => A * (d * (PCF - gamma) + projFt * PCF), diaIn: diaIn, vol: d => A * (d + projFt) / 27 };
     }
+    const eq18 = CODE_REGISTER['ibc-lateral'].data;
     function pierCheck(diaIn, d) {
       const g = shape(diaIn), Wc = g.self(d), Wnet = g.net(d);
-      const S1 = latPer * mult * Math.min(d, 12) / 3, Aeq = 2.34 * comb.lateral / (S1 * g.b), dReq = Aeq > 0 ? 0.5 * Aeq * (1 + Math.sqrt(1 + 4.36 * hEff / Aeq)) : 0;
+      const S1 = latPer * mult * Math.min(d, eq18.maxDepthFt) / 3, Aeq = eq18.a * comb.lateral / (S1 * g.b), dReq = Aeq > 0 ? 0.5 * Aeq * (1 + Math.sqrt(1 + eq18.k * hEff / Aeq)) : 0;
       const K = 1 - Math.sin(phi * Math.PI / 180), fric = g.perim * d * (0.5 * gamma * d * K * Math.tan(0.67 * phi * Math.PI / 180));
-      const upRes = 0.6 * Wc + fric / FSu, downRes = qa * g.A + fric / FSu;
+      const upRes = cD * Wc + fric / FSu, downRes = qa * g.A + fric / FSu;
       return { diaIn: g.diaIn, widthFt: g.b, depthFt: d, areaSf: g.A, concreteLb: Wc, netConcreteLb: Wnet, S1: S1, dReqLateral: dReq, friction: fric, upliftResist: upRes, downResist: downRes, bearingPsf: (comb.down + Wnet) / g.A,
         uLateral: dReq / d, uUplift: comb.uplift > 0 ? comb.uplift / upRes : 0, uBearing: (comb.down + Wnet) / downRes, uFrost: frostFt > 0 ? frostFt / d : 0,
         ok: dReq <= d && comb.uplift <= upRes && (comb.down + Wnet) <= downRes && d >= frostFt, cuYd: g.vol(d) };
@@ -346,9 +410,9 @@
         const qOf = (P, M, L, B) => { if (!(P > 0)) return Infinity; const e = M / P; return e <= L / 6 ? P / (L * B) * (1 + 6 * e / L) : (e < L / 2 ? 2 * P / (3 * B * (L / 2 - e)) : Infinity); };
         const blockCheck = (Lin, Bin, Hin) => {
           const L = Lin / 12, B = Bin / 12, H0 = Hin / 12, Wb = L * B * H0 * PCF;
-          const hold = 0.6 * (D + Wb), lift = 0.6 * Wup, Nmin = hold - lift;
+          const hold = cD * (D + Wb), lift = cW * Wup, Nmin = hold - lift;
           const Mot = comb.moment + lift * L / 2, Mres = hold * L / 2;
-          const cases = [['D + 0.6W (wind down)', D + Wb + 0.6 * Wdown, comb.moment], ['D + S', D + Wb + Snow, 0], ['D + 0.75(0.6W) + 0.75S', D + Wb + 0.45 * Wdown + 0.75 * Snow, 0.75 * comb.moment]];
+          const cases = [['D + 0.6W (wind down)', D + Wb + cW * Wdown, comb.moment], ['D + S', D + Wb + Snow, 0], ['D + 0.75(0.6W) + 0.75S', D + Wb + c75 * cW * Wdown + c75 * Snow, c75 * comb.moment]];
           if (Nmin > 0) cases.push(['0.6D + 0.6W (wind up)', Nmin, comb.moment]);
           const qs = cases.map(c => ({ name: c[0], P: c[1], M: c[2], e: c[1] > 0 ? c[2] / c[1] : Infinity, q: qOf(c[1], c[2], L, B) })), worst = qs.reduce((a, b2) => (b2.q > a.q ? b2 : a));
           const o = { lengthIn: Lin, widthIn: Bin, heightIn: Hin, weightLb: Wb, cuYd: L * B * H0 / 27, mu: mu, FS: FSs, holdLb: hold, liftLb: lift, netDownLb: Nmin,
@@ -404,7 +468,7 @@
     }
 
     /* post */
-    const fb = comb.moment * 12 / POST.Sx, Fb = 0.6 * POST.Fy * 1000, post = { name: postName, Sx: POST.Sx, Sy: POST.Sy, Ix: POST.Ix, d: POST.d, bf: POST.bf, Fy: POST.Fy, fb: fb, Fb: Fb, u: fb / Fb, ok: fb <= Fb };
+    const fFlex = CODE_REGISTER['aisc-flex'].data.fraction, fb = comb.moment * 12 / POST.Sx, Fb = fFlex * POST.Fy * 1000, post = { name: postName, Sx: POST.Sx, Sy: POST.Sy, Ix: POST.Ix, d: POST.d, bf: POST.bf, Fy: POST.Fy, fb: fb, Fb: Fb, u: fb / Fb, ok: fb <= Fb };
     step('Post', 'Post section', postName + ': Sx = ' + POST.Sx + ' in³, Fy = ' + POST.Fy + ' ksi', '', postName, '', 'aisc-shapes');
     step('Post', 'Bending stress in the post at grade', 'M / Sx', r(comb.moment, 0) + ' × 12 / ' + POST.Sx, r(fb, 0), 'psi', 'aisc-flex');
     step('Post', 'Allowable bending stress', '0.6 Fy', '0.6 × ' + POST.Fy + ' ksi', r(Fb, 0), 'psi', 'aisc-flex');
@@ -413,7 +477,7 @@
     const tribFt = (+input.panelLength / 12) / 2;                                   /* each module rests on two rails */
     const deadPsf = moduleLb / (input.panelLength * input.panelWidth / 144) * Math.cos(th), snowN = pf * Math.cos(th) * Math.cos(th);
     const pDown = Math.max.apply(null, [0].concat(cases.map(c => Math.max(c.pw, c.pl)))), pUp = Math.max.apply(null, [0].concat(cases.map(c => -Math.min(c.pw, c.pl))));
-    const qDown = Math.max(deadPsf + snowN, deadPsf + 0.6 * pDown, deadPsf + 0.45 * pDown + 0.75 * snowN), qUp = Math.max(0, 0.6 * pUp - 0.6 * deadPsf);
+    const qDown = Math.max(deadPsf + snowN, deadPsf + cW * pDown, deadPsf + c75 * cW * pDown + c75 * snowN), qUp = Math.max(0, cW * pUp - cD * deadPsf);
     const qRail = Math.max(qDown, qUp), wRail = qRail * tribFt, spanFt = rail / 12, Mrail = wRail * spanFt * spanFt / 8;
     const railSx = +input.railSxIn3 > 0 ? +input.railSxIn3 : null, railFb = +input.railFbKsi > 0 ? +input.railFbKsi : null;
     const railM = { qPsf: qRail, governs: qDown >= qUp ? 'downward' : 'uplift', wPlf: wRail, spanFt: spanFt, momentLbFt: Mrail, Sx: railSx, FbKsi: railFb,
@@ -437,7 +501,7 @@
       warn.push('Bearing and tear-out of the pivot bolt in the post web and the journals are not checked.');
     } else warn.push('The pivot bolt is not judged: it carries ' + r(Rpiv, 0) + ' lb across two shear planes. Enter its diameter and grade to check it.');
     /* along the row: the post bends about its weak axis (web taken square to the row, so the strong axis faces the table wind) */
-    const endAreaSf = FRAME_EDGE_IN / 12 * slopeFt + POST.bf / 12 * pivotFt, windLong = 0.6 * CODE_REGISTER['asce7-minwind'].data * endAreaSf;
+    const endAreaSf = FRAME_EDGE_IN / 12 * slopeFt + POST.bf / 12 * pivotFt, windLong = cW * CODE_REGISTER['asce7-minwind'].data * endAreaSf;
     const Flong = Math.max(windLong, seismic.asd), Mlong = Flong * pivotFt, fbL = Mlong * 12 / POST.Sy;
     const along = { endAreaSf: endAreaSf, windLb: windLong, seismicLb: seismic.asd, forceLb: Flong, governs: seismic.asd > windLong ? 'seismic' : 'wind', momentLbFt: Mlong, fb: fbL, Fb: Fb, u: fbL / Fb, ok: fbL <= Fb };
     step('Along the row', 'Area seen end-on, per post', 'frame edge × table length + post flange × pivot height', FRAME_EDGE_IN + '/12 × ' + r(slopeFt) + ' + ' + POST.bf + '/12 × ' + r(pivotFt), r(endAreaSf, 1), 'sq ft', 'sems-geom');
@@ -447,7 +511,7 @@
     step('Along the row', 'Use of the post about its weak axis', 'stress / 0.6 Fy', r(fbL, 0) + ' / ' + r(Fb, 0), Math.round(along.u * 100) + '%', '', 'aisc-flex');
     if (!along.ok) warn.push('The ' + postName + ' post is overstressed along the row (' + Math.round(along.u * 100) + '%). Pick a post with a larger weak-axis section, or add bracing along the row.');
     /* diagonal brace: holds the tilt against the unequal wind on the two halves of the table */
-    const legIn = BRACE_LEN_IN / Math.sqrt(2 * (1 + Math.sin(th))), armIn = legIn * Math.cos((Math.PI / 2 + th) / 2), Mpiv = 0.6 * Math.max.apply(null, cases.map(c => c.mPivot));
+    const legIn = BRACE_LEN_IN / Math.sqrt(2 * (1 + Math.sin(th))), armIn = legIn * Math.cos((Math.PI / 2 + th) / 2), Mpiv = cW * Math.max.apply(null, cases.map(c => c.mPivot));
     const brAllow = +input.braceAllowLb > 0 ? +input.braceAllowLb : null, braceM = { legIn: legIn, armIn: armIn, momentLbFt: Mpiv, forceLb: Mpiv * 12 / armIn, allowLb: brAllow };
     braceM.u = brAllow ? braceM.forceLb / brAllow : null; braceM.ok = braceM.u == null ? null : braceM.u <= 1;
     step('Members', 'Moment about the pivot', '0.6 × |FW − FL| × L / 4, worst case', '0.6 × ' + r(Mpiv / 0.6, 0), r(Mpiv, 0), 'lb-ft', 'asce7-cn');
@@ -465,9 +529,10 @@
     step('Post reactions', 'Row-end post', 'half a frame: 50% of the interior post loads', '', r(postTypes[1].downLb, 0) + ' down / ' + r(postTypes[1].upliftLb, 0) + ' up / ' + r(postTypes[1].lateralLb, 0) + ' lateral', 'lb', 'sems-geom');
     const members = { rail: railM, pivotBolt: boltM, brace: braceM };
     /* which posts would pass in bending, lightest first */
-    const postOptions = Object.keys(POSTS).map(k => ({ id: k, name: POSTS[k].name, wt: POSTS[k].wt, u: comb.moment * 12 / POSTS[k].Sx / (0.6 * POSTS[k].Fy * 1000), uAlong: Mlong * 12 / POSTS[k].Sy / (0.6 * POSTS[k].Fy * 1000) })).sort((a, b) => a.wt - b.wt);
+    const postOptions = Object.keys(POSTS).map(k => ({ id: k, name: POSTS[k].name, wt: POSTS[k].wt, u: comb.moment * 12 / POSTS[k].Sx / (fFlex * POSTS[k].Fy * 1000), uAlong: Mlong * 12 / POSTS[k].Sy / (fFlex * POSTS[k].Fy * 1000) })).sort((a, b) => a.wt - b.wt);
 
-    const register = [...used].map(id => Object.assign({ id: id }, CODE_REGISTER[id], { verifiedBy: undefined, verifiedOn: undefined }, effective(id)));
+    const register = [...used].map((id, i) => Object.assign({ id: id, ref: i + 1 }, CODE_REGISTER[id], { verifiedBy: undefined, verifiedOn: undefined }, effective(id), { usedIn: steps.filter(x => x.cite === id).map(x => x.n) }));
+    if ((input.postType || 'w6x9') === 'round-pipe') warn.push('The 3 in pipe in this file (Sx 2.01 in³, Ix 3.52 in⁴, 7.58 lb/ft, Fy 35 ksi) is not a section in the AISC Manual: 7.58 lb/ft is a standard-weight 3 in pipe, whose published properties are lower. UNVERIFIED: confirm the pipe section and its properties with the supplier before relying on the post check.');
     const unverified = register.filter(x => x.status !== 'verified');
     return {
       input: input, V: V, Vahj: Vahj, stormFloor: floor, qh: qh, cases: cases, geometry: { spacingFt: spacingFt, slopeFt: slopeFt, pivotFt: pivotFt, topFt: topFt, areaSf: area },
@@ -479,6 +544,40 @@
       ok: (pier ? pier.ok : true) && (block ? block.ok : true) && post.ok && along.ok && railM.ok !== false && boltM.ok !== false && braceM.ok !== false, needsProduct: !F.calc && !block, steps: steps, warnings: warn, register: register, unverified: unverified, preliminary: unverified.length > 0
     };
   }
+
+  /* ───────── the checks in one list: what was checked, demand, capacity, use, and the references it rests on ─────────
+     Every reference is the id of a CODE_REGISTER entry, so each line can be followed back to a cited value. */
+  function summary(d) {
+    const out = [], n = (x, k) => (+x).toLocaleString('en-US', { maximumFractionDigits: k == null ? 0 : k });
+    const add = (check, demand, capacity, u, ok, refs) => out.push({ check: check, demand: demand, capacity: capacity, use: u == null || !isFinite(u) ? null : +(+u).toFixed(3), result: ok == null ? 'not-judged' : ok ? 'pass' : 'fail', references: refs.filter(id => CODE_REGISTER[id]) });
+    const p = d.pier, k = d.block, c = d.comb, m = d.members, wind = ['asce7-vel', 'asce7-kz', 'asce7-kd', 'asce7-g', 'asce7-cn', 'asce7-combos'];
+    if (p) {
+      add('Foundation: embedment for lateral load', n(p.dReqLateral, 2) + ' ft needed (' + n(c.lateral) + ' lb at ' + n(c.lateral > 0 ? c.moment / c.lateral : d.geometry.pivotFt, 2) + ' ft)', n(p.depthFt, 2) + ' ft provided', p.uLateral, p.uLateral <= 1, wind.concat(['ibc-lateral', 'ibc-soil'], d.soil.isolatedPole ? ['ibc-pole2x'] : []));
+      add('Foundation: uplift', n(c.uplift) + ' lb', n(p.upliftResist) + ' lb', p.uUplift, p.uUplift <= 1, wind.concat(['ibc-uplift']));
+      add('Foundation: bearing', n(c.down + p.netConcreteLb) + ' lb', n(p.downResist) + ' lb', p.uBearing, p.uBearing <= 1, ['asce7-combos', 'asce7-snow', 'ibc-soil', 'ibc-uplift']);
+      if (p.uFrost > 0) add('Foundation: frost depth', n(p.uFrost * p.depthFt, 2) + ' ft frost depth', n(p.depthFt, 2) + ' ft provided', p.uFrost, p.uFrost <= 1, ['ibc-frost']);
+    }
+    if (k) {
+      add('Block: uplift', n(k.FS * k.liftLb) + ' lb', n(k.holdLb) + ' lb', k.uUplift, k.uUplift <= 1, wind.concat(['stab-0.6d']));
+      add('Block: sliding', n(k.FS * c.lateral) + ' lb', n(k.slideResistLb) + ' lb', k.uSliding, k.uSliding <= 1, wind.concat(['stab-0.6d', 'ibc-sliding']));
+      add('Block: overturning', n(k.FS * k.overturnLbFt) + ' lb-ft', n(k.resistLbFt) + ' lb-ft', k.uOverturn, k.uOverturn <= 1, wind.concat(['stab-0.6d']));
+      add('Block: soil pressure', k.qMax == null ? 'load falls outside the block' : n(k.qMax) + ' psf', n(d.soil.bearingPsf) + ' psf', k.uBearing, k.uBearing <= 1, ['mech-bearing', 'ibc-soil', 'asce7-combos']);
+      if (k.concrete) add('Block: bending without bars', n(k.concrete.MuLbFt) + ' lb-ft', n(k.concrete.plainLbFt) + ' lb-ft', k.concrete.uPlain, k.concrete.uPlain <= 1 ? true : null, ['asce7-lrfd', 'aci-plain', 'aci-minsteel', 'astm-bars']);
+    }
+    if (!p && !k && d.required) add('Foundation: capacity a rated product must provide', n(d.required.upliftLb) + ' lb uplift, ' + n(d.required.downLb) + ' lb down, ' + n(d.required.lateralLb) + ' lb lateral, ' + n(d.required.momentLbFt) + ' lb-ft', 'from the manufacturer or load tests', null, null, wind);
+    add('Post: bending across the row', n(d.post.fb) + ' psi', n(d.post.Fb) + ' psi', d.post.u, d.post.ok, wind.concat(['aisc-flex', 'aisc-shapes']));
+    add('Post: bending along the row (' + d.along.governs + ')', n(d.along.fb) + ' psi', n(d.along.Fb) + ' psi', d.along.u, d.along.ok, ['asce7-minwind', 'asce7-combos', 'aisc-flex', 'aisc-shapes'].concat(d.seismic.sds > 0 ? ['asce7-seismic'] : []));
+    add('Rail: bending', n(m.rail.momentLbFt) + ' lb-ft', m.rail.u == null ? 'rail section not entered' : n(m.rail.Sx * m.rail.FbKsi * 1000 / 12) + ' lb-ft', m.rail.u, m.rail.ok, ['asce7-cn', 'asce7-combos', 'asce7-snow', 'mech-beam']);
+    add('Pivot bolt: shear, two planes', n(m.pivotBolt.forceLb) + ' lb', m.pivotBolt.allowLb == null ? 'bolt not entered' : n(m.pivotBolt.allowLb) + ' lb', m.pivotBolt.u, m.pivotBolt.ok, ['asce7-combos'].concat(m.pivotBolt.allowLb == null ? [] : ['aisc-bolt']));
+    add('Diagonal brace: axial force', n(m.brace.forceLb) + ' lb', m.brace.allowLb == null ? 'brace rating not entered' : n(m.brace.allowLb) + ' lb', m.brace.u, m.brace.ok, ['asce7-cn', 'mech-brace']);
+    add('Sway of the post top', n(d.deflection.swayIn, 2) + ' in' + (d.deflection.ratio ? ' (height/' + Math.round(d.deflection.ratio) + ')' : ''), 'no limit set: for the engineer to judge', null, null, ['mech-cantilever', 'aisc-shapes']);
+    return out;
+  }
+  /* What this file does not check. Printed on the package and carried in the hand-off. */
+  const NOT_CHECKED = ['Lateral-torsional buckling and flange local buckling of the post (AISC 360-16 Sections F2.2 and F3)', 'Torsion', 'Bearing and tear-out at bolts', 'Welds', 'Module clamps and module frame strength', 'Corrosion allowance', 'Frost heave', 'The foundation for loads along the row', 'Combined axial load and bending in the post', 'Ground-mounted solar provisions of ASCE 7-22 Section 29.4.5'];
+  const STATEMENT = 'PRELIMINARY. NOT FOR CONSTRUCTION OR PERMIT. HUMAN ENGINEER REVIEW REQUIRED: code values in this calculation have not been verified by an engineer against the published standards.';
+  const STATEMENT_REVIEW = 'FOR REVIEW AND SEAL BY THE ENGINEER OF RECORD. NOT VALID WITHOUT A PROFESSIONAL ENGINEER\'S SEAL.';
+  const statement = d => (!d || d.preliminary ? STATEMENT : STATEMENT_REVIEW);
 
   /* ───────── the printable package ───────── */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -495,7 +594,7 @@
     const n = (x, k) => (+x).toLocaleString(undefined, { maximumFractionDigits: k == null ? 0 : k });
     const groups = []; d.steps.forEach(s => { let g = groups.find(x => x.name === s.group); if (!g) groups.push(g = { name: s.group, rows: [] }); g.rows.push(s); });
     let h = '<div class="sp">';
-    h += '<div class="sp-banner">' + (d.preliminary ? 'PRELIMINARY · NOT FOR CONSTRUCTION OR PERMIT · ' + d.unverified.length + ' code value' + (d.unverified.length === 1 ? '' : 's') + ' not yet verified against the published standard' : 'FOR REVIEW AND SEAL BY THE ENGINEER OF RECORD · NOT VALID WITHOUT A PROFESSIONAL ENGINEER\'S SEAL') + '</div>';
+    h += '<div class="sp-banner">' + (d.preliminary ? 'PRELIMINARY · NOT FOR CONSTRUCTION OR PERMIT · HUMAN ENGINEER REVIEW REQUIRED · ' + d.unverified.length + ' code value' + (d.unverified.length === 1 ? '' : 's') + ' not yet verified by an engineer against the published standard' : 'FOR REVIEW AND SEAL BY THE ENGINEER OF RECORD · NOT VALID WITHOUT A PROFESSIONAL ENGINEER\'S SEAL') + '</div>';
     h += '<h1>Structural calculation package</h1><p class="sp-sub">SEMS Avans ' + esc(d.input.sectionType || '10') + '.0 fixed-tilt ground mount' + (meta.project ? ' · ' + esc(meta.project) : '') + (meta.site ? ' · ' + esc(meta.site) : '') + ' · ' + esc(meta.date || new Date().toLocaleDateString()) + '</p>';
     h += '<h2>1 · Design criteria</h2><table class="sp-t"><tbody>' +
       '<tr><td>Design wind speed (3-second gust)</td><td>' + d.V + ' mph' + (d.stormFloor && d.V > d.Vahj ? ' (storm rating governs; AHJ value ' + d.Vahj + ' mph)' : '') + '</td></tr>' +
@@ -513,14 +612,15 @@
       '<tr><td>Post spacing · top edge</td><td>' + d.geometry.spacingFt.toFixed(2) + ' ft · ' + d.geometry.topFt.toFixed(2) + ' ft above grade</td></tr></tbody></table>';
     if (d.pierOptions.length) h += '<h3>Pier options that satisfy every check</h3><table class="sp-t"><thead><tr><th>Diameter</th><th>Depth</th><th>Concrete each</th><th>Governed by</th></tr></thead><tbody>' + d.pierOptions.map(o => '<tr><td>' + o.diaIn + ' in</td><td>' + o.depthFt + ' ft</td><td>' + o.cuYd.toFixed(2) + ' cu yd</td><td>' + o.governs + '</td></tr>').join('') + '</tbody></table>';
     h += '<h3>Post sections in bending</h3><table class="sp-t"><thead><tr><th>Section</th><th>Weight</th><th>Use of bending capacity</th></tr></thead><tbody>' + d.postOptions.map(o => '<tr><td>' + esc(o.name) + '</td><td>' + o.wt + ' lb/ft</td><td>' + Math.round(o.u * 100) + '%' + (o.u > 1 ? ' (overstressed)' : '') + '</td></tr>').join('') + '</tbody></table>';
+    h += '<h3>Summary of checks, with the code references each one rests on</h3><table class="sp-t"><thead><tr><th>Check</th><th>Demand</th><th>Capacity</th><th>Use</th><th>Result</th><th>References</th></tr></thead><tbody>' + summary(d).map(x => '<tr><td>' + esc(x.check) + '</td><td>' + esc(x.demand) + '</td><td>' + esc(x.capacity) + '</td><td>' + (x.use == null ? '—' : Math.round(x.use * 100) + '%') + '</td><td>' + (x.result === 'pass' ? 'OK' : x.result === 'fail' ? '<strong>NOT ADEQUATE</strong>' : 'not judged') + '</td><td>' + x.references.map(id => { const r = d.register.find(q => q.id === id); return r ? '[' + r.ref + ']' : ''; }).filter(Boolean).join(' ') + '</td></tr>').join('') + '</tbody></table><p class="sp-sub">Numbers in brackets are the references listed in section 5.</p>';
     h += '<h2>3 · Calculations</h2>';
-    groups.forEach(g => { h += '<h3>' + esc(g.name) + '</h3><table class="sp-t sp-calc"><thead><tr><th>Step</th><th>Formula</th><th>Numbers</th><th>Result</th><th>Reference</th></tr></thead><tbody>' + g.rows.map(s => '<tr><td>' + esc(s.title) + '</td><td>' + esc(s.formula) + '</td><td>' + esc(s.sub) + '</td><td><strong>' + esc(typeof s.value === 'number' ? n(s.value, 2) : s.value) + '</strong> ' + esc(s.unit) + '</td><td>' + (s.cite ? esc(CODE_REGISTER[s.cite].cite) : '') + '</td></tr>').join('') + '</tbody></table>'; });
-    if (d.warnings.length) h += '<h2>4 · Items the engineer must resolve</h2><ul>' + d.warnings.map(w => '<li>' + esc(w) + '</li>').join('') + '<li>Not checked in this package: torsion, bearing and tear-out at bolts, welds, module clamps, corrosion allowance, frost heave, and the foundation for loads along the row.</li></ul>';
-    h += '<h2>5 · Code references used, and their verification status</h2><table class="sp-t"><thead><tr><th>Reference</th><th>What it provides</th><th>Status</th></tr></thead><tbody>' + d.register.map(x => '<tr><td>' + esc(x.cite) + '</td><td>' + esc(x.title) + ': ' + esc(x.text) + (x.note ? ' ' + esc(x.note) : '') + '</td><td>' + (x.status === 'verified' ? 'Verified' + (x.verifiedBy ? ' (' + esc(x.verifiedBy) + ', ' + esc(x.verifiedOn) + ')' : '') : '<strong>Not verified</strong>' + (x.lapsed ? ' (an earlier review by ' + esc(x.lapsedBy) + ' no longer applies: the value or the calculation changed)' : '')) + '</td></tr>').join('') + '</tbody></table>';
+    groups.forEach(g => { h += '<h3>' + esc(g.name) + '</h3><table class="sp-t sp-calc"><thead><tr><th>Step</th><th>Formula</th><th>Numbers</th><th>Result</th><th>Reference</th></tr></thead><tbody>' + g.rows.map(s => '<tr><td>' + esc(s.title) + '</td><td>' + esc(s.formula) + '</td><td>' + esc(s.sub) + '</td><td><strong>' + esc(typeof s.value === 'number' ? n(s.value, 2) : s.value) + '</strong> ' + esc(s.unit) + '</td><td>' + (s.cite ? '[' + (d.register.find(q => q.id === s.cite) || {}).ref + '] ' + esc(CODE_REGISTER[s.cite].cite) : '') + '</td></tr>').join('') + '</tbody></table>'; });
+    if (d.warnings.length) h += '<h2>4 · Items the engineer must resolve</h2><ul>' + d.warnings.map(w => '<li>' + esc(w) + '</li>').join('') + '<li>Not checked in this package: ' + NOT_CHECKED.map(esc).join('; ') + '.</li></ul>';
+    h += '<h2>5 · Code references used, and their verification status</h2><table class="sp-t"><thead><tr><th>Reference</th><th>What it provides</th><th>Status</th></tr></thead><tbody>' + d.register.map(x => '<tr><td>[' + x.ref + '] ' + esc(x.cite) + '</td><td>' + esc(x.title) + ': ' + esc(x.text) + (x.note ? ' ' + esc(x.note) : '') + '</td><td>' + (x.status === 'verified' ? 'Verified' + (x.verifiedBy ? ' (' + esc(x.verifiedBy) + ', ' + esc(x.verifiedOn) + ')' : '') : '<strong>Not verified by an engineer</strong>' + (x.lapsed ? ' (an earlier review by ' + esc(x.lapsedBy) + ' no longer applies: the value or the calculation changed)' : '')) + '<br>' + esc(comparisonText(x.comparison)) + (x.comparison && x.comparison.source ? '. ' + esc(x.comparison.source) + '.' : '') + (x.comparison && x.comparison.note ? ' Note: ' + esc(x.comparison.note) : '') + '</td></tr>').join('') + '</tbody></table>';
     h += '<div class="sp-seal"><div>Engineer of record<br><br><br>Name, license number, state</div><div>Seal and signature<br><br><br>Date</div></div>';
     h += '<p class="sp-foot">Produced by the SEMS Array Configurator as an aid to a licensed Professional Engineer. The engineer of record is responsible for the design, for confirming every code value against the adopted code of the authority having jurisdiction, and for site conditions.</p></div>';
     return h;
   }
 
-  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, FOUNDATIONS: FOUNDATIONS, CALC_REVISION: CALC_REVISION, CODES: CODES, pickBars: pickBars, fingerprint: fingerprint, setSignoffs: setSignoffs, effective: effective, registerList: registerList, design: design, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
+  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, FOUNDATIONS: FOUNDATIONS, CALC_REVISION: CALC_REVISION, CODES: CODES, pickBars: pickBars, fingerprint: fingerprint, setSignoffs: setSignoffs, effective: effective, registerList: registerList, design: design, summary: summary, comparison: comparison, comparisonText: comparisonText, SOURCE_CHECKS: SOURCE_CHECKS, NOT_CHECKED: NOT_CHECKED, statement: statement, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
 });

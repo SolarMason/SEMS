@@ -3594,11 +3594,17 @@ body.nav-locked {
       <button type="button" class="btn btn-out btn-sm" id="btnPlanCheck" title="Opens this set in Plan Check, where it can be measured and marked up">Mark up in Plan Check</button>
       <button type="button" class="btn btn-out btn-sm" id="btnSheetPrint">Print</button>
     </div>
+    <div class="sh-actions no-print" role="group" aria-label="Hand-off with Solar Mason">
+      <button type="button" class="btn btn-out btn-sm" id="btnHandoff" title="One data file with the whole structural design: layout, every post position, loads, members, the calculation and its code references">Hand-off package for Solar Mason</button>
+      <button type="button" class="btn btn-out btn-sm" id="btnHandoffImport" title="Open a package saved by Solar Mason, or one saved here earlier">Open a hand-off package</button>
+      <label class="sr-only" for="handoffFile">Hand-off package file</label>
+      <input type="file" id="handoffFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="handoff-note no-print" id="handoffNote" role="status" aria-live="polite"></div>
     <details class="sh-more no-print"><summary>More downloads</summary>
       <div class="sh-actions">
         <button type="button" class="btn btn-out btn-sm" id="btnSheetOne">This sheet (SVG)</button>
         <button type="button" class="btn btn-out btn-sm" id="btnSheetAll">All sheets (SVG)</button>
-        <button type="button" class="btn btn-out btn-sm" id="btnHandoff" title="One data file with the layout, every post position, loads and foundation">Design file for Solar Mason</button>
         <span>SVG opens in CAD and drawing programs at full precision.</span>
       </div>
     </details>
@@ -10843,15 +10849,17 @@ ps = <em>Cs</em> × pf
 <!-- Post sharing, part numbers and per-post loads now live in js/sems-engine.js (no runtime patches). -->
 
 <script src="js/sems-siteplan.js?v=2"></script>
-<script src="js/sems-structural.js?v=6"></script>
+<script src="js/sems-structural.js?v=7"></script>
 <script src="js/sems-signoff.js?v=1"></script>
 <script src="js/sems-structural-ui.js?v=6"></script>
 <script src="js/sems-model3d.js?v=1"></script>
 <script src="js/sems-sheets.js?v=6"></script>
 <script src="js/sems-pdf.js?v=1"></script>
 <script src="js/sems-qa.js?v=1"></script>
-<script src="js/sems-handoff.js?v=4"></script>
-<script src="js/sems-sheets-ui.js?v=4"></script>
+<script src="js/sems-schema.js?v=1"></script>
+<script src="js/sems-handoff-schema.js?v=1"></script>
+<script src="js/sems-handoff.js?v=5"></script>
+<script src="js/sems-sheets-ui.js?v=5"></script>
 <script src="js/sems-mobile.js?v=2"></script>
 <script src="js/sems-quote.js?v=7"></script>
 <script src="js/sems-qa-ui.js?v=1"></script>
