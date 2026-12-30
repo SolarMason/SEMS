@@ -291,8 +291,8 @@ an electrical design riding along: 0 differences each.
 - **C-1 design basis** adds risk category, tilt, low edge, soil values, frost depth and the calculation
   revision. A stale note saying buckling is not applied was corrected.
 - Tested for all four foundation types (every warning present, nothing cut, unique sheet numbers).
-  Rendered and looked at: pier C-1 to C-4, ballast C-4, driven post C-1 to C-4, ground screw C-1 to
-  C-4. Not looked at: ballast C-1 to C-3. Two defects found on the driven-post set and fixed: "NOT ADEQUATE" overran its column on C-1,
+  Rendered and looked at: C-1 to C-4 for all four foundation types (pier, driven post, ground screw,
+  ballast). Two defects found on the driven-post set and fixed: "NOT ADEQUATE" overran its column on C-1,
   and a failing foundation raised no note. It now prints a note naming what is overstressed.
 - Step numbers run in the order shown, 1 to the end with no gaps, and each topic keeps its steps together.
   The trace table on C-1 and the hand-off package carry the same numbers. Tested for all four foundation types.
