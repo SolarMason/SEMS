@@ -379,3 +379,12 @@ test('plan set: calculation sheets number every step and print every note in ful
     assert.doesNotMatch(txt, /checked\.\. /);
   });
 });
+
+test('calculation steps are numbered in the order they are shown, with each topic kept together', () => {
+  ['concrete-pier', 'driven-pile', 'ground-screw', 'ballast'].forEach(ft => {
+    const i = fresh(); i.form.foundationType = ft; const d = H.modelFrom(i).struct;
+    assert.deepEqual(d.steps.map(x => x.n), d.steps.map((x, k) => k + 1), ft + ': 1, 2, 3 … with no gap');
+    const seen = []; d.steps.forEach(x => { if (seen[seen.length - 1] !== x.group) { assert.ok(seen.indexOf(x.group) < 0, ft + ': ' + x.group + ' appears once'); seen.push(x.group); } });
+    d.register.forEach(r => r.usedIn.forEach(n => assert.equal(d.steps[n - 1].cite, r.id, ft + ': the trace table points at the right step')));
+  });
+});

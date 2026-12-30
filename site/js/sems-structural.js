@@ -562,6 +562,11 @@
     /* which posts would pass in bending, lightest first */
     const postOptions = Object.keys(POSTS).map(k => ({ id: k, name: POSTS[k].name, wt: POSTS[k].wt, u: comb.moment * 12 / POSTS[k].Sx / postAllow(POSTS[k], pivotFt).Fb, uAlong: Mlong * 12 / POSTS[k].Sy / (fFlex * POSTS[k].Fy * 1000) })).sort((a, b) => a.wt - b.wt);
 
+    /* Steps are shown grouped by topic, so they are numbered in that order: each topic keeps its steps together
+       and the numbers run without a break from the first sheet to the last. */
+    { const order = []; steps.forEach(x => { if (order.indexOf(x.group) < 0) order.push(x.group); });
+      const sorted = steps.map((x, i) => ({ x: x, i: i })).sort((p, q) => (order.indexOf(p.x.group) - order.indexOf(q.x.group)) || (p.i - q.i)).map(o => o.x);
+      steps.length = 0; sorted.forEach((x, i) => { x.n = i + 1; steps.push(x); }); }
     const register = [...used].map((id, i) => Object.assign({ id: id, ref: i + 1 }, CODE_REGISTER[id], { verifiedBy: undefined, verifiedOn: undefined }, effective(id), { usedIn: steps.filter(x => x.cite === id).map(x => x.n) }));
     if ((input.postType || 'w6x9') === 'round-pipe') warn.push('The 3 in pipe is taken as Pipe 3 STD, ASTM A53 Grade B (S = 1.63 in³, I = 2.85 in⁴, 7.58 lb/ft, Fy 35 ksi; AISC Manual Table 1-14). SEMS has no cut sheet for a pipe post: confirm the product before use. UNVERIFIED by an engineer.');
     const unverified = register.filter(x => x.status !== 'verified');

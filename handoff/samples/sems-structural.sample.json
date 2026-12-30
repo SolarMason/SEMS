@@ -662,10 +662,10 @@
           3,
           4,
           5,
-          19,
+          20,
           47,
           49,
-          52,
+          57,
           62
         ]
       },
@@ -687,7 +687,7 @@
         },
         "usedIn": [
           6,
-          9
+          10
         ]
       },
       {
@@ -707,7 +707,7 @@
           "note": "Exposure B 0.57, C 0.85, D 1.03 for 0 to 15 ft all read. The 0.70 in the Exposure B cell applies to Chapter 28 only."
         },
         "usedIn": [
-          7
+          8
         ]
       },
       {
@@ -727,7 +727,7 @@
           "note": "The table has no row for ground-mounted solar or free roofs. Buildings, main wind force resisting system = 0.85, and every other row that could be argued (freestanding walls and signs, open frames) is also 0.85."
         },
         "usedIn": [
-          8
+          9
         ]
       },
       {
@@ -747,7 +747,7 @@
           "note": ""
         },
         "usedIn": [
-          10
+          11
         ]
       },
       {
@@ -767,7 +767,6 @@
           "note": "All seven rows read. One value in this file was WRONG and has been corrected: 37.5 degrees, wind 180 degrees, case B was CNW 2.5, CNL 1.2 and is 2.7, 1.1 as printed. The rule for angles below 7.5 degrees (use the 0 degree row) is now applied. The limit 0.25 to 1.0 on h/L is not checked by this file."
         },
         "usedIn": [
-          11,
           12,
           13,
           14,
@@ -775,7 +774,8 @@
           16,
           17,
           18,
-          57
+          19,
+          52
         ]
       },
       {
@@ -795,8 +795,8 @@
           "note": "Table 1.5-2 gives Is = 0.80 for Risk Category I, 1.10 for III and 1.20 for IV; this file uses 1.0 for every risk category. Table 7.3-1 gives Ce from 0.7 to 1.2 by exposure; this file uses 1.0."
         },
         "usedIn": [
-          20,
-          21
+          21,
+          22
         ]
       },
       {
@@ -816,15 +816,15 @@
           "note": "Combination 6 in the standard also carries 0.75L; live load is zero here. Seismic combinations are in Section 2.4.5."
         },
         "usedIn": [
-          22,
           23,
           24,
           25,
+          26,
           31,
           37,
           48,
           51,
-          54
+          59
         ]
       },
       {
@@ -844,7 +844,7 @@
           "note": "IBC 2021 references ASCE 7-16 with Supplement 1; IBC 2018 and the Puerto Rico code reference ASCE 7-16."
         },
         "usedIn": [
-          26
+          7
         ]
       },
       {
@@ -888,7 +888,7 @@
         },
         "usedIn": [
           40,
-          55
+          60
         ]
       },
       {
@@ -991,7 +991,7 @@
         "usedIn": [
           41,
           42,
-          56
+          61
         ]
       },
       {
@@ -1054,7 +1054,7 @@
           "note": "Section 29.7 gives the same minimum for other structures."
         },
         "usedIn": [
-          53
+          58
         ]
       },
       {
@@ -1074,8 +1074,8 @@
           "note": ""
         },
         "usedIn": [
-          58,
-          59
+          53,
+          54
         ]
       },
       {
@@ -1095,8 +1095,8 @@
           "note": "The deflection formula is statics and was not compared."
         },
         "usedIn": [
-          60,
-          61
+          55,
+          56
         ]
       }
     ],
@@ -1163,6 +1163,16 @@
       },
       {
         "number": 7,
+        "group": "Criteria",
+        "title": "Adopted code",
+        "formula": "2021 International Building Code",
+        "numbers": "references ASCE 7-16",
+        "value": "ASCE 7-16 tables apply",
+        "unit": "",
+        "reference": "code-editions"
+      },
+      {
+        "number": 8,
         "group": "Wind",
         "title": "Exposure coefficient Kz",
         "formula": "Exposure B, height ≤ 15 ft",
@@ -1172,7 +1182,7 @@
         "reference": "asce7-kz"
       },
       {
-        "number": 8,
+        "number": 9,
         "group": "Wind",
         "title": "Directionality factor Kd",
         "formula": "main wind force resisting system",
@@ -1182,7 +1192,7 @@
         "reference": "asce7-kd"
       },
       {
-        "number": 9,
+        "number": 10,
         "group": "Wind",
         "title": "Velocity pressure qh",
         "formula": "0.00256 Kz Kzt Kd Ke V²",
@@ -1192,7 +1202,7 @@
         "reference": "asce7-vel"
       },
       {
-        "number": 10,
+        "number": 11,
         "group": "Wind",
         "title": "Gust-effect factor G",
         "formula": "rigid structure",
@@ -1202,7 +1212,7 @@
         "reference": "asce7-g"
       },
       {
-        "number": 11,
+        "number": 12,
         "group": "Wind",
         "title": "Case A, wind 0°: net pressures",
         "formula": "p = qh G CN, windward / leeward half",
@@ -1212,7 +1222,7 @@
         "reference": "asce7-cn"
       },
       {
-        "number": 12,
+        "number": 13,
         "group": "Wind",
         "title": "Case B, wind 0°: net pressures",
         "formula": "p = qh G CN, windward / leeward half",
@@ -1222,7 +1232,7 @@
         "reference": "asce7-cn"
       },
       {
-        "number": 13,
+        "number": 14,
         "group": "Wind",
         "title": "Case A, wind 180°: net pressures",
         "formula": "p = qh G CN, windward / leeward half",
@@ -1232,7 +1242,7 @@
         "reference": "asce7-cn"
       },
       {
-        "number": 14,
+        "number": 15,
         "group": "Wind",
         "title": "Case B, wind 180°: net pressures",
         "formula": "p = qh G CN, windward / leeward half",
@@ -1242,7 +1252,7 @@
         "reference": "asce7-cn"
       },
       {
-        "number": 15,
+        "number": 16,
         "group": "Wind",
         "title": "Uplift on a post (strength level)",
         "formula": "governing case A, 0°: (pW + pL)/2 × area × cos θ",
@@ -1252,7 +1262,7 @@
         "reference": "asce7-cn"
       },
       {
-        "number": 16,
+        "number": 17,
         "group": "Wind",
         "title": "Downward wind on a post (strength level)",
         "formula": "governing case A, 180°",
@@ -1262,7 +1272,7 @@
         "reference": "asce7-cn"
       },
       {
-        "number": 17,
+        "number": 18,
         "group": "Wind",
         "title": "Horizontal wind on a post (strength level)",
         "formula": "largest |N| sin θ",
@@ -1272,7 +1282,7 @@
         "reference": "asce7-cn"
       },
       {
-        "number": 18,
+        "number": 19,
         "group": "Wind",
         "title": "Moment at grade (strength level)",
         "formula": "H × pivot height + |FW − FL| × L/4",
@@ -1282,7 +1292,7 @@
         "reference": "asce7-cn"
       },
       {
-        "number": 19,
+        "number": 20,
         "group": "Gravity",
         "title": "Dead load on an interior post",
         "formula": "modules + rack for one section",
@@ -1292,7 +1302,7 @@
         "reference": "sems-geom"
       },
       {
-        "number": 20,
+        "number": 21,
         "group": "Gravity",
         "title": "Snow on the array",
         "formula": "pf = 0.7 Ce Ct Is pg",
@@ -1302,7 +1312,7 @@
         "reference": "asce7-snow"
       },
       {
-        "number": 21,
+        "number": 22,
         "group": "Gravity",
         "title": "Snow on an interior post",
         "formula": "pf × area × cos θ (horizontal projection)",
@@ -1312,7 +1322,7 @@
         "reference": "asce7-snow"
       },
       {
-        "number": 22,
+        "number": 23,
         "group": "Combinations",
         "title": "Largest downward load",
         "formula": "max(D + S, D + 0.6W, D + 0.75(0.6W) + 0.75S)",
@@ -1322,7 +1332,7 @@
         "reference": "asce7-combos"
       },
       {
-        "number": 23,
+        "number": 24,
         "group": "Combinations",
         "title": "Net uplift",
         "formula": "0.6W − 0.6D",
@@ -1332,7 +1342,7 @@
         "reference": "asce7-combos"
       },
       {
-        "number": 24,
+        "number": 25,
         "group": "Combinations",
         "title": "Lateral load at the pivot",
         "formula": "0.6 H",
@@ -1342,7 +1352,7 @@
         "reference": "asce7-combos"
       },
       {
-        "number": 25,
+        "number": 26,
         "group": "Combinations",
         "title": "Moment at grade",
         "formula": "0.6 M",
@@ -1350,16 +1360,6 @@
         "value": 12621,
         "unit": "lb-ft",
         "reference": "asce7-combos"
-      },
-      {
-        "number": 26,
-        "group": "Criteria",
-        "title": "Adopted code",
-        "formula": "2021 International Building Code",
-        "numbers": "references ASCE 7-16",
-        "value": "ASCE 7-16 tables apply",
-        "unit": "",
-        "reference": "code-editions"
       },
       {
         "number": 27,
@@ -1613,56 +1613,6 @@
       },
       {
         "number": 52,
-        "group": "Along the row",
-        "title": "Area seen end-on, per post",
-        "formula": "frame edge × table length + post flange × pivot height",
-        "numbers": "6/12 × 12.97 + 3.94/12 × 4.74",
-        "value": 8,
-        "unit": "sq ft",
-        "reference": "sems-geom"
-      },
-      {
-        "number": 53,
-        "group": "Along the row",
-        "title": "Wind along the row",
-        "formula": "0.6 × 16 psf × area",
-        "numbers": "0.6 × 16 × 8",
-        "value": 77,
-        "unit": "lb",
-        "reference": "asce7-minwind"
-      },
-      {
-        "number": 54,
-        "group": "Along the row",
-        "title": "Force along the row",
-        "formula": "larger of wind and 0.7 E",
-        "numbers": "max(77, 63)",
-        "value": 77,
-        "unit": "lb",
-        "reference": "asce7-combos"
-      },
-      {
-        "number": 55,
-        "group": "Along the row",
-        "title": "Weak-axis bending stress in the post",
-        "formula": "F × pivot height / Sy",
-        "numbers": "77 × 4.74 × 12 / 1.11",
-        "value": 3955,
-        "unit": "psi",
-        "reference": "aisc-shapes"
-      },
-      {
-        "number": 56,
-        "group": "Along the row",
-        "title": "Use of the post about its weak axis",
-        "formula": "stress / 0.6 Fy",
-        "numbers": "3955 / 30000",
-        "value": "13%",
-        "unit": "",
-        "reference": "aisc-flex"
-      },
-      {
-        "number": 57,
         "group": "Members",
         "title": "Moment about the pivot",
         "formula": "0.6 × |FW − FL| × L / 4, worst case",
@@ -1672,7 +1622,7 @@
         "reference": "asce7-cn"
       },
       {
-        "number": 58,
+        "number": 53,
         "group": "Members",
         "title": "Lever arm of the brace",
         "formula": "leg × cos((90° + θ)/2), leg = 45 / √(2(1 + sin θ))",
@@ -1682,7 +1632,7 @@
         "reference": "mech-brace"
       },
       {
-        "number": 59,
+        "number": 54,
         "group": "Members",
         "title": "Force in the diagonal brace",
         "formula": "moment / lever arm",
@@ -1692,7 +1642,7 @@
         "reference": "mech-brace"
       },
       {
-        "number": 60,
+        "number": 55,
         "group": "Members",
         "title": "Sway of the post top",
         "formula": "P h³ / 3EI + M h² / 2EI",
@@ -1702,7 +1652,7 @@
         "reference": "mech-cantilever"
       },
       {
-        "number": 61,
+        "number": 56,
         "group": "Members",
         "title": "Sway as a share of the height",
         "formula": "h / sway",
@@ -1710,6 +1660,56 @@
         "value": "h/116",
         "unit": "",
         "reference": "mech-cantilever"
+      },
+      {
+        "number": 57,
+        "group": "Along the row",
+        "title": "Area seen end-on, per post",
+        "formula": "frame edge × table length + post flange × pivot height",
+        "numbers": "6/12 × 12.97 + 3.94/12 × 4.74",
+        "value": 8,
+        "unit": "sq ft",
+        "reference": "sems-geom"
+      },
+      {
+        "number": 58,
+        "group": "Along the row",
+        "title": "Wind along the row",
+        "formula": "0.6 × 16 psf × area",
+        "numbers": "0.6 × 16 × 8",
+        "value": 77,
+        "unit": "lb",
+        "reference": "asce7-minwind"
+      },
+      {
+        "number": 59,
+        "group": "Along the row",
+        "title": "Force along the row",
+        "formula": "larger of wind and 0.7 E",
+        "numbers": "max(77, 63)",
+        "value": 77,
+        "unit": "lb",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 60,
+        "group": "Along the row",
+        "title": "Weak-axis bending stress in the post",
+        "formula": "F × pivot height / Sy",
+        "numbers": "77 × 4.74 × 12 / 1.11",
+        "value": 3955,
+        "unit": "psi",
+        "reference": "aisc-shapes"
+      },
+      {
+        "number": 61,
+        "group": "Along the row",
+        "title": "Use of the post about its weak axis",
+        "formula": "stress / 0.6 Fy",
+        "numbers": "3955 / 30000",
+        "value": "13%",
+        "unit": "",
+        "reference": "aisc-flex"
       },
       {
         "number": 62,
