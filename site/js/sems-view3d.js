@@ -9,6 +9,7 @@
      const view = SEMSView3D.create(element, { THREE });
      view.set([{ model: m, xIn: 0, zIn: 0, azimuthDeg: 180, label: 'Row 1' }]);
      view.view('top');  view.view('3d');  view.resize();  view.dispose();
+     view.sun({ azimuthDeg, elevationDeg });                                   // light and shadows from where the host says the sun is; view.sun(null) = default
      view.ground({ image, widthIn, depthIn, xIn, zIn, credit });               // a north-up photo of the site laid on the ground; view.ground(null) = lawn
      SEMSView3D.webMapTile(latDeg, extentM)                                    // zoom and ground size of a square web-map picture that covers extentM
 
@@ -90,7 +91,8 @@
     renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:none'; renderer.domElement.setAttribute('data-sems-view3d', '1');
     el.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0x8fa6bd, 0.75));
+    const ambient = new THREE.AmbientLight(0x8fa6bd, 0.75); scene.add(ambient);
+    let sunAt = null;                           /* { azimuthDeg, elevationDeg } from the host, or null for the standing afternoon light */
     const sun = new THREE.DirectionalLight(0xfff2d4, 1.05); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); scene.add(sun); scene.add(sun.target);
 
     /* Ground: one flat lawn. No terrain: the engine has none. */
@@ -167,8 +169,13 @@
         x0 = Math.min(x0, (b.xIn || 0) - rx); x1 = Math.max(x1, (b.xIn || 0) + rx); z0 = Math.min(z0, (b.zIn || 0) - rz); z1 = Math.max(z1, (b.zIn || 0) + rz); h = Math.max(h, e.heightIn || 0); });
       if (!isFinite(x0)) { x0 = z0 = -200; x1 = z1 = 200; }
       box = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.max(150, 0.5 * Math.hypot(x1 - x0, z1 - z0)), h: h, x0: x0, x1: x1, z0: z0, z1: z1 };
-      const sd = Math.max(2500, box.r * 2.4); sun.position.set(box.cx + sd * 0.35, sd * 0.75, box.cz + sd * 0.55); sun.target.position.set(box.cx, 0, box.cz);
-      const sh = box.r * 1.25 + 300, sc = sun.shadow.camera; sc.left = -sh; sc.right = sh; sc.top = sh; sc.bottom = -sh; sc.near = 1; sc.far = sd * 2 + sh; sc.updateProjectionMatrix();
+      const sd = Math.max(2500, box.r * 2.4); sun.target.position.set(box.cx, 0, box.cz); let reach = 0;
+      if (sunAt) { const el = sunAt.elevationDeg * Math.PI / 180, az = sunAt.azimuthDeg * Math.PI / 180, up = sunAt.elevationDeg > 0.5, ce = Math.cos(el), k = Math.max(0, Math.sin(el));
+        sun.position.set(box.cx + sd * ce * Math.sin(az), Math.max(1, sd * Math.sin(el)), box.cz - sd * ce * Math.cos(az));      /* north is -Z */
+        sun.intensity = up ? 0.45 + 0.75 * Math.sqrt(k) : 0; sun.color.setHex(up && sunAt.elevationDeg < 12 ? 0xffd9a8 : 0xfff2d4); ambient.intensity = up ? 0.6 + 0.15 * k : 0.28;
+        scene.background.setHex(up ? 0xcfe6f7 : 0x1f2a3a); scene.fog.color.setHex(up ? 0xcfe6f7 : 0x1f2a3a); reach = up ? Math.min(box.r * 5, box.h / Math.max(0.05, Math.tan(el))) : 0; }
+      else { sun.position.set(box.cx + sd * 0.35, sd * 0.75, box.cz + sd * 0.55); sun.intensity = 1.05; sun.color.setHex(0xfff2d4); ambient.intensity = 0.75; scene.background.setHex(0xcfe6f7); scene.fog.color.setHex(0xcfe6f7); }
+      const sh = box.r * 1.25 + 300 + reach, sc = sun.shadow.camera; sc.left = -sh; sc.right = sh; sc.top = sh; sc.bottom = -sh; sc.near = 1; sc.far = sd * 2 + sh; sc.updateProjectionMatrix();
       north.position.set(box.x1 + 140, 0, box.z0 + 60); const k = Math.max(1, box.r / 500); north.scale.setScalar(k);
     }
     function fit() {
@@ -226,6 +233,9 @@
         measure(); if (firstSet || (o && o.fit)) { fit(); firstSet = false; } hostNote = (o && o.note) || hostNote; setNote(); dirty = true; api._modules = mods; return api;
       },
       note: function (t) { hostNote = t || ''; setNote(); return api; },
+      /* Where the sun stands: azimuth from north clockwise, elevation above the horizon, both in degrees. The host works them out
+         (date, hour, place); this only lights the scene and casts the shadows. sun(null) = the standing afternoon light. */
+      sun: function (o) { sunAt = o && isFinite(+o.azimuthDeg) && isFinite(+o.elevationDeg) ? { azimuthDeg: +o.azimuthDeg, elevationDeg: +o.elevationDeg } : null; measure(); dirty = true; return api; },
       /* A north-up picture of the site laid flat on the ground, centred xIn east and zIn south of the origin. The lawn stays around it.
          Returns a promise. ground(null) takes the picture away. Flat only: the engine has no terrain. */
       ground: function (o) {
@@ -246,7 +256,7 @@
       fit: function () { fit(); return api; }, zoom: function (f) { zoom(f); dirty = true; return api; }, resize: function () { resize(); return api; },
       render: function () { applyCamera(); renderer.render(scene, camera); dirty = false; return api; },
       snapshot: function () { api.render(); return dom.toDataURL('image/png'); },
-      state: function () { return { ground: photo ? 'photo' : 'lawn', mode: cam.mode, blocks: blocks.length, modules: api._modules || 0, meshes: pickables.length, parts: blocks.reduce((a, b) => a + b.model.parts.length, 0), extentIn: { width: box.x1 - box.x0, depth: box.z1 - box.z0 }, camera: { theta: cam.theta, phi: cam.phi, dist: cam.dist } }; },
+      state: function () { return { sun: sunAt ? { azimuthDeg: sunAt.azimuthDeg, elevationDeg: sunAt.elevationDeg, lit: sun.intensity > 0 } : null, light: [sun.position.x - box.cx, sun.position.y, sun.position.z - box.cz], ground: photo ? 'photo' : 'lawn', mode: cam.mode, blocks: blocks.length, modules: api._modules || 0, meshes: pickables.length, parts: blocks.reduce((a, b) => a + b.model.parts.length, 0), extentIn: { width: box.x1 - box.x0, depth: box.z1 - box.z0 }, camera: { theta: cam.theta, phi: cam.phi, dist: cam.dist } }; },
       dispose: function () {
         dead = true; root.cancelAnimationFrame(raf); if (ro) ro.disconnect();
         dom.removeEventListener('pointerdown', onDown); dom.removeEventListener('pointermove', onMove); dom.removeEventListener('pointerup', onUp); dom.removeEventListener('pointercancel', onUp); dom.removeEventListener('wheel', onWheel); dom.removeEventListener('contextmenu', onMenu);
