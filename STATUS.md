@@ -361,8 +361,7 @@ an electrical design riding along: 0 differences each.
 
 ## 14. G-1 to G-3 viewed for all four foundation types (Dec 29 2026, night)
 
-- Rendered and looked at: G-1, G-2 and G-3 for pier, driven post, ground screw and ballast, except
-  ballast G-1, which was rendered but not looked at.
+- Rendered and looked at: G-1, G-2 and G-3 for pier, driven post, ground screw and ballast.
 - Fixed on G-1: the cover gave no sign that a design had failed. The SYSTEM table now has an "Open
   items found" row: foundation NOT ADEQUATE, stock post TOO SHORT, post overstressed, or "None by the
   checks made". The pier sample shows the short post; the driven post sample shows both.
@@ -370,7 +369,8 @@ an electrical design riding along: 0 differences each.
 - Fixed on G-2: the foundation note says when the foundation as entered is NOT ADEQUATE.
 - Fixed on G-3: the sheet had no heading; it now has DESIGN DATA like the other sheets.
 - After the fixes, looked at again: the G-1 SYSTEM table for pier, driven post and ground screw. The
-  G-3 heading and the G-2 wording are covered by the test, not by a second look.
+  G-3 heading was then looked at on the ballast sheet: it prints as intended. The G-2 wording is
+  covered by the test, not by a second look.
 
 ## Still open from before
 
