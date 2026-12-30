@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 108 of 108 pass (`node --test tests/`). |
+| Tests | 109 of 109 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -324,8 +324,8 @@ an electrical design riding along: 0 differences each.
 ## 11. S-5 bill of materials (Dec 29 2026, night)
 
 - A stock post shorter than the length S-3 needs is now flagged in red on the post line and in the
-  foundation table. The sample shows this: the pier needs 15.9 ft of post and the stock post is 15 ft;
-  the driven post needs 24.7 ft.
+  foundation table. When this was written the sample pier (24 in) needed 15.9 ft of post against a 15 ft
+  stock post; the sample now uses a 30 in pier and passes (section 15). The driven post needs 24.7 ft.
 - New table SETTLE BEFORE ORDERING lists every open line: short post, part number not published,
   assumed quantity, and a foundation that is NOT ADEQUATE on S-3.
 - Bonding clips, grounding lugs and wire clips are marked "accessory; electrical design by others".
@@ -371,6 +371,20 @@ an electrical design riding along: 0 differences each.
 - After the fixes, looked at again: the G-1 SYSTEM table for pier, driven post and ground screw. The
   G-3 heading was then looked at on the ballast sheet: it prints as intended. The G-2 foundation note was
   then looked at for ground screw and driven post: both read as intended.
+
+## 15. Sample project no longer has a short stock post (Dec 29 2026, night)
+
+- The sample pier was the default 24 in × 11.5 ft, which needs 15.9 ft of post; the stock post is 15 ft.
+- The sample now enters a 30 in pier (`"pierDiameter": "30"` in `handoff/samples/sample-project.inputs.json`).
+  The calculation sizes it at 30 in × 8 ft and needs 12.4 ft of post. This is the fix the tool's own
+  checker proposed. No constant and no calculation was changed. Lateral is at 98%, so it passes narrowly.
+- To make that possible, a foundation size entered on the form (pier diameter and depth, block length,
+  width, height) now reaches the calculation when a project is exported from the command line or
+  imported electrical-first. Before, those paths always used the 24 in default. Blank still means default.
+- `handoff/samples/sems-structural.sample.json` regenerated. Round trip clean. The checker reports
+  "Ready to issue for engineer review" with no stops. Output is still PRELIMINARY.
+- Looked at after the change: S-3 and S-4 for the sample. G-1 and S-5 are covered by tests, not looked at.
+- The driven-post variant of the sample still fails (uplift, bearing, post length). That is unchanged.
 
 ## Still open from before
 

@@ -415,7 +415,7 @@
     "post": {
       "type": "w6x9",
       "name": "W6x9",
-      "lengthFt": 15.91,
+      "lengthFt": 12.41,
       "stockLengthFt": 15,
       "sectionModulusIn3": 5.56,
       "yieldKsi": 50,
@@ -425,18 +425,18 @@
     "foundation": {
       "type": "concrete-pier",
       "label": "Concrete pier, post cast in",
-      "text": "24 in dia × 11.5 ft concrete pier",
+      "text": "30 in dia × 8 ft concrete pier",
       "sizedHere": true,
-      "diameterIn": 24,
-      "depthFt": 11.5,
+      "diameterIn": 30,
+      "depthFt": 8,
       "projectionIn": 6,
       "concretePsi": 3000,
       "concretePcf": 150,
       "use": {
-        "lateral": 0.625,
-        "uplift": 0.418,
-        "bearing": 0.978,
-        "frost": 0.261
+        "lateral": 0.984,
+        "uplift": 0.475,
+        "bearing": 0.839,
+        "frost": 0.375
       },
       "block": null,
       "requiredCapacities": null,
@@ -507,9 +507,9 @@
     "summary": [
       {
         "check": "Foundation: embedment for lateral load",
-        "demand": "7.19 ft needed (1,618 lb at 7.8 ft)",
-        "capacity": "11.5 ft provided",
-        "use": 0.625,
+        "demand": "7.87 ft needed (1,618 lb at 7.8 ft)",
+        "capacity": "8 ft provided",
+        "use": 0.984,
         "result": "pass",
         "references": [
           "asce7-vel",
@@ -525,8 +525,8 @@
       {
         "check": "Foundation: uplift",
         "demand": "2,585 lb",
-        "capacity": "6,180 lb",
-        "use": 0.418,
+        "capacity": "5,441 lb",
+        "use": 0.475,
         "result": "pass",
         "references": [
           "asce7-vel",
@@ -540,9 +540,9 @@
       },
       {
         "check": "Foundation: bearing",
-        "demand": "7,331 lb",
-        "capacity": "7,500 lb",
-        "use": 0.978,
+        "demand": "7,590 lb",
+        "capacity": "9,049 lb",
+        "use": 0.839,
         "result": "pass",
         "references": [
           "asce7-combos",
@@ -554,8 +554,8 @@
       {
         "check": "Foundation: frost depth",
         "demand": "3 ft frost depth",
-        "capacity": "11.5 ft provided",
-        "use": 0.261,
+        "capacity": "8 ft provided",
+        "use": 0.375,
         "result": "pass",
         "references": [
           "ibc-frost"
@@ -1424,7 +1424,7 @@
       {
         "number": 33,
         "group": "Foundation",
-        "title": "Pier 24 in diameter × 11.5 ft deep (sized)",
+        "title": "Pier 30 in diameter × 8 ft deep (sized)",
         "formula": "",
         "numbers": "",
         "value": "OK",
@@ -1436,8 +1436,8 @@
         "group": "Foundation",
         "title": "Lateral bearing at one-third depth, S1",
         "formula": "lateral value × d/3",
-        "numbers": "150 × 11.5/3",
-        "value": 575,
+        "numbers": "150 × 8/3",
+        "value": 400,
         "unit": "psf",
         "reference": "ibc-soil"
       },
@@ -1446,8 +1446,8 @@
         "group": "Foundation",
         "title": "Depth needed for lateral load",
         "formula": "d = 0.5A{1 + [1 + 4.36h/A]^½}, A = 2.34P/(S1 b)",
-        "numbers": "P = 1618 lb, h = 7.8 ft, b = 2 ft",
-        "value": 7.19,
+        "numbers": "P = 1618 lb, h = 7.8 ft, b = 2.5 ft",
+        "value": 7.87,
         "unit": "ft",
         "reference": "ibc-lateral"
       },
@@ -1456,8 +1456,8 @@
         "group": "Foundation",
         "title": "Uplift resistance",
         "formula": "0.6 × concrete (150 pcf) weight + skin friction / 3",
-        "numbers": "0.6 × 5655 + 8362 / 3",
-        "value": 6180,
+        "numbers": "0.6 × 6259 + 5059 / 3",
+        "value": 5441,
         "unit": "lb",
         "reference": "ibc-uplift"
       },
@@ -1466,8 +1466,8 @@
         "group": "Foundation",
         "title": "Downward load on the soil",
         "formula": "downward load + concrete heavier than the soil it replaces",
-        "numbers": "5651 + 1681",
-        "value": 7331,
+        "numbers": "5651 + 1939",
+        "value": 7590,
         "unit": "lb",
         "reference": "asce7-combos"
       },
@@ -1476,8 +1476,8 @@
         "group": "Foundation",
         "title": "Downward resistance",
         "formula": "bearing × base area + skin friction / 3",
-        "numbers": "1500 × 3.14 + 8362 / 3",
-        "value": 7500,
+        "numbers": "1500 × 4.91 + 5059 / 3",
+        "value": 9049,
         "unit": "lb",
         "reference": "ibc-soil"
       },
@@ -1486,7 +1486,7 @@
         "group": "Foundation",
         "title": "Frost depth",
         "formula": "depth ≥ frost depth",
-        "numbers": "11.5 ≥ 3",
+        "numbers": "8 ≥ 3",
         "value": "OK",
         "unit": "",
         "reference": "ibc-frost"
@@ -1566,8 +1566,8 @@
         "group": "Post",
         "title": "Post length needed",
         "formula": "pier depth − 4 in base block + pivot height",
-        "numbers": "11.5 − 0.33 + 4.74",
-        "value": 15.9,
+        "numbers": "8 − 0.33 + 4.74",
+        "value": 12.4,
         "unit": "ft",
         "reference": "sems-geom"
       },
@@ -1749,6 +1749,7 @@
       "projectDate": "2026-12-29",
       "projectNotes": "Made-up sample project. Not a real site.",
       "panelModel": "custom",
+      "pierDiameter": "30",
       "beamType": "w-beam",
       "extraHardware": false,
       "miscAdders": false,
@@ -1814,7 +1815,8 @@
       "foundationType": "concrete-pier",
       "geotechReport": false,
       "sds": 0.15,
-      "designCode": "IBC-2021"
+      "designCode": "IBC-2021",
+      "pierDiameterIn": 30
     },
     "moduleName": "Sample 430 W module",
     "latitude": 40.5

@@ -22,6 +22,7 @@
     "sectionSpacing": 6,
     "layoutRowGap": 300,
     "foundationType": "concrete-pier",
+    "pierDiameter": "30",
     "postType": "w6x9",
     "postLength": "series",
     "beamType": "w-beam",

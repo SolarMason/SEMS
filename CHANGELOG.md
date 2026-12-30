@@ -1,5 +1,9 @@
 # Changelog
 
+## Sample project passes with a stock post
+
+- Sample pier set to 30 in (sized at 30 in × 8 ft, 12.4 ft of post); foundation sizes on the form now reach the calculation on command-line export and electrical-first import.
+
 ## S-2 foundation plan, second pass
 
 - Origin marked; post marks drawn over the diagonal; legend matches the foundation type; failing foundation flagged.

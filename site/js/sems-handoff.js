@@ -232,6 +232,8 @@
       sIn = { panelLength: +st.panelLength, panelWidth: +st.panelWidth, moduleLb: num('moduleWeight', null), tiltAngle: +st.tiltAngle, groundClearance: +st.groundClearance, rowSpacing: +st.rowSpacing, sectionType: type, sectionDeadLb: num('moduleWeight', null) ? null : dead,
         windSpeed: num('windSpeed', 115), exposureCat: f.exposureCat || 'C', kzt: num('kzt', 1), ke: num('ke', 1), riskCategory: f.riskCategory || 'II', stormCat: f.stormCat || '', snowLoad: num('snowLoad', 0), frostDepth: num('frostDepth', 0),
         soilClass: f.soilClass || 'SM', bearingPressure: num('bearingPressure', 1500), lateralSoilPressure: num('lateralSoilPressure', 150), soilUnitWeight: num('soilUnitWeight', 110), postType: st.postType, foundationType: st.foundationType, geotechReport: !!f.geotechReport, sds: num('sds', 0), designCode: f.designCode || 'IBC-2021' };
+      /* Foundation sizes entered on the form (same field names as the Structural card). Blank = let the calculation size it. */
+      [['pierDiameter', 'pierDiameterIn'], ['pierDepth', 'pierDepthFt'], ['blockLength', 'blockLengthIn'], ['blockWidth', 'blockWidthIn'], ['blockHeight', 'blockHeightIn']].forEach(k => { const v = st[k[0]]; if (v !== undefined && v !== null && v !== '' && isFinite(+v) && +v > 0) sIn[k[1]] = +v; });
     }
     const d = ST.design(sIn), lat = imp.package && imp.package.semsInputs ? imp.package.semsInputs.latitude : parseFloat(st.site && st.site.siteLatitude);
     let shade = null; try { if (lat != null && isFinite(lat) && plan.rows.length) shade = en.calcShading({ latitude: lat, tiltAngle: st.tiltAngle, panelLength: st.panelLength, rowSpacing: st.rowSpacing, layoutRowGap: st.layoutRowGap, rearShare: en.rearRowShare(plan) }); } catch (e) { shade = null; }

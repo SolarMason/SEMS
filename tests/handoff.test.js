@@ -420,8 +420,9 @@ test('S-1: rows are labelled, the edges are named, and the array summary and nor
 
 test('S-5: a stock post shorter than the section needs is flagged, and open lines are listed before ordering', () => {
   const SH = require('../site/js/sems-sheets.js');
-  const text = ft => { const m = H.modelFrom(fresh({ foundationType: ft })); return { m: m, txt: SH.build(m).find(x => x.id === 'S-5').svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }; };
-  const pier = text('concrete-pier'); assert.ok(pier.m.struct.postLengthFt > pier.m.stockPostFt, 'the sample pier needs more than the stock post');
+  const text = (ft, over) => { const m = H.modelFrom(fresh(Object.assign({ foundationType: ft }, over || {}))); return { m: m, txt: SH.build(m).find(x => x.id === 'S-5').svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }; };
+  const pier = text('concrete-pier', { pierDiameter: '24' }); assert.ok(pier.m.struct.postLengthFt > pier.m.stockPostFt, 'a 24 in pier needs more than the stock post');
+  const smp = text('concrete-pier'); assert.doesNotMatch(smp.txt, /TOO SHORT/); assert.match(smp.txt, /Covers the 12\.4 ft needed on S-3/); assert.match(smp.txt, /SETTLE BEFORE ORDERING \(5\)/);
   assert.match(pier.txt, /TOO SHORT: S-3 needs 15\.9 ft/); assert.match(pier.txt, /SETTLE BEFORE ORDERING \(6\)/);
   assert.match(pier.txt, /accessory; electrical design by others/); assert.match(pier.txt, /PRELIMINARY/);
   const drv = text('driven-pile'); assert.match(drv.txt, /NOT ADEQUATE on S-3: do not order/);
@@ -450,13 +451,25 @@ test('S-4: the foundation schedule names a ground screw as a rating and flags a 
 
 test('G sheets: the cover lists open items, G-3 has a title, and a ground screw is named as a requirement', () => {
   const SH = require('../site/js/sems-sheets.js');
-  const txt = (ft, id) => SH.build(H.modelFrom(fresh({ foundationType: ft }))).find(x => x.id === id).svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  assert.match(txt('concrete-pier', 'G-1'), /Open items found Stock post TOO SHORT, see S-5\./);
+  const txt = (ft, id, over) => SH.build(H.modelFrom(fresh(Object.assign({ foundationType: ft }, over || {})))).find(x => x.id === id).svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(txt('concrete-pier', 'G-1', { pierDiameter: '24' }), /Open items found Stock post TOO SHORT, see S-5\./);
+  assert.match(txt('concrete-pier', 'G-1'), /As designed 30 in dia × 8 ft concrete pier .*Open items found None by the checks made/);
   assert.match(txt('driven-pile', 'G-1'), /Foundation NOT ADEQUATE, see S-3\. Stock post TOO SHORT/);
   assert.match(txt('driven-pile', 'G-2'), /As entered it is NOT ADEQUATE: see S-3/);
   assert.match(txt('ballast', 'G-1'), /None by the checks made/);
   ['G-1', 'G-3'].forEach(id => assert.match(txt('ground-screw', id), /Each must resist [\d,]+ lb uplift/, id));
   assert.match(txt('ground-screw', 'G-2'), /each to resist [\d,]+ lb uplift/);
   ['concrete-pier', 'driven-pile', 'ground-screw', 'ballast'].forEach(ft => assert.match(txt(ft, 'G-3'), /^ ?DESIGN DATA /, ft));
+});
+
+test('the sample project passes with a stock post, and a pier size on the form reaches the calculation', () => {
+  const Q = require('../site/js/sems-qa.js');
+  const m = H.modelFrom(fresh());
+  assert.equal(m.struct.pier.diaIn, 30); assert.ok(m.struct.pier.ok && m.struct.post.ok);
+  assert.ok(m.struct.postLengthFt <= m.stockPostFt, 'the stock post covers the length needed');
+  assert.deepEqual(Q.check(m).stops, []);
+  const blank = H.modelFrom(fresh({ pierDiameter: '' })); assert.equal(blank.struct.pier.diaIn, 24, 'blank = the default 24 in pier');
+  assert.ok(blank.struct.postLengthFt > blank.stockPostFt);
+  assert.match(require('../site/js/sems-sheets.js').build(m).find(x => x.id === 'G-2').svg, /PRELIMINARY/);
 });
 
