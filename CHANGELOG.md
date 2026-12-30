@@ -1,5 +1,10 @@
 # Changelog
 
+## Post: axial load with bending
+
+- New check of the post under axial load and bending together (AISC 360-16 H1.1, H1.2, E3, D2, Appendix 8 B2), for every load combination with the loads that act together. On the calculation sheets, the check summary, G-3, S-3, S-4, the configurator and the hand-off summary. A design does not pass while it fails.
+- Three code entries added, all UNVERIFIED by an engineer. No existing constant changed. Output stays PRELIMINARY.
+
 ## Hand-off: an inverter's ID is checked against the catalog
 
 - Schema 2.3.0: optional unified inverter `id` on `electrical.equipment.inverters[]`.

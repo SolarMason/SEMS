@@ -12,7 +12,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 |---|---|
 | Pull request for this branch | Open. Not merged. |
 | Dependency fixes, site check | Done (first three commits). |
-| 1. Structural constants | Compared with the text of the standards and recorded; five wrong values replaced with the printed ones. **0 newly verified, 30 of 31 still UNVERIFIED.** See below. |
+| 1. Structural constants | Compared with the text of the standards and recorded; five wrong values replaced with the printed ones. **0 newly verified, 33 of 34 still UNVERIFIED** (three entries added Dec 30 for the post's axial check, section 23). See below. |
 | 2. Plan-set generator | New calculation summary and code value trace sheet; notices strengthened. See below for what is still missing for a permit set. |
 | 3. Hand-off with Solar Mason | Schema, spec, export, import, checks and round trip done. Round trip clean. |
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
@@ -34,7 +34,7 @@ engineer has checked it against the published standard and signed it off. The pl
 (`SOURCE_CHECKS_DATA`) and shown as "Compared with ...". The result:
 
 - **Verified by an engineer: 1 of 30** (`sems-geom`, rack geometry from the cut sheets; unchanged).
-- **Still UNVERIFIED: 30 of 31.** Every package stays PRELIMINARY.
+- **Still UNVERIFIED: 33 of 34** (30 of 31 before Dec 30; section 23 added three). Every package stays PRELIMINARY.
 
 ### What was actually read
 
@@ -152,10 +152,11 @@ materials, **C-1 (and C-2) Calculation summary and code value trace**, then the 
 
 **Not permit-ready, and why:**
 
-- 30 of 31 code values are unverified by an engineer.
+- 33 of 34 code values are unverified by an engineer.
 - The structural checks listed under "not checked" are not done: post buckling (F2.2, F3), torsion, bolt
   bearing and tear-out, welds, module clamps, corrosion, frost heave, the foundation for loads along the
-  row, combined axial load and bending, and ASCE 7-22 Section 29.4.5.
+  row, rupture of the post at its bolt holes, and ASCE 7-22 Section 29.4.5. (Combined axial load and bending
+  was on this list until Dec 30 2026; it is now checked, see section 23.)
 - Rail, pivot bolt and brace are judged only when their data is entered.
 - Sheet S-4 (details) was redrawn on Dec 29 2026. It now carries five details (foundation section; post top, pivot
   and brace with the journal, brace and brace mount drawn to their cut-sheet sizes; post in its foundation, plan;
@@ -521,3 +522,44 @@ For the Solar Mason design studio, which shows the SEMS 3D view for every ground
     fails until then.
   - Solar Mason does not write the ID yet. Until it does, every package from it opens with a "no ID" note.
   - Section 21's last two "to know" points are now closed by this section.
+
+## 23. Post checked for axial load and bending together (Dec 30 2026)
+
+One item is off the "not checked" list of the plan set: the post is now checked for axial load and bending acting
+together. **The result is PRELIMINARY like every other check: the three code entries it rests on are UNVERIFIED by an
+engineer, and human engineer review is required.**
+
+- **What is checked:** AISC 360-16 Section H1.1 (Eqs. H1-1a and H1-1b) for compression with bending and H1.2 for tension
+  with bending. Axial strength is Section E3 flexural buckling about the weaker axis with K = 2.1 (base fixed, top free
+  to sway), length from grade to the pivot; tension is yielding of the gross section (D2). Moments under compression are
+  raised by the second-order amplifier B2 of Appendix 8 (alpha = 1.6, RM = 0.85).
+- **Loads that act together:** every wind case is taken in three combinations (D + 0.6W, D + 0.75(0.6W) + 0.75S,
+  0.6D + 0.6W) with its own vertical load and moment, plus D + S, plus three combinations along the row. The worst
+  across the row and the worst along the row are both printed.
+- **Sample project:** W6x9 at 92 % (bending alone 91 %); governing combination D + 0.6W, wind case B at 180 degrees:
+  3,708 lb compression with 11,533 lb-ft. K L / r = 132. The design still passes.
+- **Where it shows:** 12 new steps on the calculation sheets (group "Post, axial load with bending"), a line in the
+  check summary on C-1, G-3 design data, S-3 post table (now the larger of bending and this check), S-4 member checks,
+  the configurator's structural panel and post buttons, the printed package and the hand-off summary. A design does not
+  pass while this check fails, and the page's suggested lighter or heavier post follows it.
+- **Slender posts:** a warning is printed when K L / r is above 200 (the limit Section E2 prefers). With a W6x9 that is
+  about 7.2 ft from grade to pivot.
+- **Code entries added (all UNVERIFIED):** `aisc-comp`, `aisc-h1`, `aisc-shapes-axial` (area and rx of the four W
+  shapes and the pipe). No existing constant was changed.
+- **Desk comparison (not an engineer's check):** every equation and number was read in AISC 360-16 (July 2016 first
+  printing, web archive copy of the AISC PDF) and the AISC Shapes Database v15.0, and agrees. The June 2019 revised
+  printing was not read.
+- **Tests:** 3 new, with hand calculations of E3, H1-1a, H1-1b, tension and B2. `node --test tests/`: 133 of 133 pass.
+  Viewed: sheets C-5 and G-3 rendered for the sample, and the structural panel in a real browser page.
+- **To know:**
+  - Treating one cantilever post as its own "story" for B2 is this tool's reading of Appendix 8, for the engineer to
+    confirm. Its effect in the sample is 1.6 % across the row and 11 % along the row.
+  - Wind across the row and force along the row are separate cases and are not added. Wind at a skew is now on the
+    "not checked" list, with rupture at the bolt holes.
+  - For a driven post the length should run to the point of fixity below grade; the check uses grade, as the bending
+    check already did.
+  - The calculation now runs to six sheets (C-1 to C-6); C-6 holds only the last two "not checked" rows and the closing
+    statement. The set is 14 sheets.
+  - The calculation revision is now 2026-12-30a, so any engineer sign-off recorded against the old revision lapses.
+  - Still on the "not checked" list: post-top restraint, torsion, bolt bearing and tear-out, welds, module clamps,
+    corrosion, frost heave, the foundation for loads along the row, ASCE 7-22 Section 29.4.5.

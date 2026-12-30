@@ -662,3 +662,82 @@ test('structural: post buckling check (AISC 360-16 F2.2 and F3) lowers the allow
   assert.ok(d.steps.some(x => /Lateral-torsional buckling/.test(x.what || x.label || x.title || JSON.stringify(x))));
   assert.equal(S.CODE_REGISTER['aisc-ltb'].status, 'unverified');
 });
+
+test('structural: post in axial compression (AISC 360-16 E3) matches a hand calculation', () => {
+  const P = S.POSTS;
+  /* W6x9, 6 ft from grade to pivot: K L / r = 2.1 x 72 / 0.905 = 167.07; Fe = pi^2 x 29000 / 167.07^2 = 10.254 ksi;
+     above 4.71 sqrt(29000/50) = 113.43, so Fcr = 0.877 Fe = 8.993 ksi; Pn = 8.993 x 2.68 = 24.10 kips; Pc = Pn / 1.67 = 14.43 kips */
+  const a = S.postAxial(P['w6x9'], 6);
+  assert.ok(Math.abs(a.slenderness - 167.07) < 0.01); assert.ok(Math.abs(a.limit - 113.43) < 0.01); assert.equal(a.inelastic, false);
+  assert.ok(Math.abs(a.Fe - 10.254) < 0.002); assert.ok(Math.abs(a.Fcr - 8.993) < 0.002); assert.ok(Math.abs(a.PcK - 14.432) < 0.005);
+  assert.ok(Math.abs(a.TcK - 50 * 2.68 / 1.67) < 1e-9, 'tension: Fy A / 1.67'); assert.equal(a.tooSlender, false);
+  /* W8x18, 4 ft: K L / r = 2.1 x 48 / 1.23 = 81.95, inelastic: Fe = 42.62; Fcr = 0.658^(50/42.62) x 50 = 30.60 ksi; Pc = 30.60 x 5.26 / 1.67 = 96.4 kips */
+  const b = S.postAxial(P['w8x18'], 4);
+  assert.equal(b.inelastic, true); assert.ok(Math.abs(b.slenderness - 81.951) < 0.01); assert.ok(Math.abs(b.Fe - 42.62) < 0.01); assert.ok(Math.abs(b.Fcr - 30.60) < 0.01); assert.ok(Math.abs(b.PcK - 96.38) < 0.05);
+  /* the weaker axis governs, the two formulas meet at the limit, strength falls as the post gets longer, and a very long post is flagged */
+  for (const k of Object.keys(P)) { assert.equal(S.postAxial(P[k], 6).r, Math.min(P[k].rx, P[k].ry)); let last = Infinity;
+    for (const L of [1, 3, 5, 7, 9, 12, 16]) { const x = S.postAxial(P[k], L); assert.ok(x.PcK < last, k + ' ' + L); assert.ok(x.Fcr <= P[k].Fy); last = x.PcK; } }
+  const Llim = 113.432 * 0.905 / 2.1 / 12, lo = S.postAxial(P['w6x9'], Llim - 1e-4), hi = S.postAxial(P['w6x9'], Llim + 1e-4);
+  assert.equal(lo.inelastic, true); assert.equal(hi.inelastic, false); assert.ok(Math.abs(lo.Fcr - hi.Fcr) < 0.02, 'no jump at the limit');
+  assert.equal(S.postAxial(P['w6x9'], 7.2).tooSlender, true, '2.1 x 86.4 / 0.905 = 200.5');
+  /* Iy from A ry^2 is within 1% of the tabulated Iy the shapes table gives for these four (2.20, 2.99, 9.32, 7.97 in4) */
+  [['w6x9', 2.20], ['w6x12', 2.99], ['w6x15', 9.32], ['w8x18', 7.97]].forEach(([k, Iy]) => assert.ok(Math.abs(P[k].A * P[k].ry * P[k].ry / Iy - 1) < 0.01, k));
+});
+
+test('structural: axial load with bending (AISC 360-16 H1.1, H1.2) with the second-order amplifier matches a hand calculation', () => {
+  const P = S.POSTS['w6x9'], L = 6;
+  /* Mcx: Lb = 72 in is between Lp = 38.36 and Lr = 117.0 in, so Mn = 311.5 - (311.5 - 194.6)(72 - 38.36)/(117.0 - 38.36); Mcx = Mn / 1.67
+     Pe x = 0.85 x 3 x 29000 x 16.4 / 72^2 = 233.95 kips; Pe y = 0.85 x 3 x 29000 x 2.68 x 0.905^2 / 72^2 = 31.31 kips; Mcy = 0.6 x 50 x 1.11 = 33.3 kip-in */
+  const pa = S.postAllow(P, L), Mcx = pa.allowM, Pc = S.postAxial(P, L).PcK, Tc = 50 * 2.68 / 1.67;
+  const q = S.postCombined(P, L, [
+    { group: 'across', label: 'small compression', PLb: 2000, MxLbFt: 8000 },
+    { group: 'across', label: 'large compression', PLb: 6000, MxLbFt: 4000 },
+    { group: 'across', label: 'tension', PLb: -3000, MxLbFt: 9000 },
+    { group: 'along', label: 'weak axis', PLb: 1500, MyLbFt: 500 }]);
+  assert.ok(Math.abs(q.PeXLb / 1000 - 233.95) < 0.05); assert.ok(Math.abs(q.PeYLb / 1000 - 31.31) < 0.02); assert.ok(Math.abs(q.McxLbFt - Mcx * 1000 / 12) < 1e-6); assert.ok(Math.abs(q.McyLbFt - 2775) < 1e-6);
+  /* 1: Pr/Pc = 2/14.43 = 0.139 < 0.2 -> H1-1b; B2 = 1/(1 - 1.6 x 2/233.95) = 1.01387 */
+  let c = q.cases[0], B2 = 1 / (1 - 1.6 * 2 / 233.953125), hand = 2 / Pc / 2 + B2 * 96 / Mcx;
+  assert.equal(c.eq, 'H1-1b'); assert.ok(Math.abs(c.B2 - 1.01387) < 1e-4); assert.ok(Math.abs(c.u - hand) < 1e-6);
+  /* 2: Pr/Pc = 6/14.43 = 0.416 -> H1-1a, with 8/9 on the moment */
+  c = q.cases[1]; B2 = 1 / (1 - 1.6 * 6 / 233.953125); hand = 6 / Pc + 8 / 9 * B2 * 48 / Mcx;
+  assert.equal(c.eq, 'H1-1a'); assert.ok(Math.abs(c.u - hand) < 1e-6);
+  /* 3: tension uses Fy A / 1.67 and no amplifier */
+  c = q.cases[2]; hand = 3 / Tc / 2 + 108 / Mcx;
+  assert.equal(c.tension, true); assert.equal(c.B2, 1); assert.ok(Math.abs(c.u - hand) < 1e-6);
+  /* 4: weak axis: B2 = 1/(1 - 1.6 x 1.5/31.31) = 1.0830; 1.5/(2 x 14.43) + 1.0830 x 6/33.3 */
+  c = q.cases[3]; B2 = 1 / (1 - 1.6 * 1.5 / (q.PeYLb / 1000)); hand = 1.5 / Pc / 2 + B2 * 6 / 33.3;
+  assert.ok(Math.abs(c.B2 - 1.083) < 2e-3); assert.ok(Math.abs(c.u - hand) < 1e-6);
+  assert.equal(q.across.label, 'tension'); assert.equal(q.along.label, 'weak axis'); assert.equal(q.governs, q.across); assert.equal(q.ok, true);
+  /* a post that would buckle under 1.6 times its load does not pass, whatever the moment */
+  assert.equal(S.postCombined(P, L, [{ group: 'along', label: 'x', PLb: 20000, MyLbFt: 0 }]).ok, false);
+  /* no axial load: the check is the bending check */
+  assert.ok(Math.abs(S.postCombined(P, L, [{ group: 'across', label: 'm', PLb: 0, MxLbFt: 5000 }]).u - 60 / Mcx) < 1e-9);
+});
+
+test('structural: the design carries the axial-with-bending check through every combination, and it never reads lower than bending alone', () => {
+  for (const o of [{}, { groundClearance: 72 }, { postType: 'w8x18' }, { postType: 'round-pipe' }, { snowLoad: 60 }, { tiltAngle: 10 }, { foundationType: 'driven-pile' }, { foundationType: 'ballast' }, { sds: 1.2 }]) {
+    const d = S.design(sbase(o)), q = d.post.combined, tag = JSON.stringify(o);
+    assert.ok(q && q.cases.length === d.cases.length * 3 + 4, tag + ': three combinations for each wind case, D + S, and three along the row');
+    assert.ok(q.u >= d.post.u - 1e-9, tag + ': never below bending alone'); assert.ok(q.along.u >= d.along.u - 1e-9, tag + ': never below weak-axis bending alone');
+    assert.equal(q.u, Math.max(...q.cases.map(c => c.u))); assert.equal(q.ok, q.u <= 1);
+    assert.equal(d.ok && !q.ok, false, tag + ': a design does not pass while this check fails');
+    /* the loads in a combination are the ones that act together */
+    const Wp = S.POSTS[d.input.postType || 'w6x9'].wt * d.geometry.pivotFt, ds = q.cases.find(c => c.label === 'D + S');
+    assert.ok(Math.abs(ds.PLb - (d.loads.D + Wp + d.loads.snow)) < 1e-6); assert.equal(ds.MxLbFt, 0);
+    d.cases.forEach((w, i) => { const c = q.cases[i * 3]; assert.match(c.label, /^D \+ 0\.6W, wind case/); assert.ok(Math.abs(c.PLb - (d.loads.D + Wp + 0.6 * w.vert)) < 1e-6); assert.ok(c.MxLbFt <= d.comb.moment + 1e-6); });
+    assert.ok(Math.abs(Math.max(...q.cases.filter(c => c.group === 'across').map(c => c.MxLbFt)) - d.comb.moment) < 1e-6, tag + ': the largest moment is the design moment');
+    /* the steps, the summary line and the references */
+    const st = d.steps.filter(x => x.group === 'Post, axial load with bending'); assert.ok(st.length >= 10, tag);
+    assert.ok(st.some(x => /^Axial load with bending, across the row/.test(x.title) && x.value === Math.round(q.across.u * 100) + '%'));
+    const line = S.summary(d).find(x => /^Post: axial load with bending/.test(x.check)); assert.ok(line); assert.equal(line.use, +q.u.toFixed(3)); assert.equal(line.result, q.ok ? 'pass' : 'fail');
+    ['aisc-comp', 'aisc-h1', 'aisc-shapes-axial'].forEach(id => { const e = d.register.find(x => x.id === id); assert.ok(e && e.usedIn.length, id); assert.equal(e.status, 'unverified'); assert.ok(line.references.includes(id)); });
+    d.postOptions.forEach(p => { assert.ok(p.uCombined >= p.u - 1e-9); assert.equal(p.uPost, Math.max(p.u, p.uCombined)); });
+  }
+  /* heavy snow on a tall light post: the axial term matters and H1-1a is in use somewhere */
+  const d = S.design(sbase({ snowLoad: 90, groundClearance: 60 })), q = d.post.combined;
+  assert.ok(q.cases.some(c => c.eq === 'H1-1a')); assert.ok(q.u > d.post.u + 0.02);
+  /* a slender post is said to be slender */
+  const tall = S.design(sbase({ groundClearance: 84 })); assert.equal(tall.post.combined.axial.tooSlender, true); assert.ok(tall.warnings.some(w => /K L \/ r = \d+, above the 200/.test(w)));
+  assert.ok(!S.NOT_CHECKED.some(x => /^Combined axial load and bending/.test(x))); assert.ok(S.NOT_CHECKED.some(x => /Rupture of the post at its bolt holes/.test(x)));
+  assert.equal(S.CODE_REGISTER['aisc-comp'].status, 'unverified'); assert.equal(S.CODE_REGISTER['aisc-h1'].status, 'unverified');
+});

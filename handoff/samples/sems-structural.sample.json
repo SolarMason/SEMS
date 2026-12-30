@@ -7,7 +7,7 @@
     "producer": {
       "system": "SEMS",
       "tool": "SEMS Array Configurator",
-      "version": "calc 2026-12-29c"
+      "version": "calc 2026-12-30a"
     },
     "direction": "structural-to-electrical",
     "status": "preliminary",
@@ -475,7 +475,7 @@
   "structuralCalcs": {
     "preliminary": true,
     "engineerReviewRequired": true,
-    "calcRevision": "2026-12-29c",
+    "calcRevision": "2026-12-30a",
     "statement": "PRELIMINARY. NOT FOR CONSTRUCTION OR PERMIT. HUMAN ENGINEER REVIEW REQUIRED: code values in this calculation have not been verified by an engineer against the published standards.",
     "adoptedCode": {
       "id": "IBC-2021",
@@ -501,7 +501,7 @@
       "Corrosion allowance",
       "Frost heave",
       "The foundation for loads along the row",
-      "Combined axial load and bending in the post",
+      "Rupture of the post at its bolt holes, and biaxial bending of the post under wind at a skew to the row",
       "Ground-mounted solar provisions of ASCE 7-22 Section 29.4.5"
     ],
     "summary": [
@@ -594,6 +594,22 @@
         ]
       },
       {
+        "check": "Post: axial load with bending (D + 0.6W, wind case B 180°)",
+        "demand": "3,708 lb compression with 11,533 lb-ft",
+        "capacity": "23,124 lb and 13,900 lb-ft",
+        "use": 0.923,
+        "result": "pass",
+        "references": [
+          "asce7-combos",
+          "asce7-cn",
+          "aisc-comp",
+          "aisc-h1",
+          "aisc-shapes-axial",
+          "aisc-flex",
+          "aisc-ltb"
+        ]
+      },
+      {
         "check": "Rail: bending",
         "demand": "3,711 lb-ft",
         "capacity": "rail section not entered",
@@ -666,7 +682,7 @@
           47,
           49,
           57,
-          62
+          74
         ]
       },
       {
@@ -824,7 +840,9 @@
           37,
           48,
           51,
-          59
+          59,
+          68,
+          71
         ]
       },
       {
@@ -1055,6 +1073,73 @@
         },
         "usedIn": [
           58
+        ]
+      },
+      {
+        "id": "aisc-shapes-axial",
+        "cite": "AISC Steel Construction Manual, 15th ed., Table 1-1 and Table 1-14",
+        "title": "Post section properties for axial load",
+        "text": "Area A and radius of gyration rx of W6x9, W6x12, W6x15, W8x18; area and radius of gyration of Pipe 3 STD on its design wall. Iy is taken as A ry². Used only by the check of axial load with bending.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "AISC Shapes Database v15.0 (the AISC spreadsheet, read from a web archive snapshot of aisc.org)",
+          "on": "2026-12-30",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "A and rx of W6x9, W6x12, W6x15 and W8x18 agree (2.68 and 2.47; 3.55 and 2.49; 4.43 and 2.56; 5.26 and 3.43). Pipe 3 STD: A = 2.07 in², r = 1.17 in on the design wall of 0.201 in, D/t = 17.4."
+        },
+        "usedIn": [
+          62
+        ]
+      },
+      {
+        "id": "aisc-comp",
+        "cite": "AISC 360-16 Section E3 (Eqs. E3-1 to E3-4), Section E1 (Ωc = 1.67), user note to Section E2, Commentary Table C-A-7.1 (case e), Section D2 (Eq. D2-1, Ωt = 1.67)",
+        "title": "Post in axial compression and tension",
+        "text": "Pn = Fcr Ag. Fe = π² E / (Lc/r)², Lc = K L. Lc/r up to 4.71 √(E/Fy): Fcr = 0.658^(Fy/Fe) Fy; above: Fcr = 0.877 Fe. Allowable compression = Pn / 1.67. K = 2.1 for a post fixed at its base and free to sway and rotate at its top (recommended design value; the theoretical value is 2.0). Lc/r should preferably not exceed 200. Tension: allowable = Fy Ag / 1.67 (yielding of the gross section). E = 29,000 ksi. The length is the height from grade to the pivot, about both axes, with the same K. For a driven post the point of fixity is below grade, so the true length is longer. The W shapes and the pipe used here have no slender elements in compression at their yield stress (Table B4.1a), so Section E7 does not apply. Rupture of the net section at the bolt holes (Section D2(b)) is not checked.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "ANSI/AISC 360-16, July 7, 2016, first printing with Commentary (the AISC PDF, read from a web archive snapshot of aisc.org; equations read on the page images). The June 2019 revised printing was not read. Section D2 page 16.1-28; Sections E1 to E3 pages 16.1-33 to 16.1-36; Commentary Table C-A-7.1 page 16.1-570",
+          "on": "2026-12-30",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "Read: Ωc = 1.67; Eqs. E3-1 to E3-4; the limit 4.71 √(E/Fy); the user note \"preferably should not exceed 200\"; Table C-A-7.1 case (e), base fixed and top free: theoretical K 2.0, recommended design value 2.1; Pn = Fy Ag with Ωt = 1.67. Table B4.1a limits (0.56 √(E/Fy) flange, 1.49 √(E/Fy) web, 0.11 E/Fy round) were read and the five sections are below them."
+        },
+        "usedIn": [
+          63,
+          64,
+          65,
+          66
+        ]
+      },
+      {
+        "id": "aisc-h1",
+        "cite": "AISC 360-16 Section H1.1 (Eqs. H1-1a and H1-1b), Section H1.2; Appendix 8 Section 8.2.2 (Eqs. A-8-6 to A-8-8, α = 1.6 for allowable stress design)",
+        "title": "Post under axial load and bending together",
+        "text": "Pr/Pc at or above 0.2: Pr/Pc + (8/9)(Mrx/Mcx + Mry/Mcy) ≤ 1.0. Below 0.2: Pr/(2 Pc) + (Mrx/Mcx + Mry/Mcy) ≤ 1.0. The same two equations with tension. Moments with compression are raised for second-order effects by B2 = 1 / (1 − α Pstory / Pe story), α = 1.6, Pe story = RM H L / ΔH, RM = 0.85 for a post that is its own moment frame; for a cantilever ΔH = H L³ / 3EI, so Pe story = 0.85 × 3 E I / L². Each load combination is taken with the axial load and the moment that act together. Wind across the row and force along the row are separate load cases and are not added. Mcx is the allowable moment of the bending check (buckling included); Mcy is 0.6 Fy Sy, which is below the Fy Zy / 1.67 that Section F6 allows.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "ANSI/AISC 360-16, July 7, 2016, first printing with Commentary (the AISC PDF, read from a web archive snapshot of aisc.org; equations read on the page images). The June 2019 revised printing was not read. Section H1 pages 16.1-77 to 16.1-79; Appendix 8 page 16.1-251",
+          "on": "2026-12-30",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "Read: Eqs. H1-1a and H1-1b with the 0.2 limit and the 8/9 factor; Section H1.2 uses the same equations for tension with Pc from Section D2; Eqs. A-8-6 to A-8-8, α = 1.6 for ASD, and the user note that RM can be taken as 0.85 where the story has moment frames. Taking a single cantilever post as its own story, with ΔH = H L³ / 3EI, is this file's reading of the appendix, for the engineer to confirm. Section H1.2 also allows Cb to be raised under tension; that is not used."
+        },
+        "usedIn": [
+          67,
+          69,
+          70,
+          72,
+          73
         ]
       },
       {
@@ -1713,6 +1798,126 @@
       },
       {
         "number": 62,
+        "group": "Post, axial load with bending",
+        "title": "Area and radius of gyration",
+        "formula": "W6x9: A = 2.68 in², rx = 2.47 in, ry = 0.905 in",
+        "numbers": "",
+        "value": "W6x9",
+        "unit": "",
+        "reference": "aisc-shapes-axial"
+      },
+      {
+        "number": 63,
+        "group": "Post, axial load with bending",
+        "title": "Slenderness of the post",
+        "formula": "K L / r, K = 2.1 (base fixed, top free), L = grade to pivot, smaller r",
+        "numbers": "2.1 × 4.74 × 12 / 0.905",
+        "value": 132,
+        "unit": "",
+        "reference": "aisc-comp"
+      },
+      {
+        "number": 64,
+        "group": "Post, axial load with bending",
+        "title": "Elastic buckling stress Fe",
+        "formula": "π² E / (KL/r)²",
+        "numbers": "π² × 29,000 / 132²",
+        "value": 16.4,
+        "unit": "ksi",
+        "reference": "aisc-comp"
+      },
+      {
+        "number": 65,
+        "group": "Post, axial load with bending",
+        "title": "Critical stress Fcr",
+        "formula": "KL/r > 4.71 √(E/Fy) = 113: 0.877 Fe",
+        "numbers": "0.877 × 16.4",
+        "value": 14.4,
+        "unit": "ksi",
+        "reference": "aisc-comp"
+      },
+      {
+        "number": 66,
+        "group": "Post, axial load with bending",
+        "title": "Allowable axial compression Pc",
+        "formula": "Fcr A / 1.67",
+        "numbers": "14.4 × 2.68 / 1.67 × 1000",
+        "value": 23124,
+        "unit": "lb",
+        "reference": "aisc-comp"
+      },
+      {
+        "number": 67,
+        "group": "Post, axial load with bending",
+        "title": "Allowable moments",
+        "formula": "Mcx from the bending check (buckling included); Mcy = 0.6 Fy Sy",
+        "numbers": "",
+        "value": "13900 / 2775",
+        "unit": "lb-ft",
+        "reference": "aisc-h1"
+      },
+      {
+        "number": 68,
+        "group": "Post, axial load with bending",
+        "title": "Governing combination across the row",
+        "formula": "D + 0.6W, wind case B 180°",
+        "numbers": "axial 3708 lb compression with 11533 lb-ft",
+        "value": 3708,
+        "unit": "lb",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 69,
+        "group": "Post, axial load with bending",
+        "title": "Second-order amplifier B2, across the row",
+        "formula": "1 / (1 − 1.6 Pr / Pe),  Pe = 0.85 × 3 E Ix / L²",
+        "numbers": "1 / (1 − 1.6 × 3708 / 374859)",
+        "value": "1.016",
+        "unit": "",
+        "reference": "aisc-h1"
+      },
+      {
+        "number": 70,
+        "group": "Post, axial load with bending",
+        "title": "Axial load with bending, across the row",
+        "formula": "Pr/(2 Pc) + B2 Mrx/Mcx",
+        "numbers": "3708 / (2 × 23124) + 1.016 × 11533 / 13900",
+        "value": "92%",
+        "unit": "",
+        "reference": "aisc-h1"
+      },
+      {
+        "number": 71,
+        "group": "Post, axial load with bending",
+        "title": "Governing combination along the row",
+        "formula": "D + 0.75(0.6W) + 0.75S along the row",
+        "numbers": "axial 3091 lb compression with 274 lb-ft",
+        "value": 3091,
+        "unit": "lb",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 72,
+        "group": "Post, axial load with bending",
+        "title": "Second-order amplifier B2, along the row",
+        "formula": "1 / (1 − 1.6 Pr / Pe),  Pe = 0.85 × 3 E A ry² / L²",
+        "numbers": "1 / (1 − 1.6 × 3091 / 50171)",
+        "value": "1.109",
+        "unit": "",
+        "reference": "aisc-h1"
+      },
+      {
+        "number": 73,
+        "group": "Post, axial load with bending",
+        "title": "Axial load with bending, along the row",
+        "formula": "Pr/(2 Pc) + B2 Mry/Mcy",
+        "numbers": "3091 / (2 × 23124) + 1.109 × 274 / 2775",
+        "value": "18%",
+        "unit": "",
+        "reference": "aisc-h1"
+      },
+      {
+        "number": 74,
         "group": "Post reactions",
         "title": "Row-end post",
         "formula": "half a frame: 50% of the interior post loads",
