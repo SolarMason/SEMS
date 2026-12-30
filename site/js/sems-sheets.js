@@ -59,7 +59,7 @@
       if (head) s += R(x, cy, tw, h, { fill: '#e5e7eb', stroke: SOFT, w: 0.6 });
       let cx = x;
       lines.forEach((ls, i) => {
-        const bad = /NOT ADEQUATE|overstressed|not verified|PRELIMINARY/i.test(cells[i] || '');
+        const bad = /NOT ADEQUATE|overstressed|not verified|PRELIMINARY|TOO SHORT/i.test(cells[i] || '');
         ls.forEach((t, k) => { s += T(cx + pad, cy + lh * (k + 1) - 1, t, { size: size, weight: head || (o.bold && o.bold.indexOf(i) >= 0) ? 700 : null, fill: bad ? RED : INK }); });
         cx += cols[i];
       });
@@ -839,10 +839,13 @@
     const cols = [30, 112, 226, 100, 262, 34, 52, 44, 58, 68, 78, 0]; cols[11] = AW - cols.reduce((a, b) => a + b, 0);
     const head = ['No.', 'Category', 'Item', 'Part number', 'Material and finish (SEMS cut sheet)', 'Unit', 'Net qty', 'Waste', 'Order qty', 'Weight, lb', 'Qty from', 'Shown at; remarks'];
     let lbKnown = 0, lbMissing = 0, confirm = 0;
+    const shortPost = d && d.postLengthFt != null && m.stockPostFt && d.postLengthFt > m.stockPostFt + 1e-9, ELEC = { bondingClip: 1, groundLug: 1, wireMgmt: 1 }, todo = [];
     const rows = lines.map((l, i) => {
       const pn = PART_NOTES[l.key] || ['—', ''], pending = !l.partNumber || l.partNumber === '—', sems = l.key !== 'modules';
       if (sems) { if (l.weightLb > 0) lbKnown += l.weightLb; else lbMissing++; }
-      const rem = [pn[1], l.qtyBasis === 'assumed' ? 'confirm quantity with SEMS' : '', pending ? 'part number not published' : ''].filter(Boolean).join('; '); if (l.qtyBasis === 'assumed' || pending) confirm++;
+      const isPost = /^post\d/.test(l.key || ''), why = [l.qtyBasis === 'assumed' ? 'confirm quantity with SEMS' : '', pending ? 'part number not published' : '', isPost && shortPost ? 'TOO SHORT: S-3 needs ' + n(d.postLengthFt, 1) + ' ft' : ''].filter(Boolean);
+      const rem = [pn[1]].concat(why, ELEC[l.key] ? 'accessory; electrical design by others' : '').filter(Boolean).join('; '); if (l.qtyBasis === 'assumed' || pending) confirm++;
+      if (why.length) todo.push([String(i + 1), l.item || '', why.join('; ')]);
       return [String(i + 1), l.category || '', l.item || '', l.partNumber || '—', rich ? pn[0] : '—', l.unit || 'ea', l.baseQty != null ? n(l.baseQty) : '—', l.wastePct ? l.wastePct + '%' : '—', n(l.finalQty), l.weightLb > 0 ? n(l.weightLb) : '—', basis[l.qtyBasis] || '—', rem];
     });
     const size = rows.length > 34 ? 8.5 : 9.5, t1 = table(AX, AY + 24, cols, rows, { title: 'PARTS: SEMS AVANS RACKING, ' + n(m.calc.modules) + ' MODULES, ' + n(m.posts ? m.posts.length : 0) + ' POSTS', head: head, size: size, bold: [8] }); s += t1.svg;
@@ -860,16 +863,20 @@
       if (t === 'ballast' && d.block.concrete && d.block.concrete.barsLong) { const c = d.block.concrete; fr.push(['Reinforcing, ASTM A615 Grade 60', 'per block: ' + (2 * c.barsLong.count) + ' ' + c.barsLong.size + ' along, ' + c.barsCross.count + ' ' + c.barsCross.size + ' across; ' + n(nPost) + ' blocks. Bar lengths by the detailer']); }
       if (t === 'ground-screw') fr.push(['Ground screws', n(nPost) + ', a rated product chosen to the reactions on S-4']);
       if (t === 'driven-pile') fr.push(['Driven posts', 'No concrete. Post length includes the embedment on S-3']);
-      if (m.stockPostFt) fr.push(['Post length ordered', m.stockPostFt + ' ft stock; check against the length on S-3']);
+      if (m.stockPostFt) fr.push(['Post length ordered', m.stockPostFt + ' ft stock. ' + (d.postLengthFt == null ? 'Check against the length on S-3' : shortPost ? 'TOO SHORT: S-3 needs ' + n(d.postLengthFt, 1) + ' ft. Order a longer post or change the foundation' : 'Covers the ' + n(d.postLengthFt, 1) + ' ft needed on S-3')]);
       fr.push(['Supplied by', 'The contractor. Not SEMS parts']);
     }
     const h2 = put(AX + half + 16, y, 'FOUNDATION MATERIALS (by the contractor)', [a, half - a], fr, { bold: [1] });
-    y += Math.max(h1, h2) + 22;
+    /* every line that must be settled before an order is placed */
+    if (!d || !d.pier || d.pier.ok) {} else todo.push(['—', 'Foundation', 'NOT ADEQUATE on S-3: do not order until the foundation is resolved']);
+    const h3 = todo.length ? put(AX + half + 16, y + h2 + 12, 'SETTLE BEFORE ORDERING (' + todo.length + ')', [40, Math.round(half * 0.36), half - 40 - Math.round(half * 0.36)], todo, { head: ['Line', 'Item', 'What is open'] }) + 12 : 0;
+    y += Math.max(h1, h2 + h3) + 22;
     s += T(AX, y, 'NOTES', { size: 11, weight: 800, fill: BLUE });
-    ['Order SEMS parts by part number. "Part number not published" and "confirm quantity" lines (' + confirm + ' on this sheet) must be confirmed with SEMS before ordering.',
+    ['Order SEMS parts by part number. ' + (todo.length ? 'The ' + todo.length + ' line' + (todo.length === 1 ? '' : 's') + ' in SETTLE BEFORE ORDERING must be resolved first: part numbers and quantities with SEMS, lengths and the foundation with the engineer.' : 'No line on this sheet is waiting on a part number, quantity or length.'),
       '"Qty from": cut sheet = the quantity per kit printed on the SEMS cut sheet; layout = counted from this layout (one journal kit, brace, brace mount and strut kit per post); ASSUMED = no published rule.',
       'Material and finish are as printed on the SEMS cut sheets. "See cut sheet" means that sheet was not read for this table. The W6x9 post is listed as mill finish: the engineer shall specify its corrosion protection.',
-      'Modules are listed for quantity only and are supplied by others. Electrical parts, wiring, grounding conductors and their design are not part of this set.',
+      'Modules are listed for quantity only and are supplied by others. Bonding clips, grounding lugs and wire clips are racking accessories listed for quantity only: wiring, grounding conductors and all electrical design are by others and are not part of this set.',
+      'Weights are of the listed SEMS parts where SEMS publishes one; a line with a dash is not in the total. The dead load used in the calculation is given on C-3.',
       'Quantities follow the layout on S-1 and S-2. If the layout changes, this sheet is recalculated; do not order from a superseded issue.'
     ].forEach((x, i) => { wrap(x, AW - 30, 10).forEach((q, k) => { y += 14; s += (k ? '' : T(AX, y, (i + 1) + '.', { size: 10, weight: 700 })) + T(AX + 18, y, q, { size: 10 }); }); y += 3; });
     return s;

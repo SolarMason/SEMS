@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 104 of 104 pass (`node --test tests/`). |
+| Tests | 105 of 105 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -320,6 +320,19 @@ an electrical design riding along: 0 differences each.
 - Rendered and looked at for the pier and ballast samples (the plan is the same for the other two).
 - Still for the engineer or surveyor: property lines, setbacks, access and the other site information
   listed in plan note 4. No engineering value changed. The sheet stays PRELIMINARY.
+
+## 11. S-5 bill of materials (Dec 29 2026, night)
+
+- A stock post shorter than the length S-3 needs is now flagged in red on the post line and in the
+  foundation table. The sample shows this: the pier needs 15.9 ft of post and the stock post is 15 ft;
+  the driven post needs 24.7 ft.
+- New table SETTLE BEFORE ORDERING lists every open line: short post, part number not published,
+  assumed quantity, and a foundation that is NOT ADEQUATE on S-3.
+- Bonding clips, grounding lugs and wire clips are marked "accessory; electrical design by others".
+  They are still in the parts list. Whether a structural-only set should list them at all is Noel's call.
+- Notes reworded: note 1 points at the new table; a note says what the weight column covers.
+- Rendered and looked at for the pier and driven post samples. Ballast and ground screw are covered by
+  the test only. No engineering value changed. The sheet stays PRELIMINARY.
 
 ## Still open from before
 

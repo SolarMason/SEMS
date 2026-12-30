@@ -418,3 +418,13 @@ test('S-1: rows are labelled, the edges are named, and the array summary and nor
   });
 });
 
+test('S-5: a stock post shorter than the section needs is flagged, and open lines are listed before ordering', () => {
+  const SH = require('../site/js/sems-sheets.js');
+  const text = ft => { const m = H.modelFrom(fresh({ foundationType: ft })); return { m: m, txt: SH.build(m).find(x => x.id === 'S-5').svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }; };
+  const pier = text('concrete-pier'); assert.ok(pier.m.struct.postLengthFt > pier.m.stockPostFt, 'the sample pier needs more than the stock post');
+  assert.match(pier.txt, /TOO SHORT: S-3 needs 15\.9 ft/); assert.match(pier.txt, /SETTLE BEFORE ORDERING \(6\)/);
+  assert.match(pier.txt, /accessory; electrical design by others/); assert.match(pier.txt, /PRELIMINARY/);
+  const drv = text('driven-pile'); assert.match(drv.txt, /NOT ADEQUATE on S-3: do not order/);
+  const blk = text('ballast'); assert.doesNotMatch(blk.txt, /TOO SHORT/); assert.match(blk.txt, /SETTLE BEFORE ORDERING \(5\)/);
+});
+

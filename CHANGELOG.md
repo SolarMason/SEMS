@@ -1,5 +1,9 @@
 # Changelog
 
+## S-5 bill of materials
+
+- A stock post that is too short is flagged; open lines are listed in a settle-before-ordering table; accessory lines marked.
+
 ## S-1 array plan
 
 - Row labels, high and low edge labels, table depth dimension, array summary table, north note.
