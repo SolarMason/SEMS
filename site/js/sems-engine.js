@@ -241,8 +241,9 @@ function generateBom(state, calc) {
     });
   }
   const T = calc.totals;
-  const panel = PANELS.find(p => p.id === state.panelModel) || PANELS[0];
-  add('modules', calc.totalPanels, panel.manufacturer + ' \u00b7 ' + state.panelWattage + ' W', { sku: panel.model });
+  /* A module that is not in the catalogue (custom, or an unknown id) prints with no make and no part number: never borrow one from the catalogue. */
+  const panel = PANELS.find(p => p.id === state.panelModel) || null;
+  add('modules', calc.totalPanels, (panel ? panel.manufacturer : 'Custom module') + ' \u00b7 ' + state.panelWattage + ' W', { sku: panel ? panel.model : null });
 
   /* Posts: the W-Beam IS the post. One per section boundary, shared between neighbours. */
   const postNote = calc.sectionCount + ' sections + ' + calc.layoutRows + ' row' + (calc.layoutRows === 1 ? '' : 's') + ' (neighbours share a post)';

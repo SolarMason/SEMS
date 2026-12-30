@@ -473,3 +473,12 @@ test('the sample project passes with a stock post, and a pier size on the form r
   assert.match(require('../site/js/sems-sheets.js').build(m).find(x => x.id === 'G-2').svg, /PRELIMINARY/);
 });
 
+test('a custom module prints with no catalogue make or part number', () => {
+  const SH = require('../site/js/sems-sheets.js');
+  const s5 = over => { const m = H.modelFrom(fresh(over)); return { m: m, txt: SH.build(m).find(x => x.id === 'S-5').svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }; };
+  const c = s5(); assert.equal(c.m.state.panelModel, 'custom');
+  assert.doesNotMatch(c.txt, /CS6R|Canadian/); assert.match(c.txt, / 1 Modules Solar Module — By others .*S-1; custom module, model not named 2 Posts/); assert.match(c.txt, /SETTLE BEFORE ORDERING \(5\)/);
+  const k = s5({ panelModel: 'canadian-430' }); assert.match(k.txt, /CS6R-430MS/);
+  assert.doesNotMatch(JSON.stringify(json('samples/sems-structural.sample.json')), /CS6R|Canadian/);
+});
+

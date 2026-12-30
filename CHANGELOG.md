@@ -1,5 +1,9 @@
 # Changelog
 
+## Custom module
+
+- A custom module no longer borrows a catalogue make and part number on the parts list or the quote.
+
 ## Sample project passes with a stock post
 
 - Sample pier set to 30 in (sized at 30 in × 8 ft, 12.4 ft of post); foundation sizes on the form now reach the calculation on command-line export and electrical-first import.

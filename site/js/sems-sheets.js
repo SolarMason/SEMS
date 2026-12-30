@@ -848,10 +848,10 @@
     let lbKnown = 0, lbMissing = 0, confirm = 0;
     const shortPost = d && d.postLengthFt != null && m.stockPostFt && d.postLengthFt > m.stockPostFt + 1e-9, ELEC = { bondingClip: 1, groundLug: 1, wireMgmt: 1 }, todo = [];
     const rows = lines.map((l, i) => {
-      const pn = PART_NOTES[l.key] || ['—', ''], pending = !l.partNumber || l.partNumber === '—', sems = l.key !== 'modules';
+      const pn = PART_NOTES[l.key] || ['—', ''], sems = l.key !== 'modules', noPn = !l.partNumber || l.partNumber === '—', pending = sems && noPn;
       if (sems) { if (l.weightLb > 0) lbKnown += l.weightLb; else lbMissing++; }
       const isPost = /^post\d/.test(l.key || ''), why = [l.qtyBasis === 'assumed' ? 'confirm quantity with SEMS' : '', pending ? 'part number not published' : '', isPost && shortPost ? 'TOO SHORT: S-3 needs ' + n(d.postLengthFt, 1) + ' ft' : ''].filter(Boolean);
-      const rem = [pn[1]].concat(why, ELEC[l.key] ? 'accessory; electrical design by others' : '').filter(Boolean).join('; '); if (l.qtyBasis === 'assumed' || pending) confirm++;
+      const rem = [pn[1]].concat(why, !sems && noPn ? 'custom module, model not named' : '', ELEC[l.key] ? 'accessory; electrical design by others' : '').filter(Boolean).join('; '); if (l.qtyBasis === 'assumed' || pending) confirm++;
       if (why.length) todo.push([String(i + 1), l.item || '', why.join('; ')]);
       return [String(i + 1), l.category || '', l.item || '', l.partNumber || '—', rich ? pn[0] : '—', l.unit || 'ea', l.baseQty != null ? n(l.baseQty) : '—', l.wastePct ? l.wastePct + '%' : '—', n(l.finalQty), l.weightLb > 0 ? n(l.weightLb) : '—', basis[l.qtyBasis] || '—', rem];
     });

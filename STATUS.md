@@ -18,7 +18,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
 | Unified back end (addendum 1) | Recorded in `docs/UNIFIED-BACKEND.md`; schema 2.1.0 carries the unified project ID and reserves procurement and construction. See section 4. |
 | Scope and pricing (addendum 2) | Hand-off control moved to the bottom of the page as "Send to Solar Mason for electrical"; prices split into manufactured parts and equipment. See section 4. |
-| Tests | 109 of 109 pass (`node --test tests/`). |
+| Tests | 110 of 110 pass (`node --test tests/`). |
 | In-browser click-through | **Not done.** The browser available to this session could not reach a local preview. The import button code is tested against a stand-in page instead. Click through the configurator before merging. |
 | `mission-readme` | Untouched, not merged. |
 | Dec 27 all-pending patch | Not applied. |
@@ -385,6 +385,17 @@ an electrical design riding along: 0 differences each.
   "Ready to issue for engineer review" with no stops. Output is still PRELIMINARY.
 - Looked at after the change: G-1, S-3, S-4 and S-5 for the sample. All four read correctly.
 - The driven-post variant of the sample still fails (uplift, bearing, post length). That is unchanged.
+
+## 16. Custom module prints without a catalogue part number (Dec 29 2026, night)
+
+- A module not in the catalogue (custom, or an unknown id) was given the make and part number of the
+  first catalogue entry (Canadian Solar CS6R-430MS) on the parts list and on the quote. It now prints
+  with no make and no part number.
+- S-5 line 1 for the sample reads: part number "—", remark "S-1; custom module, model not named".
+  Modules are by others, so the line is not counted in SETTLE BEFORE ORDERING (still 5 for the sample).
+- A catalogue module still prints its model number (tested).
+- Looked at: the top rows of S-5 for the sample. The quote page was changed the same way but not opened
+  in a browser.
 
 ## Still open from before
 
