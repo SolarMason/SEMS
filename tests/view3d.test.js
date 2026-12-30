@@ -45,3 +45,14 @@ test('view: with no structural input the row is still drawn, without foundations
   assert.equal(m.struct, null);
   assert.ok(!m.counts.foundation);
 });
+
+test('view: a web-map picture is sized from its latitude and zoom, and the zoom drops until the picture covers the site', () => {
+  const eq = V.webMapTile(0, 10);                       // at the equator, zoom 20: 156543.03392 / 2^20 m per pixel
+  assert.equal(eq.zoom, 20); assert.ok(Math.abs(eq.metresPerPixel - 0.149291) < 1e-5); assert.ok(Math.abs(eq.sizeM - 95.546) < 0.01);
+  assert.ok(Math.abs(eq.sizeIn - eq.sizeM * 39.3700787) < 1e-6);
+  const pa = V.webMapTile(41.4, 60);                    // further north a pixel covers less ground
+  assert.equal(pa.zoom, 20); assert.ok(Math.abs(pa.sizeM - 95.546 * Math.cos(41.4 * Math.PI / 180)) < 0.01);
+  const wide = V.webMapTile(41.4, 300);                 // 72 m at zoom 20, 143 at 19, 287 at 18: the first that covers 300 m is 17
+  assert.equal(wide.zoom, 17); assert.ok(wide.sizeM >= 300 && wide.sizeM / 2 < 300);
+  assert.equal(V.webMapTile(41.4, 1e9).zoom, 14);       // never further out than the floor
+});

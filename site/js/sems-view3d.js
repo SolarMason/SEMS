@@ -9,6 +9,8 @@
      const view = SEMSView3D.create(element, { THREE });
      view.set([{ model: m, xIn: 0, zIn: 0, azimuthDeg: 180, label: 'Row 1' }]);
      view.view('top');  view.view('3d');  view.resize();  view.dispose();
+     view.ground({ image, widthIn, depthIn, xIn, zIn, credit });               // a north-up photo of the site laid on the ground; view.ground(null) = lawn
+     SEMSView3D.webMapTile(latDeg, extentM)                                    // zoom and ground size of a square web-map picture that covers extentM
 
    Coordinates, inches: +X east, +Y up, +Z south. Azimuth is the compass direction the modules face: 180 = south, 270 = west.
    Structural sizes shown come from the structural module, whose code values are not yet verified: the picture is PRELIMINARY. */
@@ -23,6 +25,14 @@
 
   /* Turn about the vertical for a block whose modules face azimuthDeg. The engine draws an array facing south. */
   function yaw(azimuthDeg) { const a = Number(azimuthDeg); return (180 - (isFinite(a) ? a : 180)) * Math.PI / 180; }
+
+  /* A square, north-up picture from a web map (Web Mercator, 256 px tiles) centred at latDeg: the deepest zoom, up to maxZoom, at
+     which px pixels still cover extentM metres, and the ground size that picture then has. The host fetches the picture; SEMS does not. */
+  function webMapTile(latDeg, extentM, o) {
+    const px = (o && o.px) || 640, maxZ = (o && o.maxZoom) || 20, minZ = (o && o.minZoom) || 14, mpp = z => 156543.03392 * Math.cos(latDeg * Math.PI / 180) / Math.pow(2, z);
+    let z = maxZ; while (z > minZ && mpp(z) * px < extentM) z--;
+    return { zoom: z, metresPerPixel: mpp(z), sizeM: mpp(z) * px, sizeIn: mpp(z) * px * IN_PER_M };
+  }
 
   /* Where a point sits from an origin, inches east (x) and south (z). Flat-earth, good over a site. */
   function place(origin, pt) {
@@ -115,7 +125,9 @@
     const noteEl = document.createElement('div'); noteEl.style.cssText = css + 'left:10px;right:10px;bottom:10px;padding:6px 10px;max-width:760px'; noteEl.setAttribute('data-sems-note', '1'); el.appendChild(noteEl);
     const cardEl = document.createElement('div'); cardEl.style.cssText = css + 'right:10px;bottom:52px;padding:8px 12px;max-width:300px;display:none'; cardEl.setAttribute('data-sems-card', '1'); el.appendChild(cardEl);
     let hostNote = '';
-    function setNote() { noteEl.textContent = 'PRELIMINARY: SEMS racking drawn from the design. Structural sizes are not verified; human engineer review required. ' + hostNote; }
+    let photo = null, photoCredit = '', photoSeq = 0;
+    function setNote() { noteEl.textContent = 'PRELIMINARY: SEMS racking drawn from the design. Structural sizes are not verified; human engineer review required. ' + hostNote + (photo ? ' The ground is a flat photo: no terrain, and the photo is not survey-accurate.' + (photoCredit ? ' ' + photoCredit : '') : ''); }
+    function dropPhoto() { if (!photo) return; scene.remove(photo); if (photo.material.map) photo.material.map.dispose(); photo.material.dispose(); photo.geometry.dispose(); photo = null; photoCredit = ''; }
 
     function instanced(items, geom, mat, parent) {
       if (!items.length) return;
@@ -214,6 +226,19 @@
         measure(); if (firstSet || (o && o.fit)) { fit(); firstSet = false; } hostNote = (o && o.note) || hostNote; setNote(); dirty = true; api._modules = mods; return api;
       },
       note: function (t) { hostNote = t || ''; setNote(); return api; },
+      /* A north-up picture of the site laid flat on the ground, centred xIn east and zIn south of the origin. The lawn stays around it.
+         Returns a promise. ground(null) takes the picture away. Flat only: the engine has no terrain. */
+      ground: function (o) {
+        const seq = ++photoSeq; if (!o || !o.image || !(o.widthIn > 0) || !(o.depthIn > 0)) { dropPhoto(); setNote(); dirty = true; return Promise.resolve(api); }
+        return new Promise((ok, bad) => {
+          const img = typeof o.image === 'string' ? new Image() : o.image;
+          const done = () => { if (dead || seq !== photoSeq) return ok(api); dropPhoto();
+            const tx = new THREE.Texture(img); tx.needsUpdate = true; try { tx.anisotropy = renderer.capabilities.getMaxAnisotropy(); } catch (e) {}
+            photo = new THREE.Mesh(new THREE.PlaneGeometry(o.widthIn, o.depthIn), new THREE.MeshStandardMaterial({ map: tx, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+            photo.rotation.x = -Math.PI / 2; photo.position.set(o.xIn || 0, 1, o.zIn || 0); photo.receiveShadow = true; scene.add(photo); photoCredit = String(o.credit || ''); setNote(); dirty = true; ok(api); };
+          if (typeof o.image === 'string') { img.onload = done; img.onerror = () => bad(new Error('the ground picture could not be read')); img.src = o.image; } else done();
+        });
+      },
       /* The host covers part of the left of the element: centre the array in the rest and keep the note clear of it. */
       inset: function (o) { const l = Math.max(0, Math.min((o && o.left) || 0, (el.clientWidth || 0) * 0.7)); if (Math.abs(l - insetLeft) < 1) return api; insetLeft = l; noteEl.style.left = (l + 10) + 'px'; resize(); fit(); return api; },
       /* 'top': straight down, north up, drag moves. '3d': the orbit view. */
@@ -221,7 +246,7 @@
       fit: function () { fit(); return api; }, zoom: function (f) { zoom(f); dirty = true; return api; }, resize: function () { resize(); return api; },
       render: function () { applyCamera(); renderer.render(scene, camera); dirty = false; return api; },
       snapshot: function () { api.render(); return dom.toDataURL('image/png'); },
-      state: function () { return { mode: cam.mode, blocks: blocks.length, modules: api._modules || 0, meshes: pickables.length, parts: blocks.reduce((a, b) => a + b.model.parts.length, 0), extentIn: { width: box.x1 - box.x0, depth: box.z1 - box.z0 }, camera: { theta: cam.theta, phi: cam.phi, dist: cam.dist } }; },
+      state: function () { return { ground: photo ? 'photo' : 'lawn', mode: cam.mode, blocks: blocks.length, modules: api._modules || 0, meshes: pickables.length, parts: blocks.reduce((a, b) => a + b.model.parts.length, 0), extentIn: { width: box.x1 - box.x0, depth: box.z1 - box.z0 }, camera: { theta: cam.theta, phi: cam.phi, dist: cam.dist } }; },
       dispose: function () {
         dead = true; root.cancelAnimationFrame(raf); if (ro) ro.disconnect();
         dom.removeEventListener('pointerdown', onDown); dom.removeEventListener('pointermove', onMove); dom.removeEventListener('pointerup', onUp); dom.removeEventListener('pointercancel', onUp); dom.removeEventListener('wheel', onWheel); dom.removeEventListener('contextmenu', onMenu);
@@ -234,5 +259,5 @@
     return api;
   }
 
-  return { create: create, loadEngine: loadEngine, rowModel: rowModel, place: place, yaw: yaw, ENGINE_FILES: ENGINE_FILES };
+  return { create: create, loadEngine: loadEngine, rowModel: rowModel, place: place, yaw: yaw, webMapTile: webMapTile, ENGINE_FILES: ENGINE_FILES };
 });
