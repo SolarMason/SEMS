@@ -34,7 +34,7 @@
     if (o.from != null) s += L(x1, o.from, x1, y + (y > o.from ? 6 : -6), { w: 0.5, stroke: SOFT }) + L(x2, o.from2 == null ? o.from : o.from2, x2, y + (y > o.from ? 6 : -6), { w: 0.5, stroke: SOFT });
     if (o.out === 'left') return s + T(x1 - 8, y + 4, label, { size: o.size || 11, anchor: 'end', weight: 600 });
     if (o.out === 'right') return s + T(x2 + 8, y + 4, label, { size: o.size || 11, weight: 600 });
-    return s + T((x1 + x2) / 2, y - 5, label, { size: o.size || 11, anchor: 'middle', weight: 600 });
+    return s + T(o.cx == null ? (x1 + x2) / 2 : o.cx, y - 5, label, { size: o.size || 11, anchor: 'middle', weight: 600 });
   }
   function dimV(x, y1, y2, label, o) {
     o = o || {}; let s = L(x, y1, x, y2, { w: 0.8 }) + tick(x, y1) + tick(x, y2);
@@ -456,6 +456,7 @@
     if (m.shade && pl.rows.length > 1) {
       const sh = m.shade, alt = sh.shortestDay.noonSunAltitudeDeg * Math.PI / 180, pitch = pl.pitchIn, span = pitch + depthOnGround;
       const y0 = AY + AH - 40, s2 = Math.min((dw - 40) / span, 150 / top), x0 = AX + 60, PX = v => x0 + v * s2, PY = v => y0 - v * s2;
+      let clearCx = null;                                               /* where the "clear" label goes if the sun line would cross it */
       s += T(AX, y0 - top * s2 - 62, 'ROW TO ROW, NOON ON THE SHORTEST DAY', { size: 13, weight: 800, fill: BLUE });
       s += L(AX + 20, y0, x0 + span * s2 + 40, y0, { w: 1.2 });
       [0, pitch].forEach(o => { s += L(PX(o), PY(clr), PX(o + depthOnGround), PY(top), { w: 3, stroke: BLUE }) + L(PX(o + depthOnGround / 2), y0, PX(o + depthOnGround / 2), PY(piv), { w: 1.6, stroke: BLUE }); });
@@ -465,8 +466,19 @@
         if (onNext) { const k = (top - clr - (pitch - depthOnGround) * Math.tan(alt)) / (Math.tan(alt) + Math.tan(tilt)); ex = pitch + Math.max(0, k); ey = clr + Math.max(0, k) * Math.tan(tilt); if (k < 0) { ex = hitX; ey = 0; } }
         s += L(PX(depthOnGround), PY(top), PX(ex), PY(ey), { w: 1, stroke: '#d97706', dash: '6 3' }) + T(PX(depthOnGround) + 12, PY(top) - 6, 'sun ' + n(sh.shortestDay.noonSunAltitudeDeg, 1) + '° high', { size: 10, fill: '#b45309', weight: 600 });
         m._shadeNote = 'Shadow reaches ' + ftin(reach) + ' behind the top edge.';
+        /* the sun line crosses the height of the "clear" label at rayX: move the label to the roomier side of it */
+        {
+          const lbl = ftin(pl.rowGapIn) + ' clear', half = lbl.length * 10 * 0.28 + 6, mid = (PX(depthOnGround) + PX(pitch)) / 2;
+          const x1r = PX(depthOnGround), y1r = PY(top), x2r = PX(ex), y2r = PY(ey), yT = y0 - 24, yB = y0 - 8;
+          const xa = y2r === y1r ? x2r : x1r + (x2r - x1r) * (yT - y1r) / (y2r - y1r), xb = y2r === y1r ? x2r : x1r + (x2r - x1r) * Math.min(1, (yB - y1r) / (y2r - y1r));
+          const lo = Math.min(xa, xb), hi = Math.max(xa, xb);
+          if (hi > mid - half && lo < mid + half && y2r >= yT) {
+            const left = lo - half - 6, right = hi + half + 6;
+            clearCx = (right + half <= PX(pitch) - 6 && (PX(pitch) - right >= left - PX(depthOnGround) || left - half < PX(depthOnGround) + 6)) ? right : (left - half >= PX(depthOnGround) + 6 ? left : null);
+          }
+        }
       }
-      s += dimH(PX(0), PX(pitch), y0 + 24, ftin(pitch) + ' pitch', { from: y0, size: 10 }) + dimH(PX(depthOnGround), PX(pitch), y0 - 8, ftin(pl.rowGapIn) + ' clear', { size: 10 });
+      s += dimH(PX(0), PX(pitch), y0 + 24, ftin(pitch) + ' pitch', { from: y0, size: 10 }) + dimH(PX(depthOnGround), PX(pitch), y0 - 8, ftin(pl.rowGapIn) + ' clear', { size: 10, cx: clearCx });
       s += T(AX + 330, y0 - top * s2 - 62, (m._shadeNote ? m._shadeNote + ' ' : '') + 'Rear row shaded ' + n(sh.shortestDay.noonShadedPct, 0) + '% at noon. Clear 9 to 3 needs ' + (sh.minGapIn.nineToThree == null ? 'more than is practical' : 'a ' + ftin(sh.minGapIn.nineToThree) + ' gap') + '.', { size: 9.5, fill: SOFT });
     }
 

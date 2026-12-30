@@ -304,8 +304,9 @@ an electrical design riding along: 0 differences each.
 - Added a SECTION NOTES table (five notes): where the section is cut and row-end posts, what the arrows
   are with their values, cross-references to S-2, S-4 and C-1, level grade assumption, wind cases used.
 - The post table heading now states the unbraced length and that buckling is included.
-- Rendered and looked at for all four foundation types. Left as is: on the row-to-row view the dashed
-  sun line crosses the "clear" dimension text.
+- Rendered and looked at for all four foundation types.
+- Row-to-row view: the "clear" dimension text moves to one side when the dashed sun line would cross it.
+  Looked at on the pier sample only (the view is the same for every foundation type).
 - Not changed: no engineering value. The sheet stays PRELIMINARY.
 
 ## Still open from before
