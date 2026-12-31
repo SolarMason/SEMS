@@ -174,15 +174,16 @@ td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:v
 
 <script src="js/sems-prices-config.js?v=3"></script>
 <script src="js/sems-engine.js?v=9"></script>
-<script src="js/sems-structural.js?v=6"></script>
-<script src="js/sems-prices.js?v=4"></script>
+<script src="js/sems-structural.js?v=9"></script>
+<script src="js/sems-prices.js?v=5"></script>
 <script>
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const P = window.SEMSPrices, api = P.client();
-  const items = P.catalogue({ BOM_ITEMS: BOM_ITEMS });
+  /* This page prices SEMS manufactured parts only. Modules and other bought-in equipment are priced in data/equipment-prices.json. */
+  const items = P.catalogue({ BOM_ITEMS: BOM_ITEMS }).filter(i => i.priceClass !== 'equipment');
   const label = {}; items.forEach(i => { label[i.key] = i.label; });
   let saved = {}, busy = false;
 
@@ -416,5 +417,7 @@ td.pn{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:v
   start();
 })();
 </script>
+<script src="js/sems-site-config.js?v=1"></script>
+<script src="js/sems-site.js?v=2"></script>
 </body>
 </html>

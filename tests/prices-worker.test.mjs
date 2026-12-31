@@ -25,10 +25,13 @@ test('price service: anyone reads, only the password writes', async () => {
   assert.equal((await call(env, '/save', { changes: [{ key: 'modules', price: 1 }] })).status, 401);
   assert.deepEqual((await call(env, '/prices')).json.prices, {}, 'a refused save changes nothing');
   assert.equal((await call(env, '/check', { password: 'open sesame 42' })).status, 200);
-  r = await call(env, '/save', { password: 'open sesame 42', changes: [{ key: 'modules', price: '0.30' }, { key: 'mainRail10', price: 85.5 }] });
-  assert.equal(r.status, 200); assert.equal(r.json.prices.modules.price, 0.3); assert.equal(r.json.log.length, 2);
-  r = await call(env, '/save', { password: 'open sesame 42', changes: [{ key: 'mainRail10', price: null }, { key: 'modules', price: 0.3 }] });
-  assert.deepEqual(Object.keys(r.json.prices), ['modules']); assert.equal(r.json.log.length, 3, 'an unchanged price is not logged');
+  r = await call(env, '/save', { password: 'open sesame 42', changes: [{ key: 'sideRail', price: '0.30' }, { key: 'mainRail10', price: 85.5 }] });
+  assert.equal(r.status, 200); assert.equal(r.json.prices.sideRail.price, 0.3); assert.equal(r.json.log.length, 2);
+  r = await call(env, '/save', { password: 'open sesame 42', changes: [{ key: 'mainRail10', price: null }, { key: 'sideRail', price: 0.3 }] });
+  assert.deepEqual(Object.keys(r.json.prices), ['sideRail']);
+  /* this list prices manufactured parts only: a module or other equipment price is refused, and clearing an old one is allowed */
+  for (const key of ['modules', 'cost.modules']) { const x = await call(env, '/save', { password: 'open sesame 42', changes: [{ key, price: 0.3 }] }); assert.equal(x.status, 400); assert.match(x.json.error, /equipment price file/); }
+  assert.equal((await call(env, '/save', { password: 'open sesame 42', changes: [{ key: 'modules', price: null }] })).status, 200); assert.equal(r.json.log.length, 3, 'an unchanged price is not logged');
   assert.deepEqual([r.json.log[0].from, r.json.log[0].to], [85.5, null]);
   assert.ok(!JSON.stringify([...env.PRICES.m.entries()]).includes('open sesame'), 'the password is not stored');
 });
@@ -37,7 +40,7 @@ test('price service: bad input, other websites and unknown paths are refused', a
   const env = await setup('open sesame 42'), pw = 'open sesame 42';
   for (const changes of [[], null, [{ key: 'bad key!', price: 1 }], [{ key: 'modules', price: -1 }], [{ key: 'modules', price: 'abc' }], [{ key: 'modules', price: 1e9 }], [{ price: 1 }]])
     assert.equal((await call(env, '/save', { password: pw, changes })).status, 400, JSON.stringify(changes));
-  assert.equal((await call(env, '/save', { password: pw, changes: [{ key: 'modules', price: 1 }] }, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await call(env, '/save', { password: pw, changes: [{ key: 'sideRail', price: 1 }] }, { origin: 'https://evil.example' })).status, 403);
   assert.equal((await call(env, '/save', { password: pw, changes: [{ key: 'modules', price: 1 }] }, { origin: 'http://localhost:8931' })).status, 403, 'local pages only when switched on');
   assert.equal((await call(Object.assign(env, { ALLOW_LOCAL: '1' }), '/check', { password: pw }, { origin: 'http://127.0.0.1:8931' })).status, 200);
   assert.equal((await call(env, '/nothing', { password: pw })).status, 404);

@@ -26,8 +26,15 @@ The admin sets prices at **semsus.com/prices** with one password. Nothing else i
 - **Forgot the password:** run step 2 again with a new password.
 - **Undo a bad change:** type the old price back; *Recent changes* shows what it was.
 
+**One schedule, two sources.** This page and its service price SEMS **manufactured parts only**. Modules and
+other bought-in equipment are not listed here and the service refuses them: their prices are in
+`site/data/equipment-prices.json`, changed through GitHub, and a live price feed can be plugged in in front of
+that file. Every page, and Solar Mason, reads both sources through the same function and shows the same number.
+See `docs/UNIFIED-BACKEND.md`, section 6. After this change is published, run the service deploy step again so
+the service also refuses equipment prices.
+
 Price keys are the parts-list keys in `site/js/sems-engine.js` (`BOM_ITEMS`) plus six `cost.*` lines for the
-rough cost card (dollars per watt). The module is priced per watt, so one price covers every module model.
+rough cost card (dollars per watt). The module is priced per watt in the equipment price file, so one price covers every module model.
 
 ## Quote requests
 

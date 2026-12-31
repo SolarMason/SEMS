@@ -1,5 +1,153 @@
 # Changelog
 
+## Post: rupture at the bolt holes
+
+- New check of the post at its bolt holes (AISC 360-16 D2(b), D3, F13.1, H4): tension rupture at the journal holes in the web, tension with bending at the brace mount holes in the flange. The hole pattern is ASSUMED from the SEMS cut sheets, which give no hole diameter or position, and the calculation says so. A design does not pass while it fails.
+- Three code entries added, all UNVERIFIED by an engineer. No existing constant changed. Output stays PRELIMINARY.
+- S-3: the post table title no longer runs past the table edge.
+
+## Post: axial load with bending
+
+- New check of the post under axial load and bending together (AISC 360-16 H1.1, H1.2, E3, D2, Appendix 8 B2), for every load combination with the loads that act together. On the calculation sheets, the check summary, G-3, S-3, S-4, the configurator and the hand-off summary. A design does not pass while it fails.
+- Three code entries added, all UNVERIFIED by an engineer. No existing constant changed. Output stays PRELIMINARY.
+
+## Hand-off: an inverter's ID is checked against the catalog
+
+- Schema 2.3.0: optional unified inverter `id` on `electrical.equipment.inverters[]`.
+- Reading or writing a package refuses one whose inverter ID and model name are two different inverters in the catalog; inverters the catalog cannot place open with a note. Identity only: SEMS stays structural only.
+- `site/data/inverter-index.json`: the identity copy of the catalog the configurator loads (`node handoff/build-inverter-index.js`).
+
+## Inverter catalog and the equipment price rule
+
+- The PPL Electric Utilities approved smart inverter list is in the repo as a catalog with unified inverter IDs shared with Solar Mason (268 models, 41 families). SEMS stays structural only; the catalog is for modelling consistency and the hand-off.
+- Bought-in equipment is priced from the shared equipment price file by one rule: cost x 1.22 in 2026, x 1.10 each year after. 32 inverter price rows added. SEMS manufactured parts stay priced on the admin page only.
+
+## 3D view: sun direction from the host
+
+- `sems-view3d.js`: `view.sun({ azimuthDeg, elevationDeg })` sets the light and the shadows; `view.sun(null)` restores the standing light. The host works out where the sun is; SEMS computes no sun position, shade or energy.
+
+## 3D view: site photo on the ground
+
+- `sems-view3d.js`: `view.ground({ image, widthIn, depthIn, xIn, zIn, credit })` lays a north-up picture of the site flat on the ground, with the lawn around it; `view.ground(null)` takes it away. `SEMSView3D.webMapTile(lat, extentM)` gives the zoom and ground size of a square web-map picture. The host fetches the picture; SEMS fetches nothing. Flat only, and the note says the photo is not survey-accurate. The configurator's own view is unchanged.
+
+## Standalone 3D view
+
+- `site/js/sems-view3d.js`: the SEMS 3D picture for use on another page, with several blocks, azimuth, placement and a top view.
+
+## SEMS logo on the sheets
+
+- Every sheet's title block carries the SEMS logo (`site/js/sems-logo.js`).
+
+## Custom module
+
+- A custom module no longer borrows a catalogue make and part number on the parts list or the quote.
+
+## Sample project passes with a stock post
+
+- Sample pier set to 30 in (sized at 30 in × 8 ft, 12.4 ft of post); foundation sizes on the form now reach the calculation on command-line export and electrical-first import.
+
+## S-2 foundation plan, second pass
+
+- Origin marked; post marks drawn over the diagonal; legend matches the foundation type; failing foundation flagged.
+
+## S-5 bill of materials
+
+- A stock post that is too short is flagged; open lines are listed in a settle-before-ordering table; accessory lines marked.
+
+## S-1 array plan
+
+- Row labels, high and low edge labels, table depth dimension, array summary table, north note.
+
+## S-3 section sheet
+
+- Section notes, labelled force arrows, grade and module labels; post table states the unbraced length.
+
+## Calculation sheets
+
+- Steps are numbered; notes, warnings and unchecked items are printed in full; the empty last sheet is gone.
+
+## G sheets
+
+- **G-1**: codes and standards used, and what the engineer of record must add.
+- **G-2**: items for the engineer of record. **G-3**: post allowable stress and buckling lengths, seismic coefficient.
+
+## Post buckling check
+
+- The post is now checked for lateral-torsional and flange buckling (AISC 360-16 F2.2, F3). The allowable
+  stress can only go down from 0.6 Fy. Shown step by step in the calculation. UNVERIFIED like every other value.
+
+## Sheet S-2, guidance accordion
+
+- **Sheet S-2**: legend, foundation schedule, setting-out notes, references to S-3 and S-4.
+- **Guidance section** is an accordion, closed until clicked, one item open at a time.
+- All pages checked at phone, tablet and desktop sizes in both orientations: no sideways scrolling.
+
+## Code values compared with the standards; five corrected
+
+- Read in ASCE 7-16: wind coefficient 37.5° row corrected (2.7 / 1.1), the 0° row is used below 7.5° tilt,
+  hurricane gust table corrected (142 / 172 / 173 mph floors), minimum seismic coefficient added.
+- The 3 in pipe post now carries the AISC properties of Pipe 3 STD (I 2.85, S 1.63).
+- Citations corrected for load combinations and the minimum wind load. Every value stays UNVERIFIED until an
+  engineer checks it; all output stays PRELIMINARY.
+
+## Bill of materials sheet, USA-made filter, guidance feed, one price schedule
+
+- **Sheet S-5** redrawn: material and finish from the cut sheets, net and order quantities, weight, where each
+  quantity comes from, the detail where each part is shown, foundation materials by the contractor.
+- **USA-made** button on every page. When on, anything not recorded as made in the United States is hidden. SEMS
+  parts are US-made. No module is marked US-made until its origin is recorded.
+- **Guidance section** on the home page, drawn only from a shared feed file. Hidden while the feed is empty.
+- **Prices:** every page reads the one schedule; a hardcoded per-watt fallback was removed.
+- Hand-off schema 2.2.0: `origin` on the module and the racking.
+
+## Details sheet, unified vocabulary, "Send to Solar Mason for electrical", prices split
+
+- **Details sheet S-4** redrawn: five details, a connection schedule with the part numbers, bolt sizes and
+  grades printed on the SEMS cut sheets, and detail notes. Connections the set does not check say so.
+  General notes now agree with the cut sheets on post finish and fastener coating.
+- **Unified back end** recorded in `docs/UNIFIED-BACKEND.md`: one vocabulary and one ID scheme for SEMS and
+  Solar Mason, with names and ID prefixes reserved for bills of materials, vendors, permits and inspections.
+  Hand-off schema 2.1.0 carries the unified project ID.
+- **SEMS is structural only.** The hand-off is now the last control on the configurator page:
+  "Send to Solar Mason for electrical". The Solar Mason address is not set yet, so for now it saves the package.
+- **Prices:** one schedule from two sources. The admin page prices SEMS manufactured parts only; module and
+  other equipment prices are in `site/data/equipment-prices.json`, with a place for a live feed.
+- No code value changed. All output stays PRELIMINARY, human engineer review required.
+
+## Hand-off with Solar Mason, code values traced to their sources, calculation summary sheet
+
+- **One hand-off package, both ways.** The schema is `handoff/sems-solarmason.schema.json`; the spec is
+  `handoff/README.md`. "Hand-off package for Solar Mason" saves the whole structural design; "Open a hand-off
+  package" reads one from Solar Mason (electrical first) or one saved here. A package is checked against the
+  schema when written and when read, and one that does not match is refused with the reasons. The same from
+  the command line: `node handoff/sems-handoff-cli.js export | import | validate | roundtrip`.
+- The electrical design from Solar Mason travels with the project and is written back unchanged. The SEMS
+  tool does not check it.
+- **Code values.** Each one now records what it was compared with: a reproduction of the published text
+  (IBC 2021, AISC 360-16) or secondary sources only (ASCE 7-16, ACI 318-19). A comparison never makes a
+  value "verified": only an engineer's sign-off does, so every set is still PRELIMINARY. One table differs
+  from a source and one is partly unresolved; both are flagged. See `STATUS.md`.
+- The calculation reads its factors from the code register. No value changed.
+- **New sheet C-1, calculation summary and code value trace.** Every check with its demand, capacity and
+  use; every code value with its citation, status, comparison and the steps that use it. Steps carry
+  reference numbers.
+- Every sheet now says HUMAN ENGINEER REVIEW REQUIRED beside PRELIMINARY.
+- New warnings: the 3 in pipe post (not a published section), and storm category wind speeds.
+- The older design file (version 1) is replaced by the package.
+
+## Upkeep: dependency security fixes and a check of the published site
+
+- Dependency audit went from 17 findings (2 critical) to 6 (1 critical). Applied: every fix that stays inside
+  the stated version ranges, and the Next.js security patch release 14.2.5 to 14.2.35 (same 14.2 line).
+- Still open, on purpose: the 6 remaining findings (Next.js itself, PostCSS inside it, and glob and minimatch
+  under the lint setup) need Next.js 16 and eslint-config-next 16, a breaking change. None of them is in the
+  published site, which is the plain `site/` folder; they are in the Next.js app at the repo root, which is
+  not deployed.
+- New test `tests/site.test.js` reads all 27 pages of the published site: every internal link, script,
+  stylesheet, picture and cut sheet must exist, links to a place on a page must find it, every script must
+  parse, every page must have a title and a language. It runs with the other tests on every push.
+- No change to the configurator, the structural calculation or any code value. Output stays PRELIMINARY.
+
 ## Step-by-step guide, quality checks before a set goes out, issues and PDF
 
 - A guide at the top of the configurator shows five steps (Project, Layout, Site, Foundation, Plan set), what

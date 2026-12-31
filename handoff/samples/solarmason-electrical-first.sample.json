@@ -1,0 +1,54 @@
+{
+  "format": "sems-solarmason-handoff",
+  "schemaVersion": "2.0.0",
+  "package": {
+    "id": "solarmason-sample-0001",
+    "exportedAt": "2026-12-29T22:10:00Z",
+    "producer": { "system": "SolarMason", "tool": "Solar Mason electrical design (sample)", "version": "sample" },
+    "direction": "electrical-to-structural",
+    "status": "preliminary",
+    "engineerReviewRequired": true,
+    "notices": ["Made-up sample. Electrical values here are placeholders and were not checked against the National Electrical Code."],
+    "basedOn": null
+  },
+  "units": { "length": "in", "force": "lb", "moment": "lb-ft", "pressure": "psf", "speed": "mph" },
+  "project": {
+    "name": "Sample Orchard Solar", "customer": "Sample Customer", "site": "South lot", "address": "200 Sample Lane, Anytown",
+    "job": "SM-0002", "preparedBy": "Solar Mason", "date": "2026-12-29", "notes": "Electrical design first; structure to follow in SEMS.",
+    "latitude": 41.2, "longitude": -75.9
+  },
+  "module": { "name": "Sample 430 W module", "id": "custom", "watts": 430, "lengthIn": 74.8, "widthIn": 41.3, "weightLb": 48.5, "weightAssumed": false, "orientation": "portrait" },
+  "site": {
+    "designCode": "2021 International Building Code", "loadsStandard": "ASCE 7-16", "riskCategory": "II", "exposure": "C",
+    "windMph": 115, "windFromAhjMph": 115, "stormCategory": null, "kzt": 1, "ke": 1, "groundSnowPsf": 30, "frostDepthIn": 42, "sds": 0.2,
+    "soil": null
+  },
+  "geometry": null,
+  "loads": null,
+  "members": null,
+  "structuralCalcs": null,
+  "electrical": {
+    "status": "designed",
+    "arrayLayout": {
+      "moduleCount": 80, "dcKw": 34.4, "modulesPerString": 10, "stringCount": 8,
+      "rows": [{ "modules": 40 }, { "modules": 40 }],
+      "strings": [
+        { "id": "A1", "modules": 10, "inverter": "INV-1", "mppt": "1" }, { "id": "A2", "modules": 10, "inverter": "INV-1", "mppt": "1" },
+        { "id": "A3", "modules": 10, "inverter": "INV-1", "mppt": "2" }, { "id": "A4", "modules": 10, "inverter": "INV-1", "mppt": "2" },
+        { "id": "B1", "modules": 10, "inverter": "INV-1", "mppt": "3" }, { "id": "B2", "modules": 10, "inverter": "INV-1", "mppt": "3" },
+        { "id": "B3", "modules": 10, "inverter": "INV-1", "mppt": "4" }, { "id": "B4", "modules": 10, "inverter": "INV-1", "mppt": "4" }
+      ],
+      "notes": "Two rows of 40 modules."
+    },
+    "equipment": {
+      "inverters": [{ "manufacturer": "Sample", "model": "Sample 30 kW string inverter", "quantity": 1, "acKw": 30, "acVoltage": 480, "phases": 3 }],
+      "optimizers": null,
+      "other": [{ "item": "AC disconnect, 60 A", "quantity": 1, "unit": "each" }]
+    },
+    "calcsSummary": {
+      "codeEdition": "NEC 2020", "acKw": 30, "dcAcRatio": 1.15, "maxSystemVoltageV": 1000, "stringVocColdV": 445, "acCurrentA": 36.1,
+      "overcurrentDeviceA": 50, "interconnection": "supply side", "verified": false, "notes": "Placeholder values for the sample."
+    }
+  },
+  "extensions": { "solarMason": { "projectId": "sample-0002" } }
+}

@@ -136,7 +136,7 @@ const SEMS_QUOTE = {
     if (typeof recalcAll === 'function') recalcAll();
     const st = window._state || getFormState(), c = window._calc, bom = window._bomLines || [], L = window._loads || {};
     if (!c) return null;
-    const panel = (PANELS.find(p => p.id === st.panelModel) || PANELS[0]);
+    const panel = PANELS.find(p => p.id === st.panelModel) || { manufacturer: 'Custom', model: 'module' };
     return { st: st, c: c, bom: bom, wind: L.wind, fnd: L.fnd, site: L.site, panel: panel };
   }
   function summaryRows(x) {
