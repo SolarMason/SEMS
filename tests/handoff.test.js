@@ -152,7 +152,7 @@ test('code register: every value has a citation, and a desk comparison never mak
   list.forEach(x => {
     assert.ok(x.cite && x.cite.length > 8, x.id + ' has a citation'); assert.ok(x.text && x.text.length > 3, x.id + ' says what it provides');
     assert.ok(['published', 'reproduction', 'secondary', 'none'].includes(x.comparison.level), x.id);
-    if (x.comparison.level !== 'none') { assert.ok(x.comparison.source.length > 10, x.id + ' names the source read'); assert.match(x.comparison.by, /Not an engineer/); assert.match(x.comparison.on, /^2026-12-(29|30)$/); }
+    if (x.comparison.level !== 'none') { assert.ok(x.comparison.source.length > 10, x.id + ' names the source read'); assert.match(x.comparison.by, /Not an engineer/); assert.match(x.comparison.on, /^2026-12-(29|30|31)$/); }
     assert.doesNotMatch(S.comparisonText(x.comparison), /verified/i);
   });
   /* only the rack geometry, measured from the cut sheets, is verified in the file itself */
@@ -401,7 +401,7 @@ test('S-3: every foundation type gets section notes, labelled forces, and the bu
     const m = H.modelFrom(fresh({ foundationType: ft })), s3 = SH.build(m).find(x => x.id === 'S-3').svg, txt = s3.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     assert.match(txt, /SECTION NOTES/, ft); assert.match(txt, /FINISHED GRADE/, ft);
     assert.match(txt, /Wind cases A and B in both directions/, ft + ': all five notes fit');
-    assert.match(txt, /POST SECTIONS: BENDING, AND AXIAL LOAD WITH BENDING \(unbraced [\d.]+ ft, buckling included\)/, ft);
+    assert.match(txt, /POST SECTIONS: BENDING, AXIAL LOAD, BOLT HOLES \(unbraced [\d.]+ ft\)/, ft);
     assert.ok(txt.indexOf('H = ' + Math.round(m.struct.comb.lateral).toLocaleString('en-US') + ' lb') > 0, ft + ': the note gives the lateral force');
     assert.match(s3, /PRELIMINARY/, ft);
   });

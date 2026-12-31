@@ -7,7 +7,7 @@
     "producer": {
       "system": "SEMS",
       "tool": "SEMS Array Configurator",
-      "version": "calc 2026-12-30a"
+      "version": "calc 2026-12-31a"
     },
     "direction": "structural-to-electrical",
     "status": "preliminary",
@@ -475,7 +475,7 @@
   "structuralCalcs": {
     "preliminary": true,
     "engineerReviewRequired": true,
-    "calcRevision": "2026-12-30a",
+    "calcRevision": "2026-12-31a",
     "statement": "PRELIMINARY. NOT FOR CONSTRUCTION OR PERMIT. HUMAN ENGINEER REVIEW REQUIRED: code values in this calculation have not been verified by an engineer against the published standards.",
     "adoptedCode": {
       "id": "IBC-2021",
@@ -490,18 +490,20 @@
       "Rail bending is not judged: the rail carries 3711 lb-ft. Enter the rail section modulus and allowable bending stress from the manufacturer to check it.",
       "The rail is taken to span its full 20.2 ft between the side rails with no support in between. If the frame supports it at more points, the engineer should use the shorter span.",
       "The pivot bolt is not judged: it carries 5878 lb across two shear planes. Enter its diameter and grade to check it.",
-      "The diagonal brace is not judged: it carries 5750 lb in tension or compression. Enter its allowable load from the manufacturer to check it."
+      "The diagonal brace is not judged: it carries 5750 lb in tension or compression. Enter its allowable load from the manufacturer to check it.",
+      "The hole pattern in the post is ASSUMED from the SEMS cut sheets, which give no hole diameter or position: ½ in bolts in standard holes, two on a cross-section in the web at the journal and two in one flange at the brace mount. Confirm against the shop drawing of the post."
     ],
     "notChecked": [
       "Restraint of the post top against sideways movement and twist, which sets the effective length for lateral-torsional buckling (the check uses the height from grade to the pivot)",
       "Torsion",
-      "Bearing and tear-out at bolts",
+      "Bearing, tear-out and block shear at bolts",
       "Welds",
       "Module clamps and module frame strength",
       "Corrosion allowance",
       "Frost heave",
       "The foundation for loads along the row",
-      "Rupture of the post at its bolt holes, and biaxial bending of the post under wind at a skew to the row",
+      "Biaxial bending of the post under wind at a skew to the row",
+      "Bending of the post at the journal holes in its web, and the bolt holes of a post that is not a stock SEMS post",
       "Ground-mounted solar provisions of ASCE 7-22 Section 29.4.5"
     ],
     "summary": [
@@ -610,6 +612,35 @@
         ]
       },
       {
+        "check": "Post: rupture at the journal bolt holes",
+        "demand": "8,799 lb pull (upper bound)",
+        "capacity": "27,825 lb",
+        "use": 0.316,
+        "result": "pass",
+        "references": [
+          "asce7-combos",
+          "mech-brace",
+          "aisc-rupture",
+          "sems-holes",
+          "aisc-shapes-holes"
+        ]
+      },
+      {
+        "check": "Post: rupture at the brace mount bolt holes (0.6D + 0.6W, wind case B 0°)",
+        "demand": "2,125 lb tension with 9,844 lb-ft",
+        "capacity": "78,366 lb and 12,313 lb-ft",
+        "use": 0.827,
+        "result": "pass",
+        "references": [
+          "asce7-combos",
+          "asce7-cn",
+          "aisc-rupture",
+          "sems-holes",
+          "aisc-shapes-holes",
+          "aisc-h1"
+        ]
+      },
+      {
         "check": "Rail: bending",
         "demand": "3,711 lb-ft",
         "capacity": "rail section not entered",
@@ -682,7 +713,7 @@
           47,
           49,
           57,
-          74
+          89
         ]
       },
       {
@@ -842,7 +873,8 @@
           51,
           59,
           68,
-          71
+          71,
+          87
         ]
       },
       {
@@ -1099,7 +1131,7 @@
         "id": "aisc-comp",
         "cite": "AISC 360-16 Section E3 (Eqs. E3-1 to E3-4), Section E1 (Ωc = 1.67), user note to Section E2, Commentary Table C-A-7.1 (case e), Section D2 (Eq. D2-1, Ωt = 1.67)",
         "title": "Post in axial compression and tension",
-        "text": "Pn = Fcr Ag. Fe = π² E / (Lc/r)², Lc = K L. Lc/r up to 4.71 √(E/Fy): Fcr = 0.658^(Fy/Fe) Fy; above: Fcr = 0.877 Fe. Allowable compression = Pn / 1.67. K = 2.1 for a post fixed at its base and free to sway and rotate at its top (recommended design value; the theoretical value is 2.0). Lc/r should preferably not exceed 200. Tension: allowable = Fy Ag / 1.67 (yielding of the gross section). E = 29,000 ksi. The length is the height from grade to the pivot, about both axes, with the same K. For a driven post the point of fixity is below grade, so the true length is longer. The W shapes and the pipe used here have no slender elements in compression at their yield stress (Table B4.1a), so Section E7 does not apply. Rupture of the net section at the bolt holes (Section D2(b)) is not checked.",
+        "text": "Pn = Fcr Ag. Fe = π² E / (Lc/r)², Lc = K L. Lc/r up to 4.71 √(E/Fy): Fcr = 0.658^(Fy/Fe) Fy; above: Fcr = 0.877 Fe. Allowable compression = Pn / 1.67. K = 2.1 for a post fixed at its base and free to sway and rotate at its top (recommended design value; the theoretical value is 2.0). Lc/r should preferably not exceed 200. Tension: allowable = Fy Ag / 1.67 (yielding of the gross section). E = 29,000 ksi. The length is the height from grade to the pivot, about both axes, with the same K. For a driven post the point of fixity is below grade, so the true length is longer. The W shapes and the pipe used here have no slender elements in compression at their yield stress (Table B4.1a), so Section E7 does not apply. Rupture of the net section at the bolt holes (Section D2(b)) is a separate check: see the bolt holes entry.",
         "status": "unverified",
         "verifiedBy": null,
         "verifiedOn": null,
@@ -1160,7 +1192,78 @@
         },
         "usedIn": [
           53,
-          54
+          54,
+          80
+        ]
+      },
+      {
+        "id": "sems-holes",
+        "cite": "SEMS cut sheets for the post and its fittings (V1.0: Avans Series W-Beam; W-Beam Journal JA12012022; Avans Series Diagonal Brace Mount STA122023)",
+        "title": "Bolt holes in the post",
+        "text": "Journal: ½ in bolts through the post web, two on a cross-section. Brace mount: four ½ in bolts through one flange, two on a cross-section, under a base 5.5 in long. Standard holes. ASSUMED: the cut sheets draw the holes but give no hole diameter and no position on the post. Standard holes are assumed, and the lowest flange holes are taken half a mount base below the point where the brace meets the post.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "partly",
+          "source": "SEMS cut sheets V1.0 in this repository (site/docs): Avans Series W-Beam, W-Beam Journal JA12012022, Avans Series Diagonal Brace Mount STA122023",
+          "on": "2026-12-31",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "Read on the cut sheets: ½-13 bolts for the journal (four per kit); holes drawn two across the post web at its top; a brace mount base 3.94 by 5.5 in with four holes, one at each corner. NOT on the cut sheets: the hole diameters, the bolt size of the brace mount (taken from the connection schedule of this set), and where on the post the brace mount holes are. Those are ASSUMED."
+        },
+        "usedIn": [
+          74,
+          86
+        ]
+      },
+      {
+        "id": "aisc-rupture",
+        "cite": "AISC 360-16 Sections D2, D3, F13.1 and H4 (Eqs. D2-2, D3-1, F13-1 and H4-1; Ωt = 2.00), Section B4.3b, Table J3.3",
+        "title": "Post: rupture at its bolt holes",
+        "text": "Tension rupture: Pn = Fu Ae, allowable = Pn / 2.00, Ae = An U. Net area: gross area less hole width × thickness for each hole on the cross-section, the hole width taken 1/16 in larger than the hole. Standard hole for a ½ in bolt: 9/16 in. For a W shape U need not be less than the gross area of the connected element over the gross area of the member. Holes in the tension flange: if Fu Afn ≥ Yt Fy Afg rupture does not limit bending; if less, Mn at the holes is no more than Fu Afn / Afg × Sx. Yt = 1.0 for Fy/Fu up to 0.8, else 1.1. Allowable moment = Mn / 1.67. Tension and bending together at flange holes: Pr/Pc + Mrx/Mcx ≤ 1.0, Pc from tension rupture of the net section, Mcx from the flange rupture limit, or from Mp where that limit does not apply. At the journal the pull enters the post through its web only, so U is taken at its lower bound (web area over gross area); Table D3.1 could give more. At the brace mount the post runs through the section and U = 1. Compression in the post is not taken to relieve the flange (Section H4 allows it). Block shear, bearing and tear-out at the bolts are not checked.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "agrees",
+          "source": "ANSI/AISC 360-16, July 7, 2016, first printing with Commentary (the AISC PDF, read from a web archive snapshot of aisc.org). The June 2019 revised printing was not read. Section B4.3b page 16.1-20; Sections D2 and D3 pages 16.1-28 and 16.1-29; Section F13.1 page 16.1-67; Section H4 pages 16.1-84 and 16.1-85; Table J3.3 page 16.1-130",
+          "on": "2026-12-31",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "Read: Pn = Fu Ae with Ωt = 2.00; Ae = An U and the lower bound on U for open sections; hole width 1/16 in greater than the hole; standard hole 9/16 in for a ½ in bolt; Section F13.1 (a) and (b), Eq. F13-1 and Yt (read on the page image); Eq. H4-1 with its definitions of Pr, Pc, Mrx and Mcx (read on the page image). Taking U at its lower bound at the journal, U = 1 at the brace mount, and no relief from compression are this file's choices, for the engineer to confirm. Ωb = 1.67 for bending is from Section F1."
+        },
+        "usedIn": [
+          75,
+          77,
+          78,
+          79,
+          81,
+          82,
+          83,
+          84,
+          85,
+          88
+        ]
+      },
+      {
+        "id": "aisc-shapes-holes",
+        "cite": "AISC Steel Construction Manual, 15th ed., Table 1-1 and Table 2-4",
+        "title": "Post web and flange thickness, tensile strength",
+        "text": "Web thickness tw and flange thickness tf of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fu = 65 ksi Used only by the check of the bolt holes.",
+        "status": "unverified",
+        "verifiedBy": null,
+        "verifiedOn": null,
+        "comparison": {
+          "level": "reproduction",
+          "result": "partly",
+          "source": "AISC Shapes Database v15.0 (the AISC spreadsheet, read from a web archive snapshot of aisc.org)",
+          "on": "2026-12-31",
+          "by": "Desk comparison by Claude (AI). Not an engineer's check.",
+          "note": "tw and tf of W6x9, W6x12, W6x15 and W8x18 agree (0.170 and 0.215; 0.230 and 0.280; 0.230 and 0.260; 0.230 and 0.330). Fu = 65 ksi for ASTM A992 was NOT read in a source document: it is written here as the AI knows it."
+        },
+        "usedIn": [
+          76
         ]
       },
       {
@@ -1918,6 +2021,156 @@
       },
       {
         "number": 74,
+        "group": "Post, bolt holes",
+        "title": "Holes in the post",
+        "formula": "journal: 2 holes on a cross-section in the web; brace mount: 2 in one flange; ½ in bolts, standard holes (ASSUMED)",
+        "numbers": "hole 9/16 in",
+        "value": "9/16",
+        "unit": "in",
+        "reference": "sems-holes"
+      },
+      {
+        "number": 75,
+        "group": "Post, bolt holes",
+        "title": "Hole width for net area",
+        "formula": "hole + 1/16 in",
+        "numbers": "0.5625 + 0.0625",
+        "value": "0.625",
+        "unit": "in",
+        "reference": "aisc-rupture"
+      },
+      {
+        "number": 76,
+        "group": "Post, bolt holes",
+        "title": "Web, flange and tensile strength",
+        "formula": "W6x9: tw = 0.17 in, tf = 0.215 in, Fu = 65 ksi",
+        "numbers": "",
+        "value": "W6x9",
+        "unit": "",
+        "reference": "aisc-shapes-holes"
+      },
+      {
+        "number": 77,
+        "group": "Post, bolt holes",
+        "title": "Journal holes: net area",
+        "formula": "A − 2 × hole width × tw",
+        "numbers": "2.68 − 2 × 0.625 × 0.17",
+        "value": 2.468,
+        "unit": "in²",
+        "reference": "aisc-rupture"
+      },
+      {
+        "number": 78,
+        "group": "Post, bolt holes",
+        "title": "Journal holes: shear lag factor U",
+        "formula": "web area / gross area (lower bound): tw (d − 2 tf) / A",
+        "numbers": "0.17 × (5.9 − 2 × 0.215) / 2.68",
+        "value": 0.347,
+        "unit": "",
+        "reference": "aisc-rupture"
+      },
+      {
+        "number": 79,
+        "group": "Post, bolt holes",
+        "title": "Journal holes: allowable pull",
+        "formula": "Fu An U / 2.00",
+        "numbers": "65 × 2.468 × 0.347 / 2.00 × 1000",
+        "value": 27825,
+        "unit": "lb",
+        "reference": "aisc-rupture"
+      },
+      {
+        "number": 80,
+        "group": "Post, bolt holes",
+        "title": "Journal holes: pull on the post, upper bound",
+        "formula": "√(uplift² + lateral²) + brace force",
+        "numbers": "√(2585² + 1618²) + 5750",
+        "value": 8799,
+        "unit": "lb",
+        "reference": "mech-brace"
+      },
+      {
+        "number": 81,
+        "group": "Post, bolt holes",
+        "title": "Journal holes: use",
+        "formula": "pull / allowable",
+        "numbers": "8799 / 27825",
+        "value": "32%",
+        "unit": "",
+        "reference": "aisc-rupture"
+      },
+      {
+        "number": 82,
+        "group": "Post, bolt holes",
+        "title": "Brace mount holes: flange net and gross area",
+        "formula": "Afn = (bf − 2 × hole width) tf; Afg = bf tf",
+        "numbers": "(3.94 − 2 × 0.625) × 0.215; 3.94 × 0.215",
+        "value": "0.578 / 0.847",
+        "unit": "in²",
+        "reference": "aisc-rupture"
+      },
+      {
+        "number": 83,
+        "group": "Post, bolt holes",
+        "title": "Brace mount holes: does rupture limit bending",
+        "formula": "Fu Afn against Yt Fy Afg, Yt = 1",
+        "numbers": "37.6 kips against 42.4 kips",
+        "value": "yes",
+        "unit": "",
+        "reference": "aisc-rupture"
+      },
+      {
+        "number": 84,
+        "group": "Post, bolt holes",
+        "title": "Brace mount holes: allowable moment",
+        "formula": "Fu Afn / Afg × Sx / 1.67",
+        "numbers": "65 × 0.578 / 0.847 × 5.56 / 1.67 × 1000 / 12",
+        "value": 12313,
+        "unit": "lb-ft",
+        "reference": "aisc-rupture"
+      },
+      {
+        "number": 85,
+        "group": "Post, bolt holes",
+        "title": "Brace mount holes: allowable tension",
+        "formula": "Fu (A − 2 × hole width × tf) / 2.00",
+        "numbers": "65 × 2.411 / 2.00 × 1000",
+        "value": 78366,
+        "unit": "lb",
+        "reference": "aisc-rupture"
+      },
+      {
+        "number": 86,
+        "group": "Post, bolt holes",
+        "title": "Brace mount holes: height above grade",
+        "formula": "pivot height − brace leg − half the mount base",
+        "numbers": "4.74 − (26.7 + 5.5/2) / 12",
+        "value": 2.29,
+        "unit": "ft",
+        "reference": "sems-holes"
+      },
+      {
+        "number": 87,
+        "group": "Post, bolt holes",
+        "title": "Brace mount holes: moment at the holes",
+        "formula": "0.6D + 0.6W, wind case B 0°: (M at grade − H × height)",
+        "numbers": "(12621 − 1214 × 2.29)",
+        "value": 9844,
+        "unit": "lb-ft",
+        "reference": "asce7-combos"
+      },
+      {
+        "number": 88,
+        "group": "Post, bolt holes",
+        "title": "Brace mount holes: tension with bending",
+        "formula": "Pr/Pc + Mrx/Mcx (Eq. H4-1), Pr = tension only",
+        "numbers": "2125 / 78366 + 9844 / 12313",
+        "value": "83%",
+        "unit": "",
+        "reference": "aisc-rupture"
+      },
+      {
+        "number": 89,
         "group": "Post reactions",
         "title": "Row-end post",
         "formula": "half a frame: 50% of the interior post loads",

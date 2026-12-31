@@ -12,7 +12,7 @@ Branch `deps-security-and-site-checks` · last updated 2026-12-29 · pull reques
 |---|---|
 | Pull request for this branch | Open. Not merged. |
 | Dependency fixes, site check | Done (first three commits). |
-| 1. Structural constants | Compared with the text of the standards and recorded; five wrong values replaced with the printed ones. **0 newly verified, 33 of 34 still UNVERIFIED** (three entries added Dec 30 for the post's axial check, section 23). See below. |
+| 1. Structural constants | Compared with the text of the standards and recorded; five wrong values replaced with the printed ones. **0 newly verified, 36 of 37 still UNVERIFIED** (three entries added Dec 30 for the post's axial check, section 23; three added Dec 31 for the bolt holes, section 24). See below. |
 | 2. Plan-set generator | New calculation summary and code value trace sheet; notices strengthened. See below for what is still missing for a permit set. |
 | 3. Hand-off with Solar Mason | Schema, spec, export, import, checks and round trip done. Round trip clean. |
 | Details sheet S-4 | Redrawn Dec 29 2026: five details, connection schedule from the cut sheets, detail notes. See section 2. |
@@ -34,7 +34,7 @@ engineer has checked it against the published standard and signed it off. The pl
 (`SOURCE_CHECKS_DATA`) and shown as "Compared with ...". The result:
 
 - **Verified by an engineer: 1 of 30** (`sems-geom`, rack geometry from the cut sheets; unchanged).
-- **Still UNVERIFIED: 33 of 34** (30 of 31 before Dec 30; section 23 added three). Every package stays PRELIMINARY.
+- **Still UNVERIFIED: 36 of 37** (30 of 31 before Dec 30; sections 23 and 24 added three each). Every package stays PRELIMINARY.
 
 ### What was actually read
 
@@ -152,11 +152,12 @@ materials, **C-1 (and C-2) Calculation summary and code value trace**, then the 
 
 **Not permit-ready, and why:**
 
-- 33 of 34 code values are unverified by an engineer.
+- 36 of 37 code values are unverified by an engineer.
 - The structural checks listed under "not checked" are not done: post buckling (F2.2, F3), torsion, bolt
   bearing and tear-out, welds, module clamps, corrosion, frost heave, the foundation for loads along the
-  row, rupture of the post at its bolt holes, and ASCE 7-22 Section 29.4.5. (Combined axial load and bending
-  was on this list until Dec 30 2026; it is now checked, see section 23.)
+  row, wind at a skew to the row, and ASCE 7-22 Section 29.4.5. (Combined axial load and bending was on this
+  list until Dec 30 2026, and rupture of the post at its bolt holes until Dec 31 2026; both are now checked, see
+  sections 23 and 24.)
 - Rail, pivot bolt and brace are judged only when their data is entered.
 - Sheet S-4 (details) was redrawn on Dec 29 2026. It now carries five details (foundation section; post top, pivot
   and brace with the journal, brace and brace mount drawn to their cut-sheet sizes; post in its foundation, plan;
@@ -563,3 +564,52 @@ engineer, and human engineer review is required.**
   - The calculation revision is now 2026-12-30a, so any engineer sign-off recorded against the old revision lapses.
   - Still on the "not checked" list: post-top restraint, torsion, bolt bearing and tear-out, welds, module clamps,
     corrosion, frost heave, the foundation for loads along the row, ASCE 7-22 Section 29.4.5.
+
+## 24. S-3 and S-4 viewed after the axial check; post checked at its bolt holes (Dec 31 2026)
+
+**S-3 and S-4, viewed.** Both sheets were rendered and looked at after the change of section 23.
+
+- **Found and fixed on S-3:** the title of the post table ran past the right edge of the table ("... buckling
+  included)" was cut off). The title is shorter now and fits.
+- **S-4:** nothing wrong. The member checks table holds the new rows and nothing overlaps.
+
+**Post: rupture at the bolt holes.** One more item is off the "not checked" list. The result is PRELIMINARY like every
+other check, and human engineer review is required.
+
+- **Hole pattern, ASSUMED.** The SEMS cut sheets (W-Beam, Journal, Diagonal Brace Mount) draw the holes but give no
+  hole diameter and no position on the post. The check takes ½ in bolts in standard 9/16 in holes: two on a
+  cross-section in the web at the journal, two in one flange at the brace mount, the lowest of them half a mount base
+  below the point where the brace meets the post. A note on the calculation sheet says so and asks for the shop
+  drawing of the post.
+- **Journal holes (web):** tension rupture, AISC 360-16 D2(b) and D3. Net area with the hole taken 1/16 in wider
+  (B4.3b). The shear lag factor U is taken at its lower bound, web area over gross area. The pull is an upper bound:
+  the pivot force under uplift plus the whole brace force.
+- **Brace mount holes (flange):** tension with bending, Eq. H4-1, with the flange rupture limit of F13.1 on the
+  moment. The moment is the one at the holes (moment at grade less shear times height), for every load combination
+  across the row. Compression in the post is not taken to relieve the flange.
+- **Sample project:** W6x9 reads 32 % at the journal holes and 83 % at the brace mount holes (0.6D + 0.6W, wind case
+  B 0°). The design still passes; the post table on S-3 is unchanged because axial load with bending (92 %) governs.
+- **Where it shows:** 15 new steps on the calculation sheets (group "Post, bolt holes"), two lines in the check
+  summary, G-3, S-3 (post table), S-4 (member checks), the configurator panel and the hand-off summary. A design does
+  not pass while this check fails. The checks list on the page counts it too.
+- **The 3 in pipe** is not a stock SEMS post and has no published hole pattern: its holes are not checked, and the
+  package says so.
+- **Code entries added (all UNVERIFIED):** `aisc-rupture`, `sems-holes`, `aisc-shapes-holes` (web and flange
+  thickness, Fu). No existing constant was changed.
+- **Desk comparison (not an engineer's check):** D2, D3, B4.3b, Table J3.3, F13.1 and H4 were read in AISC 360-16
+  (July 2016 first printing; Eqs. F13-1 and H4-1 on the page images) and agree. tw and tf agree with the AISC Shapes
+  Database v15.0. **Fu = 65 ksi for A992 was not read in a source document.** The June 2019 revised printing was not
+  read.
+- **Tests:** 2 new, with a hand calculation. `node --test tests/`: 135 of 135 pass.
+- **Viewed after the change:** S-3, G-3, C-5 and C-6 for the concrete pier; S-4 for the driven post; S-3 for the
+  ballast block and the ground screw; C-1 for the concrete pier. C-6 is no longer nearly empty. Not viewed: the
+  configurator panel in a browser.
+- **To know:**
+  - U at its lower bound, U = 1 at the brace mount, and no relief from compression are this tool's choices, for the
+    engineer to confirm.
+  - Still not checked: block shear, bearing and tear-out at the bolts; bending of the post at the journal holes in its
+    web; and the rest of the list (post-top restraint, torsion, welds, module clamps, corrosion, frost heave, the
+    foundation for loads along the row, wind at a skew, ASCE 7-22 Section 29.4.5).
+  - The calculation revision is now 2026-12-31a, so any engineer sign-off recorded against an older revision lapses.
+  - Detail 2 on S-4 draws the journal's six holes; the kit has four bolts. The check does not depend on which four
+    are used, because it counts two holes on a cross-section.

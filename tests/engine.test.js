@@ -731,13 +731,59 @@ test('structural: the design carries the axial-with-bending check through every 
     assert.ok(st.some(x => /^Axial load with bending, across the row/.test(x.title) && x.value === Math.round(q.across.u * 100) + '%'));
     const line = S.summary(d).find(x => /^Post: axial load with bending/.test(x.check)); assert.ok(line); assert.equal(line.use, +q.u.toFixed(3)); assert.equal(line.result, q.ok ? 'pass' : 'fail');
     ['aisc-comp', 'aisc-h1', 'aisc-shapes-axial'].forEach(id => { const e = d.register.find(x => x.id === id); assert.ok(e && e.usedIn.length, id); assert.equal(e.status, 'unverified'); assert.ok(line.references.includes(id)); });
-    d.postOptions.forEach(p => { assert.ok(p.uCombined >= p.u - 1e-9); assert.equal(p.uPost, Math.max(p.u, p.uCombined)); });
+    d.postOptions.forEach(p => { assert.ok(p.uCombined >= p.u - 1e-9); assert.equal(p.uPost, Math.max(p.u, p.uCombined, p.uHoles || 0)); });
   }
   /* heavy snow on a tall light post: the axial term matters and H1-1a is in use somewhere */
   const d = S.design(sbase({ snowLoad: 90, groundClearance: 60 })), q = d.post.combined;
   assert.ok(q.cases.some(c => c.eq === 'H1-1a')); assert.ok(q.u > d.post.u + 0.02);
   /* a slender post is said to be slender */
   const tall = S.design(sbase({ groundClearance: 84 })); assert.equal(tall.post.combined.axial.tooSlender, true); assert.ok(tall.warnings.some(w => /K L \/ r = \d+, above the 200/.test(w)));
-  assert.ok(!S.NOT_CHECKED.some(x => /^Combined axial load and bending/.test(x))); assert.ok(S.NOT_CHECKED.some(x => /Rupture of the post at its bolt holes/.test(x)));
+  assert.ok(!S.NOT_CHECKED.some(x => /^Combined axial load and bending/.test(x))); assert.ok(!S.NOT_CHECKED.some(x => /Rupture of the post at its bolt holes/.test(x)));
   assert.equal(S.CODE_REGISTER['aisc-comp'].status, 'unverified'); assert.equal(S.CODE_REGISTER['aisc-h1'].status, 'unverified');
+});
+
+test('post: rupture at the bolt holes, against a hand calculation (AISC 360-16 D2, D3, F13.1, H4)', () => {
+  const S = require('../site/js/sems-structural.js'), P = S.POSTS.w6x9, near = (a, b, tol) => assert.ok(Math.abs(a - b) <= (tol || 1e-6), a + ' vs ' + b);
+  const h = S.postHoles(P, { journalPullLb: 9000, zFt: 2, cases: [
+    { label: 'uplift', PLb: -3000, MxLbFt: 12000, HLb: 1500, B2: 1.5 },          /* tension: B2 is not applied */
+    { label: 'down', PLb: 4000, MxLbFt: 12000, HLb: 1500, B2: 1.02 }] });        /* compression: B2 applied, no relief of the flange */
+  /* hole 9/16 + 1/16 = 0.625 in. Journal: An = 2.68 − 2 × 0.625 × 0.17 = 2.4675; U = 0.17 × (5.90 − 0.43) / 2.68 = 0.34698; 65 × 2.4675 × 0.34698 / 2 = 27.825 kips */
+  near(h.widthIn, 0.625); near(h.journal.AnIn2, 2.4675); near(h.journal.U, 0.17 * 5.47 / 2.68); near(h.journal.allowLb, 27825.4, 0.1); near(h.journal.u, 9000 / 27825.436, 1e-6);
+  /* flange: Afn = (3.94 − 1.25) × 0.215 = 0.57835; Afg = 0.8471; 65 × 0.57835 = 37.59 < 50 × 0.8471 = 42.36, so rupture limits; Mn = 65 × 0.57835 / 0.8471 × 5.56 = 246.74 kip-in; / 1.67 = 12,312.5 lb-ft */
+  assert.equal(h.flange.Yt, 1); assert.equal(h.flange.ruptureLimits, true); near(h.flange.MnKipIn, 246.7426, 1e-3); near(h.flange.allowMomentLbFt, 12312.5, 0.1);
+  /* tension: 65 × (2.68 − 2 × 0.625 × 0.215) / 2 = 78.366 kips */
+  near(h.flange.allowTensionLb, 78365.6, 0.1);
+  /* uplift: 3000 / 78365.6 + (12000 − 1500 × 2) / 12312.5 = 0.0383 + 0.7310 */
+  near(h.flange.cases[0].u, 3000 / 78365.625 + 9000 / 12312.507, 1e-6);
+  /* down: 0 + 1.02 × 9000 / 12312.5 */
+  near(h.flange.cases[1].u, 1.02 * 9000 / 12312.507, 1e-6);
+  assert.equal(h.flange.governs.label, 'uplift'); near(h.u, h.flange.cases[0].u); assert.equal(h.where, 'brace mount'); assert.equal(h.ok, true);
+  /* a wide flange where rupture does not limit bending: W6x15, (5.99 − 1.25) / 5.99 × 65 = 51.4 ≥ 50, so Mp is used in H4-1 */
+  const w = S.postHoles(S.POSTS.w6x15, { journalPullLb: 0, zFt: 0, cases: [] }); assert.equal(w.flange.ruptureLimits, false); near(w.flange.MnKipIn, 50 * 10.8);
+  /* the pipe has no published hole pattern */
+  assert.equal(S.postHoles(S.POSTS['round-pipe'], { journalPullLb: 0, zFt: 0, cases: [] }), null);
+  assert.equal(S.CODE_REGISTER['aisc-rupture'].status, 'unverified'); assert.equal(S.CODE_REGISTER['sems-holes'].status, 'unverified'); assert.equal(S.CODE_REGISTER['aisc-shapes-holes'].status, 'unverified');
+  assert.match(S.CODE_REGISTER['sems-holes'].note, /ASSUMED/);
+});
+
+test('post: the bolt-hole check runs through the design, the steps and the summary', () => {
+  const S = require('../site/js/sems-structural.js'), H = require('../site/js/sems-handoff.js'), i = require('../handoff/samples/sample-project.inputs.json');
+  ['concrete-pier', 'driven-pile', 'ground-screw', 'ballast'].forEach(ft => {
+    const form = Object.assign({}, i.form, { foundationType: ft }), m = H.modelFrom({ form: form, layout: i.layout, structural: null, moduleName: i.moduleName }), d = m.struct, h = d.post.holes;
+    assert.ok(h, ft); assert.ok(h.u > 0 && h.u < 1, ft); assert.equal(h.u, Math.max(h.journal.u, h.flange.u));
+    /* the moment at the holes is never more than the design moment at grade, and the holes are below the pivot */
+    h.flange.cases.forEach(c => assert.ok(c.momentLbFt <= d.comb.moment * 1.2 + 1e-6)); assert.ok(h.flange.zFt >= 0 && h.flange.zFt < d.geometry.pivotFt);
+    assert.ok(h.journal.pullLb >= d.members.brace.forceLb);
+    const st = d.steps.filter(x => x.group === 'Post, bolt holes'); assert.ok(st.length >= 14, ft);
+    assert.ok(st.some(x => /tension with bending/.test(x.title) && x.value === Math.round(h.flange.u * 100) + '%'));
+    const lines = S.summary(d).filter(x => /^Post: rupture at the/.test(x.check)); assert.equal(lines.length, 2); lines.forEach(l => { assert.equal(l.result, 'pass'); assert.ok(l.references.includes('aisc-rupture')); });
+    ['aisc-rupture', 'sems-holes', 'aisc-shapes-holes'].forEach(id => { const e = d.register.find(x => x.id === id); assert.ok(e && e.usedIn.length, id); assert.equal(e.status, 'unverified'); });
+    assert.ok(d.warnings.some(w => /hole pattern in the post is ASSUMED/.test(w))); assert.equal(d.preliminary, true);
+    const pipe = d.postOptions.find(p => p.id === 'round-pipe'); assert.equal(pipe.uHoles, null);
+  });
+  /* a design does not pass while the holes fail */
+  const d0 = H.modelFrom({ form: i.form, layout: i.layout, structural: null, moduleName: i.moduleName }).struct;
+  assert.equal(d0.ok, true);
+  const tall = H.modelFrom({ form: Object.assign({}, i.form, { groundClearance: 60, site: Object.assign({}, i.form.site, { windSpeed: '150' }) }), layout: i.layout, structural: null, moduleName: i.moduleName }).struct;
+  if (tall.post.holes && !tall.post.holes.ok) { assert.equal(tall.ok, false); assert.ok(tall.warnings.some(w => /does not pass at its bolt holes/.test(w))); }
 });

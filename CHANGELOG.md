@@ -1,5 +1,11 @@
 # Changelog
 
+## Post: rupture at the bolt holes
+
+- New check of the post at its bolt holes (AISC 360-16 D2(b), D3, F13.1, H4): tension rupture at the journal holes in the web, tension with bending at the brace mount holes in the flange. The hole pattern is ASSUMED from the SEMS cut sheets, which give no hole diameter or position, and the calculation says so. A design does not pass while it fails.
+- Three code entries added, all UNVERIFIED by an engineer. No existing constant changed. Output stays PRELIMINARY.
+- S-3: the post table title no longer runs past the table edge.
+
 ## Post: axial load with bending
 
 - New check of the post under axial load and bending together (AISC 360-16 H1.1, H1.2, E3, D2, Appendix 8 B2), for every load combination with the loads that act together. On the calculation sheets, the check summary, G-3, S-3, S-4, the configurator and the hand-off summary. A design does not pass while it fails.

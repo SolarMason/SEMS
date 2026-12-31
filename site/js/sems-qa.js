@@ -21,7 +21,7 @@
     const d = m.struct; if (!S || !d || !d.input) return null;
     const type = d.foundation.type, stock = +m.stockPostFt || MAX_STOCK_FT, tries = [];
     const run = over => { try { return S.design(Object.assign({}, d.input, over)); } catch (e) { return null; } };
-    const good = x => { const fd = x && (x.pier || x.block); return !!(fd && fd.ok && x.post.ok && x.along.ok && (!x.post.combined || x.post.combined.ok) && (x.postLengthFt == null || x.postLengthFt <= MAX_STOCK_FT + 1e-9)); };
+    const good = x => { const fd = x && (x.pier || x.block); return !!(fd && fd.ok && x.post.ok && x.along.ok && (!x.post.combined || x.post.combined.ok) && (!x.post.holes || x.post.holes.ok) && (x.postLengthFt == null || x.postLengthFt <= MAX_STOCK_FT + 1e-9)); };
     const piers = (over, say) => { const x = run(Object.assign({ foundationType: 'concrete-pier', pierDepthFt: null }, over)); if (!x) return;
       x.pierOptions.forEach(o => tries.push({ over: Object.assign({ foundationType: 'concrete-pier', pierDiameterIn: o.diaIn, pierDepthFt: null }, over), label: say + o.diaIn + ' in × ' + o.depthFt + ' ft concrete pier', fields: { foundationType: 'concrete-pier', pierDiameter: String(o.diaIn), pierDepth: '' } })); };
     const blocks = say => { const x = run({ foundationType: 'ballast', blockLengthIn: null, blockHeightIn: null }); if (!x || !x.blockOptions.length) return; const o = x.blockOptions[0];
@@ -71,8 +71,8 @@
     } else if (fd) add('foundation', 'ok', 'fdn', 'Foundation sized', (m.foundationText || '') + ', governed by ' + fd.governs);
     else add('foundation', 'note', 'fdn', 'Ground screws are chosen from the maker\u2019s ratings', 'The sheets list the loads each screw must carry.', { go: 'card-struct' });
     const light = (d.postOptions || []).filter(o => o.uPost <= 1 && o.uAlong <= 1)[0];
-    if (!d.post.ok || !d.along.ok || (d.post.combined && !d.post.combined.ok)) add('foundation', 'stop', 'post', 'The post is too light', d.post.name + ' is at ' + pct(Math.max(d.post.u, d.along.u, d.post.combined ? d.post.combined.u : 0)) + ' of its strength in bending with axial load.', { go: 'stPost', fix: light ? { label: 'Use a ' + light.name + ' post', fields: { postType: light.id } } : null });
-    else add('foundation', 'ok', 'post', 'Post passes', d.post.name + ' at ' + pct(Math.max(d.post.u, d.along.u, d.post.combined ? d.post.combined.u : 0)));
+    if (!d.post.ok || !d.along.ok || (d.post.combined && !d.post.combined.ok) || (d.post.holes && !d.post.holes.ok)) add('foundation', 'stop', 'post', 'The post is too light', d.post.name + ' is at ' + pct(Math.max(d.post.u, d.along.u, d.post.combined ? d.post.combined.u : 0, d.post.holes ? d.post.holes.u : 0)) + ' of its strength (bending, axial load, bolt holes).', { go: 'stPost', fix: light ? { label: 'Use a ' + light.name + ' post', fields: { postType: light.id } } : null });
+    else add('foundation', 'ok', 'post', 'Post passes', d.post.name + ' at ' + pct(Math.max(d.post.u, d.along.u, d.post.combined ? d.post.combined.u : 0, d.post.holes ? d.post.holes.u : 0)));
     if (shortPost && !(fd && !fd.ok)) {
       /* a longer stock post if there is one, else a foundation that needs less depth */
       const fix = d.postLengthFt <= MAX_STOCK_FT + 1e-9 ? { label: 'Use the ' + MAX_STOCK_FT + ' ft post', fields: { postLength: String(MAX_STOCK_FT) } } : fixFdn();

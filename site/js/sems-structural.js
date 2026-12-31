@@ -70,13 +70,22 @@
     'aisc-comp': { cite: 'AISC 360-16 Section E3 (Eqs. E3-1 to E3-4), Section E1 (Ωc = 1.67), user note to Section E2, Commentary Table C-A-7.1 (case e), Section D2 (Eq. D2-1, Ωt = 1.67)', title: 'Post in axial compression and tension',
       text: 'Pn = Fcr Ag. Fe = π² E / (Lc/r)², Lc = K L. Lc/r up to 4.71 √(E/Fy): Fcr = 0.658^(Fy/Fe) Fy; above: Fcr = 0.877 Fe. Allowable compression = Pn / 1.67. K = 2.1 for a post fixed at its base and free to sway and rotate at its top (recommended design value; the theoretical value is 2.0). Lc/r should preferably not exceed 200. Tension: allowable = Fy Ag / 1.67 (yielding of the gross section). E = 29,000 ksi.',
       data: { E: 29000, omegaC: 1.67, limit: 4.71, inelastic: 0.658, elastic: 0.877, K: 2.1, slenderMax: 200, omegaT: 1.67 },
-      note: 'The length is the height from grade to the pivot, about both axes, with the same K. For a driven post the point of fixity is below grade, so the true length is longer. The W shapes and the pipe used here have no slender elements in compression at their yield stress (Table B4.1a), so Section E7 does not apply. Rupture of the net section at the bolt holes (Section D2(b)) is not checked.', status: 'unverified' },
+      note: 'The length is the height from grade to the pivot, about both axes, with the same K. For a driven post the point of fixity is below grade, so the true length is longer. The W shapes and the pipe used here have no slender elements in compression at their yield stress (Table B4.1a), so Section E7 does not apply. Rupture of the net section at the bolt holes (Section D2(b)) is a separate check: see the bolt holes entry.', status: 'unverified' },
     'aisc-h1': { cite: 'AISC 360-16 Section H1.1 (Eqs. H1-1a and H1-1b), Section H1.2; Appendix 8 Section 8.2.2 (Eqs. A-8-6 to A-8-8, α = 1.6 for allowable stress design)', title: 'Post under axial load and bending together',
       text: 'Pr/Pc at or above 0.2: Pr/Pc + (8/9)(Mrx/Mcx + Mry/Mcy) ≤ 1.0. Below 0.2: Pr/(2 Pc) + (Mrx/Mcx + Mry/Mcy) ≤ 1.0. The same two equations with tension. Moments with compression are raised for second-order effects by B2 = 1 / (1 − α Pstory / Pe story), α = 1.6, Pe story = RM H L / ΔH, RM = 0.85 for a post that is its own moment frame; for a cantilever ΔH = H L³ / 3EI, so Pe story = 0.85 × 3 E I / L².',
       data: { split: 0.2, factor: 8 / 9, alpha: 1.6, RM: 0.85 },
       note: 'Each load combination is taken with the axial load and the moment that act together. Wind across the row and force along the row are separate load cases and are not added. Mcx is the allowable moment of the bending check (buckling included); Mcy is 0.6 Fy Sy, which is below the Fy Zy / 1.67 that Section F6 allows.', status: 'unverified' },
     'aisc-shapes-axial': { cite: 'AISC Steel Construction Manual, 15th ed., Table 1-1 and Table 1-14', title: 'Post section properties for axial load', text: 'Area A and radius of gyration rx of W6x9, W6x12, W6x15, W8x18; area and radius of gyration of Pipe 3 STD on its design wall. Iy is taken as A ry².',
       note: 'Used only by the check of axial load with bending.', status: 'unverified' },
+    'aisc-rupture': { cite: 'AISC 360-16 Sections D2, D3, F13.1 and H4 (Eqs. D2-2, D3-1, F13-1 and H4-1; Ωt = 2.00), Section B4.3b, Table J3.3', title: 'Post: rupture at its bolt holes',
+      text: 'Tension rupture: Pn = Fu Ae, allowable = Pn / 2.00, Ae = An U. Net area: gross area less hole width × thickness for each hole on the cross-section, the hole width taken 1/16 in larger than the hole. Standard hole for a ½ in bolt: 9/16 in. For a W shape U need not be less than the gross area of the connected element over the gross area of the member. Holes in the tension flange: if Fu Afn ≥ Yt Fy Afg rupture does not limit bending; if less, Mn at the holes is no more than Fu Afn / Afg × Sx. Yt = 1.0 for Fy/Fu up to 0.8, else 1.1. Allowable moment = Mn / 1.67. Tension and bending together at flange holes: Pr/Pc + Mrx/Mcx ≤ 1.0, Pc from tension rupture of the net section, Mcx from the flange rupture limit, or from Mp where that limit does not apply.',
+      data: { omegaT: 2.00, omegaB: 1.67, holeAdd: 0.0625, YtLow: 1.0, YtHigh: 1.1, YtLimit: 0.8 },
+      note: 'At the journal the pull enters the post through its web only, so U is taken at its lower bound (web area over gross area); Table D3.1 could give more. At the brace mount the post runs through the section and U = 1. Compression in the post is not taken to relieve the flange (Section H4 allows it). Block shear, bearing and tear-out at the bolts are not checked.', status: 'unverified' },
+    'sems-holes': { cite: 'SEMS cut sheets for the post and its fittings (V1.0: Avans Series W-Beam; W-Beam Journal JA12012022; Avans Series Diagonal Brace Mount STA122023)', title: 'Bolt holes in the post', text: 'Journal: ½ in bolts through the post web, two on a cross-section. Brace mount: four ½ in bolts through one flange, two on a cross-section, under a base 5.5 in long. Standard holes.',
+      data: { boltIn: 0.5, holeIn: 0.5625, webAcross: 2, flangeAcross: 2, mountBaseIn: 5.5 },
+      note: 'ASSUMED: the cut sheets draw the holes but give no hole diameter and no position on the post. Standard holes are assumed, and the lowest flange holes are taken half a mount base below the point where the brace meets the post.', status: 'unverified' },
+    'aisc-shapes-holes': { cite: 'AISC Steel Construction Manual, 15th ed., Table 1-1 and Table 2-4', title: 'Post web and flange thickness, tensile strength', text: 'Web thickness tw and flange thickness tf of W6x9, W6x12, W6x15, W8x18; ASTM A992, Fu = 65 ksi',
+      note: 'Used only by the check of the bolt holes.', status: 'unverified' },
     'mech-beam': { cite: 'Statics of a simply supported beam under uniform load', title: 'Bending in a rail', text: 'M = w L² / 8, with w the load per foot of rail and L the span between its supports. Bending stress = M / S.', status: 'unverified' },
     'aisc-bolt': { cite: 'AISC 360-16 Table J3.2 and Section J3.6 (allowable stress design, Ω = 2.00)', title: 'Bolt shear', text: 'Allowable shear per shear plane = Fnv Ab / Ω. Nominal shear stress Fnv, threads in the shear plane: A307 27 ksi; Group A (A325) 54 ksi; Group B (A490) 68 ksi.', data: { A307: 27, A325: 54, A490: 68, omega: 2 }, status: 'unverified' },
     'aci-plain': { cite: 'ACI 318-19 Section 14.5.2.1 and Table 21.2.1 (structural plain concrete)', title: 'Bending strength of unreinforced concrete', text: 'φMn = φ × 5 λ √f′c × Sm, with φ = 0.60, λ = 1.0 for normal-weight concrete and Sm the elastic section modulus.', data: { phi: 0.6, coefficient: 5 }, status: 'unverified',
@@ -118,7 +127,7 @@
      An engineer who has compared an entry with the published standard can sign it off (on the Admin page).
      A sign-off carries a fingerprint of exactly what was reviewed. If the entry's wording or numbers change,
      or the calculation revision below is raised, the fingerprint no longer matches and the sign-off lapses. */
-  const CALC_REVISION = '2026-12-30a';      /* raise whenever the calculation logic changes: every sign-off must then be repeated */
+  const CALC_REVISION = '2026-12-31a';      /* raise whenever the calculation logic changes: every sign-off must then be repeated */
   let SIGNOFFS = {};
   function fnv(str, seed) { let h = seed >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
   function fingerprint(id) {
@@ -157,6 +166,9 @@
     'aisc-comp': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016, first printing with Commentary (the AISC PDF, read from a web archive snapshot of aisc.org; equations read on the page images). The June 2019 revised printing was not read. Section D2 page 16.1-28; Sections E1 to E3 pages 16.1-33 to 16.1-36; Commentary Table C-A-7.1 page 16.1-570', 'Read: Ωc = 1.67; Eqs. E3-1 to E3-4; the limit 4.71 √(E/Fy); the user note "preferably should not exceed 200"; Table C-A-7.1 case (e), base fixed and top free: theoretical K 2.0, recommended design value 2.1; Pn = Fy Ag with Ωt = 1.67. Table B4.1a limits (0.56 √(E/Fy) flange, 1.49 √(E/Fy) web, 0.11 E/Fy round) were read and the five sections are below them.', 'b7918116', '2026-12-30'],
     'aisc-h1': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016, first printing with Commentary (the AISC PDF, read from a web archive snapshot of aisc.org; equations read on the page images). The June 2019 revised printing was not read. Section H1 pages 16.1-77 to 16.1-79; Appendix 8 page 16.1-251', 'Read: Eqs. H1-1a and H1-1b with the 0.2 limit and the 8/9 factor; Section H1.2 uses the same equations for tension with Pc from Section D2; Eqs. A-8-6 to A-8-8, α = 1.6 for ASD, and the user note that RM can be taken as 0.85 where the story has moment frames. Taking a single cantilever post as its own story, with ΔH = H L³ / 3EI, is this file\'s reading of the appendix, for the engineer to confirm. Section H1.2 also allows Cb to be raised under tension; that is not used.', '897a6c6a', '2026-12-30'],
     'aisc-shapes-axial': ['reproduction', 'agrees', 'AISC Shapes Database v15.0 (the AISC spreadsheet, read from a web archive snapshot of aisc.org)', 'A and rx of W6x9, W6x12, W6x15 and W8x18 agree (2.68 and 2.47; 3.55 and 2.49; 4.43 and 2.56; 5.26 and 3.43). Pipe 3 STD: A = 2.07 in², r = 1.17 in on the design wall of 0.201 in, D/t = 17.4.', '14f1bb93', '2026-12-30'],
+    'aisc-rupture': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016, first printing with Commentary (the AISC PDF, read from a web archive snapshot of aisc.org). The June 2019 revised printing was not read. Section B4.3b page 16.1-20; Sections D2 and D3 pages 16.1-28 and 16.1-29; Section F13.1 page 16.1-67; Section H4 pages 16.1-84 and 16.1-85; Table J3.3 page 16.1-130', 'Read: Pn = Fu Ae with Ωt = 2.00; Ae = An U and the lower bound on U for open sections; hole width 1/16 in greater than the hole; standard hole 9/16 in for a ½ in bolt; Section F13.1 (a) and (b), Eq. F13-1 and Yt (read on the page image); Eq. H4-1 with its definitions of Pr, Pc, Mrx and Mcx (read on the page image). Taking U at its lower bound at the journal, U = 1 at the brace mount, and no relief from compression are this file\'s choices, for the engineer to confirm. Ωb = 1.67 for bending is from Section F1.', '82e7251b', '2026-12-31'],
+    'sems-holes': ['reproduction', 'partly', 'SEMS cut sheets V1.0 in this repository (site/docs): Avans Series W-Beam, W-Beam Journal JA12012022, Avans Series Diagonal Brace Mount STA122023', 'Read on the cut sheets: ½-13 bolts for the journal (four per kit); holes drawn two across the post web at its top; a brace mount base 3.94 by 5.5 in with four holes, one at each corner. NOT on the cut sheets: the hole diameters, the bolt size of the brace mount (taken from the connection schedule of this set), and where on the post the brace mount holes are. Those are ASSUMED.', '30489961', '2026-12-31'],
+    'aisc-shapes-holes': ['reproduction', 'partly', 'AISC Shapes Database v15.0 (the AISC spreadsheet, read from a web archive snapshot of aisc.org)', 'tw and tf of W6x9, W6x12, W6x15 and W8x18 agree (0.170 and 0.215; 0.230 and 0.280; 0.230 and 0.260; 0.230 and 0.330). Fu = 65 ksi for ASTM A992 was NOT read in a source document: it is written here as the AI knows it.', 'c13fb750', '2026-12-31'],
     'aisc-flex': ['reproduction', 'agrees', 'ANSI/AISC 360-16, July 7, 2016 printing, copy of the AISC PDF hosted by the University of Maryland, Sections F1 and F2, pages 16.1-46 to 16.1-48', 'Omega = 1.67 and Mn = Fy Zx agree. Sections F2.2 and F3 limit the strength further: see the buckling limits entry.', 'db46dc5a'],
     'aisc-ltb': ['reproduction', 'partly', 'ANSI/AISC 360-16, July 7, 2016 (the AISC PDF, read from a web archive snapshot of aisc.org), Sections F2 and F3 and Table B4.1b', 'Eqs. F2-5, F2-6 and F3-1 and the limits 0.38 and 1.0 times root E/Fy were read. Eqs. F2-2 to F2-4 were NOT re-read: they are written here as the AI knows them. This file gives Lp = 3.20 ft and Lr = 9.75 ft for W6x9, the same as a separate desk calculation; the Manual tables for these lengths were not found.', 'd09f23bd'],
     'aisc-shapes': ['reproduction', 'agrees', 'AISC Shapes Database v15.0 (the AISC spreadsheet, read from a web archive snapshot of aisc.org); ANSI/AISC 360-16 user note to Section F3 and Table B4.1b', 'd, bf, Ix, Sx and Sy of the four W shapes agree. The 3 in pipe was WRONG in this file (I = 3.52, S = 2.01, which is no standard pipe and about 23 percent above Pipe 3 STD) and has been corrected to Pipe 3 STD: I = 2.85, S = 1.63. W6x9 and W6x15 are listed with flanges that are not compact at 50 ksi. The printed Manual tables were not read.', 'fb6d097a'],
@@ -185,6 +197,7 @@
     const e = CODE_REGISTER[id]; if (!e) return [];
     const show = v => Array.isArray(v) ? v.map(x => x === null ? 'no limit' : x).join(' / ') : (v && typeof v === 'object' ? Object.keys(v).map(k => k + ' ' + show(v[k])).join('; ') : String(v));
     if (id === 'aisc-shapes') return Object.keys(POSTS).map(k => [POSTS[k].name, 'depth ' + POSTS[k].d + ' in; flange ' + POSTS[k].bf + ' in; Sx ' + POSTS[k].Sx + ' in³; Sy ' + POSTS[k].Sy + ' in³; Ix ' + POSTS[k].Ix + ' in⁴; ' + POSTS[k].wt + ' lb/ft; Fy ' + POSTS[k].Fy + ' ksi']);
+    if (id === 'aisc-shapes-holes') return Object.keys(POSTS).filter(k => POSTS[k].tw).map(k => [POSTS[k].name, 'web ' + POSTS[k].tw + ' in; flange ' + POSTS[k].tf + ' in; Fu ' + POSTS[k].Fu + ' ksi']);
     if (id === 'aisc-shapes-axial') return Object.keys(POSTS).map(k => [POSTS[k].name, 'area ' + POSTS[k].A + ' in²; rx ' + POSTS[k].rx + ' in; ry ' + POSTS[k].ry + ' in']);
     if (id === 'asce7-cn') return Object.keys(e.data).map(Number).sort((a, b) => a - b).map(a => { const d = e.data[a], f = c => 'CNW ' + c[0] + ', CNL ' + c[1]; return ['Roof angle ' + a + '°', 'wind 0°: case A (' + f(d.g0.A) + '), case B (' + f(d.g0.B) + '); wind 180°: case A (' + f(d.g180.A) + '), case B (' + f(d.g180.B) + ')']; });
     if (e.data === undefined) return [];
@@ -222,10 +235,10 @@
   const CONCRETE_PCF = 150;
   /* Steel post sections (AISC Steel Construction Manual, Table 1-1). d and bf in inches, Sx in in³, wt in lb/ft, Fy in ksi. */
   const POSTS = {
-    'w6x9':  { name: 'W6x9',  d: 5.90, bf: 3.94, Sx: 5.56, Sy: 1.11, Ix: 16.4, wt: 9,  Fy: 50, Zx: 6.23, ry: 0.905, rts: 1.06, J: 0.0405, ho: 5.69, lam: 9.16, A: 2.68, rx: 2.47 },
-    'w6x12': { name: 'W6x12', d: 6.03, bf: 4.00, Sx: 7.31, Sy: 1.50, Ix: 22.1, wt: 12, Fy: 50, Zx: 8.30, ry: 0.918, rts: 1.08, J: 0.0903, ho: 5.75, lam: 7.14, A: 3.55, rx: 2.49 },
-    'w6x15': { name: 'W6x15', d: 5.99, bf: 5.99, Sx: 9.72, Sy: 3.11, Ix: 29.1, wt: 15, Fy: 50, Zx: 10.8, ry: 1.45, rts: 1.66, J: 0.101, ho: 5.73, lam: 11.5, A: 4.43, rx: 2.56 },
-    'w8x18': { name: 'W8x18', d: 8.14, bf: 5.25, Sx: 15.2, Sy: 3.04, Ix: 61.9, wt: 18, Fy: 50, Zx: 17.0, ry: 1.23, rts: 1.43, J: 0.172, ho: 7.81, lam: 7.95, A: 5.26, rx: 3.43 },
+    'w6x9':  { name: 'W6x9',  d: 5.90, bf: 3.94, Sx: 5.56, Sy: 1.11, Ix: 16.4, wt: 9,  Fy: 50, Zx: 6.23, ry: 0.905, rts: 1.06, J: 0.0405, ho: 5.69, lam: 9.16, A: 2.68, rx: 2.47, tw: 0.17, tf: 0.215, Fu: 65 },
+    'w6x12': { name: 'W6x12', d: 6.03, bf: 4.00, Sx: 7.31, Sy: 1.50, Ix: 22.1, wt: 12, Fy: 50, Zx: 8.30, ry: 0.918, rts: 1.08, J: 0.0903, ho: 5.75, lam: 7.14, A: 3.55, rx: 2.49, tw: 0.23, tf: 0.28, Fu: 65 },
+    'w6x15': { name: 'W6x15', d: 5.99, bf: 5.99, Sx: 9.72, Sy: 3.11, Ix: 29.1, wt: 15, Fy: 50, Zx: 10.8, ry: 1.45, rts: 1.66, J: 0.101, ho: 5.73, lam: 11.5, A: 4.43, rx: 2.56, tw: 0.23, tf: 0.26, Fu: 65 },
+    'w8x18': { name: 'W8x18', d: 8.14, bf: 5.25, Sx: 15.2, Sy: 3.04, Ix: 61.9, wt: 18, Fy: 50, Zx: 17.0, ry: 1.23, rts: 1.43, J: 0.172, ho: 7.81, lam: 7.95, A: 5.26, rx: 3.43, tw: 0.23, tf: 0.33, Fu: 65 },
     'round-pipe': { name: '3 in pipe', d: 3.5, bf: 3.5, Sx: 1.63, Sy: 1.63, Ix: 2.85, wt: 7.58, Fy: 35, A: 2.07, rx: 1.17, ry: 1.17 }
   };
   /* Allowable bending stress of a post about its strong axis for an unbraced length Lb (ft).
@@ -271,6 +284,25 @@
     const worst = g => out.filter(x => x.group === g).reduce((a, b) => (!a || b.u > a.u ? b : a), null);
     const across = worst('across'), along = worst('along'), gov = !along || (across && across.u >= along.u) ? across : along;
     return { axial: ax, McxLbFt: McxK * 1000 / 12, McyLbFt: McyK * 1000 / 12, PeXLb: PeX * 1000, PeYLb: PeY * 1000, cases: out, across: across, along: along, governs: gov, u: gov ? gov.u : 0, ok: out.every(x => x.ok) };
+  }
+  /* Rupture of a stock post at its bolt holes (AISC 360-16 D2(b), D3, F13.1, H4). Returns null for a post with no
+     published hole pattern (the pipe).
+     o: { journalPullLb, zFt (height above grade of the lowest flange holes), cases: [{ label, PLb (+ compression), MxLbFt (at grade), HLb, B2 }] } */
+  function postHoles(P, o) {
+    if (!P.tw || !P.tf || !P.Fu) return null;
+    const k = CODE_REGISTER['aisc-rupture'].data, hp = CODE_REGISTER['sems-holes'].data, w = hp.holeIn + k.holeAdd, Fu = P.Fu;
+    const AnW = P.A - hp.webAcross * w * P.tw, U = Math.min(1, P.tw * (P.d - 2 * P.tf) / P.A), TcW = Fu * AnW * U / k.omegaT;                    /* kips */
+    const journal = { AnIn2: AnW, U: U, allowLb: TcW * 1000, pullLb: o.journalPullLb, u: o.journalPullLb / (TcW * 1000) };
+    const AnF = P.A - hp.flangeAcross * w * P.tf, PcF = Fu * AnF / k.omegaT, Afg = P.bf * P.tf, Afn = (P.bf - hp.flangeAcross * w) * P.tf;
+    const Yt = P.Fy / Fu <= k.YtLimit ? k.YtLow : k.YtHigh, limits = Fu * Afn < Yt * P.Fy * Afg, MnK = limits ? Fu * Afn / Afg * P.Sx : P.Fy * P.Zx, McK = MnK / k.omegaB;
+    const z = Math.max(0, o.zFt || 0), cases = (o.cases || []).map(c => {
+      const T = c.PLb < 0 ? -c.PLb : 0, M = Math.max(0, Math.abs(c.MxLbFt || 0) - Math.abs(c.HLb || 0) * z) * (c.PLb > 0 ? (c.B2 || 1) : 1);
+      return { label: c.label, tensionLb: T, momentLbFt: M, B2: c.PLb > 0 ? (c.B2 || 1) : 1, u: T / (PcF * 1000) + M * 12 / 1000 / McK };
+    });
+    const gov = cases.reduce((a, b) => (!a || b.u > a.u ? b : a), null);
+    const flange = { AnIn2: AnF, allowTensionLb: PcF * 1000, AfgIn2: Afg, AfnIn2: Afn, Yt: Yt, ruptureLimits: limits, MnKipIn: MnK, allowMomentLbFt: McK * 1000 / 12, zFt: z, cases: cases, governs: gov, u: gov ? gov.u : 0 };
+    const u = Math.max(journal.u, flange.u);
+    return { holeIn: hp.holeIn, widthIn: w, Fu: Fu, journal: journal, flange: flange, u: u, where: journal.u > flange.u ? 'journal' : 'brace mount', ok: u <= 1 };
   }
   const FOUNDATIONS = {
     'concrete-pier': { label: 'Concrete pier, post cast in', calc: true },
@@ -590,10 +622,10 @@
     /* axial load and bending together: every combination with the axial load and the moment that act at the same time */
     const floorH = H === minN ? minN : 0;
     const comboCases = P => { const Wp = P.wt * pivotFt, out = [];
-      cases.forEach(c => { const M = Math.max(c.horiz, floorH) * pivotFt + c.mPivot, tag = ', wind case ' + c.lc + ' ' + c.dir + '°';
-        out.push({ group: 'across', label: 'D + 0.6W' + tag, PLb: D + Wp + cW * c.vert, MxLbFt: cW * M });
-        out.push({ group: 'across', label: 'D + 0.75(0.6W) + 0.75S' + tag, PLb: D + Wp + c75 * cW * c.vert + c75 * Snow, MxLbFt: c75 * cW * M });
-        out.push({ group: 'across', label: '0.6D + 0.6W' + tag, PLb: cD * (D + Wp) + cW * c.vert, MxLbFt: cW * M }); });
+      cases.forEach(c => { const Hc = Math.max(c.horiz, floorH), M = Hc * pivotFt + c.mPivot, tag = ', wind case ' + c.lc + ' ' + c.dir + '°';
+        out.push({ group: 'across', label: 'D + 0.6W' + tag, PLb: D + Wp + cW * c.vert, MxLbFt: cW * M, HLb: cW * Hc });
+        out.push({ group: 'across', label: 'D + 0.75(0.6W) + 0.75S' + tag, PLb: D + Wp + c75 * cW * c.vert + c75 * Snow, MxLbFt: c75 * cW * M, HLb: c75 * cW * Hc });
+        out.push({ group: 'across', label: '0.6D + 0.6W' + tag, PLb: cD * (D + Wp) + cW * c.vert, MxLbFt: cW * M, HLb: cW * Hc }); });
       out.push({ group: 'across', label: 'D + S', PLb: D + Wp + Snow, MxLbFt: 0 });
       const src = along.governs === 'seismic' ? '0.7E' : '0.6W';
       out.push({ group: 'along', label: 'D + ' + src + ' along the row', PLb: D + Wp, MyLbFt: Mlong });
@@ -625,6 +657,30 @@
     step('Members', 'Force in the diagonal brace', 'moment / lever arm', r(Mpiv, 0) + ' × 12 / ' + r(armIn, 1), r(braceM.forceLb, 0), 'lb', 'mech-brace');
     if (brAllow) step('Members', 'Use of the brace', 'force / allowable', r(braceM.forceLb, 0) + ' / ' + r(brAllow, 0), Math.round(braceM.u * 100) + '%', '', 'mech-brace');
     else warn.push('The diagonal brace is not judged: it carries ' + r(braceM.forceLb, 0) + ' lb in tension or compression. Enter its allowable load from the manufacturer to check it.');
+    /* rupture of the post at its bolt holes: journal holes in the web, brace mount holes in one flange */
+    const hp = CODE_REGISTER['sems-holes'].data, holeZFt = Math.max(0, pivotFt - (legIn + hp.mountBaseIn / 2) / 12), journalPull = Math.hypot(comb.uplift, comb.lateral) + braceM.forceLb;
+    const holesFor = (P, q) => { const cc = comboCases(P); return postHoles(P, { journalPullLb: journalPull, zFt: holeZFt, cases: cc.map((c, i) => Object.assign({}, c, { B2: q.cases[i].B2 })).filter(c => c.group === 'across') }); };
+    const holes = holesFor(POST, combined); post.holes = holes;
+    if (holes) { const G = 'Post, bolt holes', hj = holes.journal, hf = holes.flange, g = hf.governs;
+      step(G, 'Holes in the post', 'journal: ' + hp.webAcross + ' holes on a cross-section in the web; brace mount: ' + hp.flangeAcross + ' in one flange; ½ in bolts, standard holes (ASSUMED)', 'hole 9/16 in', '9/16', 'in', 'sems-holes');
+      step(G, 'Hole width for net area', 'hole + 1/16 in', hp.holeIn + ' + 0.0625', holes.widthIn.toFixed(3), 'in', 'aisc-rupture');
+      step(G, 'Web, flange and tensile strength', postName + ': tw = ' + POST.tw + ' in, tf = ' + POST.tf + ' in, Fu = ' + POST.Fu + ' ksi', '', postName, '', 'aisc-shapes-holes');
+      step(G, 'Journal holes: net area', 'A − ' + hp.webAcross + ' × hole width × tw', POST.A + ' − ' + hp.webAcross + ' × ' + holes.widthIn + ' × ' + POST.tw, r(hj.AnIn2, 3), 'in²', 'aisc-rupture');
+      step(G, 'Journal holes: shear lag factor U', 'web area / gross area (lower bound): tw (d − 2 tf) / A', POST.tw + ' × (' + POST.d + ' − 2 × ' + POST.tf + ') / ' + POST.A, r(hj.U, 3), '', 'aisc-rupture');
+      step(G, 'Journal holes: allowable pull', 'Fu An U / 2.00', POST.Fu + ' × ' + r(hj.AnIn2, 3) + ' × ' + r(hj.U, 3) + ' / 2.00 × 1000', r(hj.allowLb, 0), 'lb', 'aisc-rupture');
+      step(G, 'Journal holes: pull on the post, upper bound', '√(uplift² + lateral²) + brace force', '√(' + r(comb.uplift, 0) + '² + ' + r(comb.lateral, 0) + '²) + ' + r(braceM.forceLb, 0), r(hj.pullLb, 0), 'lb', 'mech-brace');
+      step(G, 'Journal holes: use', 'pull / allowable', r(hj.pullLb, 0) + ' / ' + r(hj.allowLb, 0), Math.round(hj.u * 100) + '%', '', 'aisc-rupture');
+      step(G, 'Brace mount holes: flange net and gross area', 'Afn = (bf − ' + hp.flangeAcross + ' × hole width) tf; Afg = bf tf', '(' + POST.bf + ' − ' + hp.flangeAcross + ' × ' + holes.widthIn + ') × ' + POST.tf + '; ' + POST.bf + ' × ' + POST.tf, r(hf.AfnIn2, 3) + ' / ' + r(hf.AfgIn2, 3), 'in²', 'aisc-rupture');
+      step(G, 'Brace mount holes: does rupture limit bending', 'Fu Afn against Yt Fy Afg, Yt = ' + hf.Yt, r(POST.Fu * hf.AfnIn2, 1) + ' kips against ' + r(hf.Yt * POST.Fy * hf.AfgIn2, 1) + ' kips', hf.ruptureLimits ? 'yes' : 'no', '', 'aisc-rupture');
+      step(G, 'Brace mount holes: allowable moment', hf.ruptureLimits ? 'Fu Afn / Afg × Sx / 1.67' : 'Mp / 1.67 = Fy Zx / 1.67 (for Eq. H4-1 only)', hf.ruptureLimits ? POST.Fu + ' × ' + r(hf.AfnIn2, 3) + ' / ' + r(hf.AfgIn2, 3) + ' × ' + POST.Sx + ' / 1.67 × 1000 / 12' : POST.Fy + ' × ' + POST.Zx + ' / 1.67 × 1000 / 12', r(hf.allowMomentLbFt, 0), 'lb-ft', 'aisc-rupture');
+      step(G, 'Brace mount holes: allowable tension', 'Fu (A − ' + hp.flangeAcross + ' × hole width × tf) / 2.00', POST.Fu + ' × ' + r(hf.AnIn2, 3) + ' / 2.00 × 1000', r(hf.allowTensionLb, 0), 'lb', 'aisc-rupture');
+      step(G, 'Brace mount holes: height above grade', 'pivot height − brace leg − half the mount base', r(pivotFt) + ' − (' + r(legIn, 1) + ' + ' + hp.mountBaseIn + '/2) / 12', r(hf.zFt, 2), 'ft', 'sems-holes');
+      if (g) { const src = comboCases(POST).filter(c => c.label === g.label)[0];
+        step(G, 'Brace mount holes: moment at the holes', g.label + ': (M at grade − H × height)' + (g.B2 > 1 ? ' × B2' : ''), '(' + r(Math.abs(src.MxLbFt), 0) + ' − ' + r(Math.abs(src.HLb || 0), 0) + ' × ' + r(hf.zFt, 2) + ')' + (g.B2 > 1 ? ' × ' + g.B2.toFixed(3) : ''), r(g.momentLbFt, 0), 'lb-ft', 'asce7-combos');
+        step(G, 'Brace mount holes: tension with bending', 'Pr/Pc + Mrx/Mcx (Eq. H4-1), Pr = tension only', r(g.tensionLb, 0) + ' / ' + r(hf.allowTensionLb, 0) + ' + ' + r(g.momentLbFt, 0) + ' / ' + r(hf.allowMomentLbFt, 0), Math.round(g.u * 100) + '%', '', 'aisc-rupture'); }
+      if (!holes.ok) warn.push('The ' + postName + ' post does not pass at its bolt holes (' + Math.round(holes.u * 100) + '% at the ' + holes.where + ' holes). Pick a heavier post.');
+      warn.push('The hole pattern in the post is ASSUMED from the SEMS cut sheets, which give no hole diameter or position: ½ in bolts in standard holes, two on a cross-section in the web at the journal and two in one flange at the brace mount. Confirm against the shop drawing of the post.');
+    } else warn.push('The bolt holes of the ' + postName + ' post are not checked: it is not a stock SEMS post and has no published hole pattern.');
     /* sway of the post top under the design loads */
     const Es = CODE_REGISTER['mech-cantilever'].data.E * 1000, hIn = pivotFt * 12, sway = comb.lateral * Math.pow(hIn, 3) / (3 * Es * POST.Ix) + Mpiv * 12 * hIn * hIn / (2 * Es * POST.Ix);
     const deflection = { swayIn: sway, heightIn: hIn, ratio: sway > 0 ? hIn / sway : null };
@@ -635,7 +691,7 @@
     step('Post reactions', 'Row-end post', 'half a frame: 50% of the interior post loads', '', r(postTypes[1].downLb, 0) + ' down / ' + r(postTypes[1].upliftLb, 0) + ' up / ' + r(postTypes[1].lateralLb, 0) + ' lateral', 'lb', 'sems-geom');
     const members = { rail: railM, pivotBolt: boltM, brace: braceM };
     /* which posts would pass in bending, lightest first */
-    const postOptions = Object.keys(POSTS).map(k => ({ id: k, name: POSTS[k].name, wt: POSTS[k].wt, u: comb.moment * 12 / POSTS[k].Sx / postAllow(POSTS[k], pivotFt).Fb, uAlong: Mlong * 12 / POSTS[k].Sy / (fFlex * POSTS[k].Fy * 1000), uCombined: postCombined(POSTS[k], pivotFt, comboCases(POSTS[k])).u })).map(o => Object.assign(o, { uPost: Math.max(o.u, o.uCombined) })).sort((a, b) => a.wt - b.wt);
+    const postOptions = Object.keys(POSTS).map(k => ({ id: k, name: POSTS[k].name, wt: POSTS[k].wt, u: comb.moment * 12 / POSTS[k].Sx / postAllow(POSTS[k], pivotFt).Fb, uAlong: Mlong * 12 / POSTS[k].Sy / (fFlex * POSTS[k].Fy * 1000), combined: postCombined(POSTS[k], pivotFt, comboCases(POSTS[k])) })).map(o => { const hh = holesFor(POSTS[o.id], o.combined), q = o.combined; delete o.combined; return Object.assign(o, { uCombined: q.u, uHoles: hh ? hh.u : null, uPost: Math.max(o.u, q.u, hh ? hh.u : 0) }); }).sort((a, b) => a.wt - b.wt);
 
     /* Steps are shown grouped by topic, so they are numbered in that order: each topic keeps its steps together
        and the numbers run without a break from the first sheet to the last. */
@@ -652,7 +708,7 @@
       soil: { cls: input.soilClass, bearingPsf: qa, lateralPsfPerFt: latPer, unitWeightPcf: gamma, frictionDeg: phi, isolatedPole: !!input.isolatedPole },
       pier: pier, pierOptions: options, block: block, blockOptions: blockOptions, post: post, postOptions: postOptions, postLengthFt: postLenFt, members: members,
       code: code, seismic: seismic, along: along, deflection: deflection, postTypes: postTypes,
-      ok: (pier ? pier.ok : true) && (block ? block.ok : true) && post.ok && along.ok && combined.ok && railM.ok !== false && boltM.ok !== false && braceM.ok !== false, needsProduct: !F.calc && !block, steps: steps, warnings: warn, register: register, unverified: unverified, preliminary: unverified.length > 0
+      ok: (pier ? pier.ok : true) && (block ? block.ok : true) && post.ok && along.ok && combined.ok && (!holes || holes.ok) && railM.ok !== false && boltM.ok !== false && braceM.ok !== false, needsProduct: !F.calc && !block, steps: steps, warnings: warn, register: register, unverified: unverified, preliminary: unverified.length > 0
     };
   }
 
@@ -680,6 +736,9 @@
     add('Post: bending along the row (' + d.along.governs + ')', n(d.along.fb) + ' psi', n(d.along.Fb) + ' psi', d.along.u, d.along.ok, ['asce7-minwind', 'asce7-combos', 'aisc-flex', 'aisc-shapes'].concat(d.seismic.sds > 0 ? ['asce7-seismic'] : []));
     if (d.post.combined) { const q = d.post.combined, g = q.governs, M = g.group === 'along' ? g.MyLbFt : g.MxLbFt;
       add('Post: axial load with bending (' + g.label + ')', n(Math.abs(g.PLb)) + ' lb ' + (g.tension ? 'tension' : 'compression') + ' with ' + n(M) + ' lb-ft', n((g.tension ? q.axial.TcK : q.axial.PcK) * 1000) + ' lb and ' + n(g.group === 'along' ? q.McyLbFt : q.McxLbFt) + ' lb-ft', q.u, q.ok, ['asce7-combos', 'asce7-cn', 'aisc-comp', 'aisc-h1', 'aisc-shapes-axial', 'aisc-flex', 'aisc-ltb']); }
+    if (d.post.holes) { const hh = d.post.holes, hf = hh.flange, g = hf.governs;
+      add('Post: rupture at the journal bolt holes', n(hh.journal.pullLb) + ' lb pull (upper bound)', n(hh.journal.allowLb) + ' lb', hh.journal.u, hh.journal.u <= 1, ['asce7-combos', 'mech-brace', 'aisc-rupture', 'sems-holes', 'aisc-shapes-holes']);
+      if (g) add('Post: rupture at the brace mount bolt holes (' + g.label + ')', n(g.tensionLb) + ' lb tension with ' + n(g.momentLbFt) + ' lb-ft', n(hf.allowTensionLb) + ' lb and ' + n(hf.allowMomentLbFt) + ' lb-ft', g.u, g.u <= 1, ['asce7-combos', 'asce7-cn', 'aisc-rupture', 'sems-holes', 'aisc-shapes-holes', 'aisc-h1']); }
     add('Rail: bending', n(m.rail.momentLbFt) + ' lb-ft', m.rail.u == null ? 'rail section not entered' : n(m.rail.Sx * m.rail.FbKsi * 1000 / 12) + ' lb-ft', m.rail.u, m.rail.ok, ['asce7-cn', 'asce7-combos', 'asce7-snow', 'mech-beam']);
     add('Pivot bolt: shear, two planes', n(m.pivotBolt.forceLb) + ' lb', m.pivotBolt.allowLb == null ? 'bolt not entered' : n(m.pivotBolt.allowLb) + ' lb', m.pivotBolt.u, m.pivotBolt.ok, ['asce7-combos'].concat(m.pivotBolt.allowLb == null ? [] : ['aisc-bolt']));
     add('Diagonal brace: axial force', n(m.brace.forceLb) + ' lb', m.brace.allowLb == null ? 'brace rating not entered' : n(m.brace.allowLb) + ' lb', m.brace.u, m.brace.ok, ['asce7-cn', 'mech-brace']);
@@ -687,7 +746,7 @@
     return out;
   }
   /* What this file does not check. Printed on the package and carried in the hand-off. */
-  const NOT_CHECKED = ['Restraint of the post top against sideways movement and twist, which sets the effective length for lateral-torsional buckling (the check uses the height from grade to the pivot)', 'Torsion', 'Bearing and tear-out at bolts', 'Welds', 'Module clamps and module frame strength', 'Corrosion allowance', 'Frost heave', 'The foundation for loads along the row', 'Rupture of the post at its bolt holes, and biaxial bending of the post under wind at a skew to the row', 'Ground-mounted solar provisions of ASCE 7-22 Section 29.4.5'];
+  const NOT_CHECKED = ['Restraint of the post top against sideways movement and twist, which sets the effective length for lateral-torsional buckling (the check uses the height from grade to the pivot)', 'Torsion', 'Bearing, tear-out and block shear at bolts', 'Welds', 'Module clamps and module frame strength', 'Corrosion allowance', 'Frost heave', 'The foundation for loads along the row', 'Biaxial bending of the post under wind at a skew to the row', 'Bending of the post at the journal holes in its web, and the bolt holes of a post that is not a stock SEMS post', 'Ground-mounted solar provisions of ASCE 7-22 Section 29.4.5'];
   const STATEMENT = 'PRELIMINARY. NOT FOR CONSTRUCTION OR PERMIT. HUMAN ENGINEER REVIEW REQUIRED: code values in this calculation have not been verified by an engineer against the published standards.';
   const STATEMENT_REVIEW = 'FOR REVIEW AND SEAL BY THE ENGINEER OF RECORD. NOT VALID WITHOUT A PROFESSIONAL ENGINEER\'S SEAL.';
   const statement = d => (!d || d.preliminary ? STATEMENT : STATEMENT_REVIEW);
@@ -721,7 +780,7 @@
       (d.pier ? '<tr><td>Size</td><td><strong>' + esc(foundationText(d)) + '</strong>, ' + (d.pier.ok ? 'adequate' : '<strong>NOT ADEQUATE</strong>') + '; governed by ' + d.pier.governs + (d.pier.cuYd ? '; ' + d.pier.cuYd.toFixed(2) + ' cu yd each' : '') + '</td></tr>' +
         '<tr><td>Use of capacity</td><td>lateral ' + Math.round(d.pier.uLateral * 100) + '% · uplift ' + Math.round(d.pier.uUplift * 100) + '% · bearing ' + Math.round(d.pier.uBearing * 100) + '% · post bending ' + Math.round(d.post.u * 100) + '%</td></tr>'
         : '<tr><td>Capacity each foundation must provide</td><td><strong>' + esc(foundationText(d)) + '</strong></td></tr>') +
-      '<tr><td>Post</td><td>' + esc(d.post.name) + ', ' + (d.post.ok ? 'adequate in bending' : '<strong>overstressed in bending</strong>') + ' (' + Math.round(d.post.u * 100) + '%)' + (d.post.combined ? '; axial load with bending ' + Math.round(d.post.combined.u * 100) + '%' + (d.post.combined.ok ? '' : ' <strong>NOT ADEQUATE</strong>') : '') + (d.postLengthFt != null ? '; length needed ' + d.postLengthFt.toFixed(1) + ' ft' : '') + '</td></tr>' +
+      '<tr><td>Post</td><td>' + esc(d.post.name) + ', ' + (d.post.ok ? 'adequate in bending' : '<strong>overstressed in bending</strong>') + ' (' + Math.round(d.post.u * 100) + '%)' + (d.post.combined ? '; axial load with bending ' + Math.round(d.post.combined.u * 100) + '%' + (d.post.combined.ok ? '' : ' <strong>NOT ADEQUATE</strong>') : '') + (d.post.holes ? '; rupture at the bolt holes ' + Math.round(d.post.holes.u * 100) + '%' + (d.post.holes.ok ? '' : ' <strong>NOT ADEQUATE</strong>') : '') + (d.postLengthFt != null ? '; length needed ' + d.postLengthFt.toFixed(1) + ' ft' : '') + '</td></tr>' +
       '<tr><td>Post spacing · top edge</td><td>' + d.geometry.spacingFt.toFixed(2) + ' ft · ' + d.geometry.topFt.toFixed(2) + ' ft above grade</td></tr></tbody></table>';
     if (d.pierOptions.length) h += '<h3>Pier options that satisfy every check</h3><table class="sp-t"><thead><tr><th>Diameter</th><th>Depth</th><th>Concrete each</th><th>Governed by</th></tr></thead><tbody>' + d.pierOptions.map(o => '<tr><td>' + o.diaIn + ' in</td><td>' + o.depthFt + ' ft</td><td>' + o.cuYd.toFixed(2) + ' cu yd</td><td>' + o.governs + '</td></tr>').join('') + '</tbody></table>';
     h += '<h3>Post sections: bending, and axial load with bending</h3><table class="sp-t"><thead><tr><th>Section</th><th>Weight</th><th>Bending</th><th>Axial load with bending</th></tr></thead><tbody>' + d.postOptions.map(o => '<tr><td>' + esc(o.name) + '</td><td>' + o.wt + ' lb/ft</td><td>' + Math.round(o.u * 100) + '%' + (o.u > 1 ? ' (overstressed)' : '') + '</td><td>' + Math.round(o.uCombined * 100) + '%' + (o.uCombined > 1 ? ' (overstressed)' : '') + '</td></tr>').join('') + '</tbody></table>';
@@ -735,5 +794,5 @@
     return h;
   }
 
-  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, postAllow: postAllow, postAxial: postAxial, postCombined: postCombined, FOUNDATIONS: FOUNDATIONS, CALC_REVISION: CALC_REVISION, CODES: CODES, pickBars: pickBars, fingerprint: fingerprint, setSignoffs: setSignoffs, effective: effective, registerList: registerList, design: design, summary: summary, comparison: comparison, comparisonText: comparisonText, _compared: compared, SOURCE_CHECKS: SOURCE_CHECKS, NOT_CHECKED: NOT_CHECKED, statement: statement, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
+  return { CODE_REGISTER: CODE_REGISTER, POSTS: POSTS, postAllow: postAllow, postAxial: postAxial, postCombined: postCombined, postHoles: postHoles, FOUNDATIONS: FOUNDATIONS, CALC_REVISION: CALC_REVISION, CODES: CODES, pickBars: pickBars, fingerprint: fingerprint, setSignoffs: setSignoffs, effective: effective, registerList: registerList, design: design, summary: summary, comparison: comparison, comparisonText: comparisonText, _compared: compared, SOURCE_CHECKS: SOURCE_CHECKS, NOT_CHECKED: NOT_CHECKED, statement: statement, foundationText: foundationText, cnFor: cnFor, stormFloor: stormFloor, packageHtml: packageHtml };
 });
